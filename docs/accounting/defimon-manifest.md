@@ -336,7 +336,7 @@ so the sign is the lender's own list: Morpho puts a market there after it has ch
 on it. The sale is still tested, and when it fails the suggestion says that lenders have to wait for the issuer. A redemption with a waiting time that the coin's
 contract shows counts for every market, with the number of days. A market on no such list still needs a real sale or such a redemption.
 
-**Not tested yet:** the coins behind Euler vaults (which loan stands on which coin is not published in one place), who can create more of a coin or change the
+**Not tested yet:** in the search for new places to lend, the coins behind Euler vaults (a deposit that a wallet has there is tested), who can create more of a coin or change the
 lender's price source, one borrower who owes most of a market, coins with a price that a single small pool sets, and how many days a market has been full.
 
 ### Products with a loan inside (rules 54 to 57)

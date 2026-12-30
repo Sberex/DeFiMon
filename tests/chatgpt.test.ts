@@ -162,6 +162,15 @@ test('MCP explains why a wallet result is partial', () => {
   });
 });
 
+test('Wallet overview names the largest liquidity pools and says how many there are', () => {
+  const pool = (id: string, netValueUsd: number | null) => ({ id, tokenId:id, pool:'0x1', liquidity:'1', tokens:[{ symbol:'WETH' }, { symbol:'USDC' }], liquidityUsd:netValueUsd, feesUsd:0, netValueUsd, feeTier:500, inRange:true, stakedIn:'gauge', url:'', notes:[] });
+  const aero = { network:'base', chain:'Base', exchange:'aero', name:'Aero Slipstream', status:'ok', blockNumber:'1', coverage:'', receiptTokens:[], positions:[pool('0', null), ...Array.from({ length:24 }, (_, i) => pool(`${i + 1}`, i + 1))] };
+  const answer = overview({ ...bigWallet(), liquidity:[aero] } as never, rewardsOk);
+  expect(answer).toMatchObject({ liquidityPoolCount:25 }); expect(answer.liquidityPools).toHaveLength(20);
+  expect(answer.liquidityPools![0]).toEqual({ network:'Base', protocol:'Aero Slipstream', coins:'WETH/USDC', positionNumber:'24', valueUsd:24, state:'Staked · In range' });
+  expect(overview(bigWallet(), rewardsOk)).not.toHaveProperty('liquidityPools');
+});
+
 const usd3 = '0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc';
 const rewardsOk: MerklRewards = { address, updatedAt, status:'ok', aprStatus:'ok', networks:[] };
 function bigWallet(): Portfolio {

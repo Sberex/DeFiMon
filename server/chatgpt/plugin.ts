@@ -15,7 +15,7 @@ import { allPools } from '../../src/uniswap.js';
 import { isBadDebtPosition, overviewProtocols } from '../../src/risk-assessment.js';
 import { accountValue, exchangeNames, exchangeRooms, exchangeTotals, type ExchangeResult } from '../../src/exchanges.js';
 import type { HyperliquidResult } from '../../src/hyperliquid.js';
-import type { PoolMerkl } from '../../src/pools.js';
+import { poolState, type PoolMerkl } from '../../src/pools.js';
 import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import type { CookbookStore } from '../cookbook-store.js';
 import { getCombinedPortfolio } from '../portfolio.js';
@@ -121,7 +121,7 @@ export function counted(raw: Portfolio, rewards: MerklRewards) {
 
 /** What Merkl pays now for a pool or a share. It is in estimatedMonthlyNplUsd already. */
 const merklOf = (m: PoolMerkl | undefined) => m ? { merklAprPercent: percent(m.apr), merklMonthlyUsd: short(m.monthlyUsd), merklFirstEndsAt: m.parts.map(p => p.endsAt).sort()[0] ?? null } : {};
-const MOST_POOLS = 10;
+const MOST_POOLS = 10, POOLS_LISTED = parameters.plugins.poolsListed;
 
 export function overview(raw: Portfolio, rewards: MerklRewards, matched = counted(raw, rewards)) {
   const { portfolio: { protocols }, totals: t } = matched;
@@ -132,6 +132,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     })) : []).sort((a,b) => (a.healthFactor ?? Infinity) - (b.healthFactor ?? Infinity));
   const rewarded = allPools(matched.portfolio).flatMap(r => r.positions.filter(p => p.merkl).map(p => ({ network: r.chain, protocol: r.name, coins: p.tokens.map(x => x.symbol.slice(0, 48)).join('/'), valueUsd: short(p.netValueUsd), ...merklOf(p.merkl) })))
     .sort((a, b) => (b.merklMonthlyUsd ?? 0) - (a.merklMonthlyUsd ?? 0));
+  const pools = allPools(matched.portfolio).flatMap(r => r.positions.map(p => ({ network: r.chain, protocol: r.name, coins: (p.name ?? p.tokens.map(x => x.symbol.slice(0, 48)).join('/')).slice(0, 100), ...(p.tokenId ? { positionNumber: p.tokenId } : {}), valueUsd: short(p.netValueUsd), state: poolState(p) }))).sort((a, b) => (b.valueUsd ?? -1) - (a.valueUsd ?? -1));
   const known = t.pricedPositions.length > 0 || (t.hasKnownTotals && !t.missingValuations);
   // A network that could not be read is named once, so its protocols don't push other reasons off the list.
   const unread = new Set<string>((raw.networks ?? []).filter(n => n.status !== 'ok').map(n => n.chain));
@@ -165,6 +166,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     hyperliquid: raw.hyperliquid ? { status: raw.hyperliquid.status, netValueUsd: t.exchange.hasKnown ? t.exchange.valueUsd : null, vaultsUsd: t.exchange.vaultsUsd, openPositions: t.exchange.positions, exposureUsd: t.exchange.exposureUsd } : null,
     exchanges: (matched.portfolio.exchanges ?? []).map(r => { const x = exchangeTotals([r]); return { exchange: exchangeNames[r.exchange], status: r.status, netValueUsd: x.hasKnown ? x.valueUsd : null, openPositions: x.positions, longsUsd: x.longsUsd, shortsUsd: x.shortsUsd, ...(x.swaps ? { rateSwaps: x.swaps, rateSwapsSizeUsd: x.swapsUsd } : {}),
       accounts: r.accounts.map(a => { const rooms = exchangeRooms(a); return { name: a.name ?? 'Main account', netValueUsd: accountValue(a), openPositions: a.trades.length, commonFallToForcedClosePercent: rooms.falls === null ? null : rooms.falls * 100, commonRiseToForcedClosePercent: rooms.rises === null ? null : rooms.rises * 100, riskLabel: rooms.label }; }), poolsAndStakes: r.shares.map(s => ({ name: s.name, valueUsd: s.valueUsd, ...merklOf(s.merkl) })) }; }),
+    ...(pools.length ? { liquidityPoolCount: pools.length, liquidityPools: pools.slice(0, POOLS_LISTED) } : {}),
     ...(rewarded.length ? { poolsWithMerklRewards: rewarded.slice(0, MOST_POOLS) } : {}),
     merklIncluded: rewardsSummary(rewards, raw.address),
     // The lender's own coin. Only what it would pay out now is in netValueUsd.
@@ -214,7 +216,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   server.registerTool('get_portfolio', {
     ...walletLookup, title: 'Wallet overview',
     _meta: { ...readOnly._meta, ui: { resourceUri: uri }, 'openai/outputTemplate': uri },
-    description: notAdvice + 'Check public wallet net value on supported networks, monthly NPL estimate and up to 30 lending positions, lowest health factor first, with rates, monthly income, APR and liquidation price. Also simpleView, the same wallet in plain words: what you have, whether it earns, the biggest dangers and what helps, what is left if prices fall. Net includes known Merkl balances. ' + simpleGuidance + publicNotice + riskGuidance,
+    description: notAdvice + 'Check public wallet net value, monthly NPL, the largest liquidityPools and up to 30 lending positions, lowest health factor first, with rates, monthly income, APR and liquidation price. Also simpleView, the same wallet in plain words: what you have, whether it earns, the biggest dangers and what helps, what is left if prices fall. Net includes known Merkl balances. ' + simpleGuidance + publicNotice + riskGuidance,
     inputSchema: wallet,
   }, ({address}) => forWallet(readers, address, async owner => {
     const [answer] = await Promise.all([limits.portfolios(owner, async () => {

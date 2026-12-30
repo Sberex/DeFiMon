@@ -72,7 +72,12 @@ describe('what if, and where the money is', () => {
     const rows = places(mixed, lossSummary(mixed, 106_000)); expect(rows.map(r => [r.name, r.own, r.room])).toEqual([['WBTC, borrowed against', 60_000, 'Forced sale after a 50% fall'], ['USD3, borrowed against', 40_000, 'Forced sale after a 33% fall'], ['USDe, borrowed against', 6_000, 'Forced sale after a 2.0% fall']]);
     expect(rows[2]!.term).toBe('Watch closely, health factor 1.0200. Main · usde');
   });
-  it('small positions share one line', () => { const rows = places(mixed, lossSummary(mixed, 4_100_000)); expect(rows.at(-1)).toMatchObject({ name: '2 smaller ones', own: 46_000, where: 'Under $41,000 each' }); });
+  it('small positions share one line', () => { const rows = places(mixed, lossSummary(mixed, 4_100_000)); expect(rows.at(-1)).toMatchObject({ name: '2 smaller ones', own: 46_000, where: 'Under $41,000 each' }); expect(rows.at(-1)!.inside!.reduce((n, g) => n + g.own, 0)).toBe(46_000); });
+  it('the line of the small ones opens by protocol and network, pools too', () => {
+    const coin = (n: number) => ({ address: `0x${String(n).repeat(40)}`, symbol: `C${n}`, decimals: 18, balance: 1, fees: 0, priceUsd: 1, valueUsd: 1, feesUsd: 0 }), pool = (id: string, netValueUsd: number) => ({ id, pool: `0x${id.repeat(40)}`, tokenId: id, liquidity: '1', tokens: [coin(1), coin(2)], liquidityUsd: netValueUsd, feesUsd: 0, netValueUsd, feeTier: 1, inRange: true, url: '', notes: [] });
+    const pools = { ...mixed, liquidity: [{ network: 'base' as const, chain: 'Base' as const, exchange: 'aero', name: 'Aero Slipstream', status: 'ok' as const, blockNumber: '1', coverage: '', receiptTokens: [], positions: [pool('3', 100_000), pool('4', 20_000)] }] };
+    const last = places(pools, lossSummary(pools, 40_000_000)).at(-1)!; expect(last.inside![0]).toMatchObject({ name: 'Aero Slipstream', where: 'Base', own: 120_000, count: '2 positions' }); expect(last.inside!.reduce((n, g) => n + g.own, 0)).toBeCloseTo(last.own);
+  });
   it('says what could not be read', () => {
     expect(missing(mixed)).toBeNull(); const failed = wallet([{ ...loan('x', ['WBTC', WBTC], 1, 1, 1), debtUsd: null }], {}); failed.protocols.push({ id: 'morpho', name: 'Morpho', chain: 'Avalanche', status: 'error', coverage: '', positions: [] } as never);
     expect(missing(failed)).toBe('This may not be everything: Morpho on Avalanche could not be read, and one position has no known value.');

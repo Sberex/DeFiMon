@@ -45,7 +45,7 @@ function Holding({ position }: { position: PoolPosition }) {
     <MerklPaid position={position} /><MerklNow position={position} />
   </div>;
 }
-function Row({ position: p, result: r }: { position: PoolPosition; result: PoolResult }) {
+function Row({ position: p, result: r }: { position: PoolPosition; result: Pick<PoolResult, 'chain'> }) {
   const waiting = [...p.feesInside ? [] : p.tokens.filter(t => t.fees !== 0 || !p.rewards?.length).map(t => ({ address: t.address, symbol: t.symbol, amount: t.fees, usd: t.feesUsd })), ...(p.rewards ?? []).map(t => ({ address: t.address, symbol: t.symbol, amount: t.amount, usd: t.valueUsd }))];
   const hook = p.hookClass ?? hookClass(p.hooks);
   return <tr>
@@ -86,10 +86,13 @@ export function PoolCard({ result: r, kind = 'Liquidity pools', about, children 
     <p className="wallet-coverage">{r.coverage}</p>
   </article>;
 }
+const columns = <thead><tr><th>Position</th><th>Pool</th><th>Balance</th><th>Unclaimed fees and rewards</th><th>Net value (USD)</th><th title="Your last 30 days in the pool against keeping the same coins, both at today’s prices">Against holding</th></tr></thead>;
+/** One position, as the card of its exchange shows it, for the table of positions. */
+export const PoolDetail = ({ position, result }: { position: PoolPosition; result: Pick<PoolResult, 'chain' | 'name'> }) => <div className="pool pool-detail"><div className="table-wrap"><table className="pool-table"><caption className="sr-only">{result.name} position on {result.chain}</caption>{columns}<tbody><Row position={position} result={result} /></tbody></table></div></div>;
 function Card({ result: r }: { result: PoolResult }) {
   return <PoolCard result={r} about="Coins in the pools, unclaimed fees and rewards.">
     {r.positions.length > 0 ? <div className="table-wrap"><table className="pool-table"><caption className="sr-only">{r.name} liquidity positions on {r.chain}</caption>
-      <thead><tr><th>Position</th><th>Pool</th><th>Balance</th><th>Unclaimed fees and rewards</th><th>Net value (USD)</th><th title="Your last 30 days in the pool against keeping the same coins, both at today’s prices">Against holding</th></tr></thead>
+      {columns}
       <tbody>{r.positions.map(p => <Row key={`${p.stakedIn ?? ''}:${p.id}`} position={p} result={r} />)}</tbody></table></div>
       : <p className="protocol-empty">{r.status === 'ok' ? 'No positions found.' : 'Position discovery could not be completed.'}</p>}
   </PoolCard>;

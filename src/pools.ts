@@ -188,6 +188,8 @@ export const againstHolding = (profit: PoolProfit, merklPaid?: PoolPosition['mer
 export const poolRewardsMonthly = (results: { positions: Pick<PoolPosition, 'merkl'>[] }[]) => results.flatMap(r => r.positions).reduce((sum, p) => sum + (p.merkl?.monthlyUsd ?? 0), 0);
 
 /** What a Uniswap v4 hook may do. Its rights are the last 14 bits of its address, so no list of hooks is needed. */
+/** How a position in a pool stands, in a few words. */
+export const poolState = (p: Pick<PoolPosition, 'closing' | 'locked' | 'stakedIn' | 'inRange'>) => [p.closing && 'Withdraw now', p.locked && 'Locked', p.stakedIn && 'Staked', p.inRange === true && 'In range', p.inRange === false && 'Out of range'].filter(Boolean).join(' · ') || null;
 export type HookClass = 'none' | 'watches' | 'trade' | 'own-price' | 'exit' | 'payout';
 export function hookClass(address: string | undefined): HookClass {
   if (!address || /^0x0{40}$/i.test(address)) return 'none';

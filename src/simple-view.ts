@@ -167,15 +167,22 @@ export function whatIfs(s: LossSummary): { question: string; cases: WhatIf[] } {
   return { question: 'What if…', cases: s.scenarios.filter(x => x.loss >= least(s)).sort((a, b) => a.loss - b.loss).slice(0, 4).map(x => ({ name: x.name, loss: x.loss, note: x.forcedSales ? forced(x.forcedSales) : `${x.detail}.` })) };
 }
 
-export interface Place { key: string; name: string; where: string; own: number; room: string; term: string }
+/** Small positions at one protocol on one network. */
+export interface SmallGroup { key: string; name: string; where: string; own: number; count: string }
+export interface Place { key: string; name: string; where: string; own: number; room: string; term: string; /** What the line of the smaller ones holds, the largest group first. */ inside?: SmallGroup[] }
+function smallGroups(list: Piece[]): SmallGroup[] {
+  const groups = new Map<string, { of: Piece; own: number; n: number }>();
+  for (const p of list) { const key = `${p.protocol ?? ''}|${p.chain}`, g = groups.get(key) ?? { of: p, own: 0, n: 0 }; groups.set(key, { of: p, own: g.own + Math.max(0, p.own), n: g.n + 1 }); }
+  return [...groups].sort(([, a], [, b]) => b.own - a.own).map(([key, { of: { protocol, chain }, own, n }]) => ({ key, name: protocol ?? 'Coins in your wallet', where: chain, own, count: `${n} ${protocol ? n === 1 ? 'position' : 'positions' : n === 1 ? 'coin' : 'coins'}` }));
+}
 /** Every position from 1% of what you have, the largest first, and the rest in one line. */
 export function places(portfolio: Portfolio, s: LossSummary): Place[] {
   const risk = new Map<string, { risk: Risk; why: string | null }>(portfolio.protocols.flatMap(p => p.positions.map(x => [`${p.chain ?? portfolio.chain}:${x.id}`, { risk: x.risk, why: raisedText(x) }] as const)));
   const all = s.pieces.map(r => r.piece).sort((a, b) => b.own - a.own), large = all.filter(p => p.own >= least(s)), rest = all.filter(p => p.own < least(s));
-  const rows = large.map(p => { const room = roomOf(p), label = risk.get(p.id); return { key: p.id, name: plainName(p), where: p.protocol && p.chain.startsWith(p.protocol) ? p.chain : `${p.protocol ?? 'In your wallet'}, ${p.chain}`, own: p.own,
+  const rows = large.map((p): Place => { const room = roomOf(p), label = risk.get(p.id); return { key: p.id, name: plainName(p), where: p.protocol && p.chain.startsWith(p.protocol) ? p.chain : `${p.protocol ?? 'In your wallet'}, ${p.chain}`, own: p.own,
     room: p.kind === 'option' ? 'Set aside for an option' : p.kind === 'trading' ? p.swapsUse !== undefined ? `Its rate swaps need ${small(p.swapsUse)} of this money. At 100% they are closed by force` : p.closesAfter === undefined ? 'The distance to a forced sale is not known' : `First forced sale after a ${small(p.closesAfter)} move` : p.pooled ? `${p.pooled.amount === null ? '' : `You have ${coins(p.pooled.amount)} ${p.pooled.coin} there. `}You put in a coin, and the pool borrows to trade with it` : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
     term: p.debt ? `${riskNames[label?.risk ?? 'unknown']}${p.healthFactor === null ? '' : `, health factor ${p.healthFactor.toFixed(4)}`}.${label?.why ? ` ${label.why}` : ''} ${p.label}` : p.label }; });
-  if (rest.length) rows.push({ key: 'rest', name: rest.length === 1 ? 'One smaller one' : `${rest.length} smaller ones`, where: `Under ${whole(least(s))} each`, own: sum(rest, p => Math.max(0, p.own)), room: '', term: '' });
+  if (rest.length) rows.push({ key: 'rest', name: rest.length === 1 ? 'One smaller one' : `${rest.length} smaller ones`, where: `Under ${whole(least(s))} each`, own: sum(rest, p => Math.max(0, p.own)), room: '', term: '', inside: smallGroups(rest) });
   return rows;
 }
 /** What the net value leaves out because it could not be read or priced, in one sentence. */

@@ -2,8 +2,8 @@ import parameters from '../../config/config.json' with { type: 'json' };
 import { formatUnits, getAddress, type Address } from 'viem';
 import type { Asset, NetworkId, Position, ProtocolResult } from '../../src/types.js';
 import type { ChainClient } from '../rpc.js';
-import { eulerEvcAbi, eulerVaultAbi, eulerOracleAbi, eulerOracleConfigAbi } from '../abis/euler.js';
-import { createEulerReader, eulerAddress, eulerRegistry, EULER_COVERAGE } from '../euler.js';
+import { eulerEvcAbi, eulerVaultAbi } from '../abis/euler.js';
+import { createEulerReader, eulerOraclePrices, eulerAddress, eulerRegistry, EULER_COVERAGE } from '../euler.js';
 import { eulerDeployments } from '../deployments/euler.js';
 import { limited } from '../market-readers.js';
 import { walletPrices } from '../wallet-prices.js';
@@ -11,15 +11,18 @@ import { weightedRate } from '../rates.js';
 import { liquidationPrices, riskLevel } from '../risk.js';
 import type { ForcedSaleRule } from '../../src/forced-sale.js';
 import { readEulerCollateralOracles } from '../euler-risk.js';
+import { createEulerCover } from '../euler-cover.js';
+import { counted } from './morpho.js';
+import type { CoveredDeposit } from '../../src/covered-part.js';
 export const eulerSubaccounts = (wallet: Address) => Array.from({ length: 256 }, (_, i) => getAddress(`0x${(BigInt(wallet) ^ BigInt(i)).toString(16).padStart(40, '0')}`));
 const units = (raw: bigint, decimals: number) => Number(formatUnits(raw, decimals));
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const unknown = (id: string, label: string, receiptTokens: string[] = []): Position => ({ id, label, receiptTokens, assets: [], suppliedUsd: null, debtUsd: null, healthFactor: null, risk: 'unknown', notes: ['This Euler position could not be read. Its balances and risk are unknown, not zero.'] });
-export async function readEuler(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId = 'ethereum', pricesFor = walletPrices): Promise<ProtocolResult> {
+export async function readEuler(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId = 'ethereum', pricesFor = walletPrices, coverTest?: ReturnType<typeof createEulerCover>): Promise<ProtocolResult> {
   const warnings = new Set<string>(), warn = (message: string) => warnings.add(message);
   const deployment = eulerDeployments[network];
   if (!deployment) throw Error('Euler is not deployed on this network');
-  const reader = createEulerReader(client, network, blockNumber);
+  const reader = createEulerReader(client, network, blockNumber), cover = coverTest ?? createEulerCover(client, network, blockNumber, reader);
   const registry = await eulerRegistry(client, network, blockNumber, warn); let complete = registry.complete;
   const scanWarn = (message: string) => { complete = false; warn(message); };
   const owner = await client.readContract({ address: deployment.evc, abi: eulerEvcAbi, functionName: 'getAccountOwner', args: [wallet], blockNumber });
@@ -60,7 +63,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
     return registry.vaults.filter((v, i) => { const r = results[i]; return r?.status === 'success' && typeof r.result === 'bigint' && r.result > 0n && !known.has(v.toLowerCase()); }).map(vault => ({ account, vault }));
   }, scanWarn)).flat();
   const primaryUsed = new Set<string>();
-  interface Raw { account: Address; controller?: Address; label: string; receipts: Address[]; assets: Asset[]; health: number | null; forcedSale?: ForcedSaleRule; collateralOracleChecks: NonNullable<Position['collateralOracleChecks']> }
+  interface Raw { account: Address; controller?: Address; label: string; receipts: Address[]; assets: Asset[]; health: number | null; forcedSale?: ForcedSaleRule; collateralOracleChecks: NonNullable<Position['collateralOracleChecks']>; covered?: CoveredDeposit }
   const rawPositions: Raw[] = [], unknownPositions: Position[] = [];
   async function readPosition(account: Address, controller: Address | undefined, receipts: Address[], label: string, collateralVaults: Address[]) {
     const id = `euler-${account}-${controller ?? receipts[0]}`;
@@ -77,7 +80,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
           try { threshold = Number(await client.readContract({ address: controller, abi: eulerVaultAbi, functionName: 'LTVLiquidation', args: [address], blockNumber })) / 10000; if (threshold > 1) throw new Error('Invalid LTV'); }
           catch { threshold = null; warn('Some Euler collateral liquidation factors could not be read. Their price estimates are unavailable.'); }
         }
-        return { info, asset: { eulerVaults: [{ address, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals) }], address: info.asset, symbol: info.symbol, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals), priceUsd: null, collateral: controller !== undefined && collateralVaults.some(c => same(c, address)) && supplied > 0n, liquidationThreshold: threshold, liquidationPriceUsd: null, supplyRate: current.supplyRate, borrowRate: current.borrowRate } satisfies Asset };
+        return { info, raw: supplied, asset: { eulerVaults: [{ address, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals) }], address: info.asset, symbol: info.symbol, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals), priceUsd: null, collateral: controller !== undefined && collateralVaults.some(c => same(c, address)) && supplied > 0n, liquidationThreshold: threshold, liquidationPriceUsd: null, supplyRate: current.supplyRate, borrowRate: current.borrowRate } satisfies Asset };
       }));
       const active = rows.filter((r): r is NonNullable<typeof r> => r !== null);
       if (!active.length) return;
@@ -93,8 +96,13 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
       const displayLabel = controllerName ? `Euler · ${controllerName} · account ${account.slice(0, 8)}…${account.slice(-4)}` : !controller && active.length === 1 ? `Euler deposit · ${active[0].info.name} · ${receipts[0].slice(0, 10)}…${same(account, wallet) ? '' : ` · account ${account.slice(0, 8)}…${account.slice(-4)}`}` : label;
       const heldCollateral = controller ? active.filter(r => r.asset.collateral).map(r => r.info.address) : undefined;
       const collateralOracleChecks = await readEulerCollateralOracles(client, controller ?? receipts[0], heldCollateral, blockNumber, reader.vault);
-      if (collateralOracleChecks.some(c => c.status !== 'ok')) warn('Some Euler collateral oracles could not return a positive price. Affected positions are listed in Risk assessment.');
-      rawPositions.push({ account, controller, receipts, label: displayLabel, health, ...(forcedSale ? { forcedSale } : {}), assets: active.map(r => r.asset), collateralOracleChecks });
+      if (controller && collateralOracleChecks.some(c => c.status !== 'ok')) warn('Some Euler collateral oracles could not return a positive price. Affected positions are listed in Risk assessment.');
+      // A deposit is worth what the borrowers of its vault can pay back, also where it is pledged for a loan (Manifest rule 88).
+      const silent = !controller && collateralOracleChecks.some(c => c.status !== 'ok');
+      const lent = await Promise.all(active.map(async r => counted(r.asset.supplied, r.asset.symbol, r.raw > 0n ? await cover(r.info.address, r.raw, silent) : undefined, r.asset.supplyRate!)));
+      const covered = lent.find(l => l.covered && l.covered.part !== 1)?.covered ?? lent.find(l => l.covered)?.covered;
+      active.forEach((r, i) => { const { supplied, uncovered, supplyRate } = lent[i]!; r.asset = { ...r.asset, supplyRate, ...(uncovered ? { uncovered, ...(r.asset.collateral ? { collateralSupplied: r.asset.supplied } : {}) } : {}), supplied }; });
+      rawPositions.push({ ...(covered ? { covered } : {}), account, controller, receipts, label: displayLabel, health, ...(forcedSale ? { forcedSale } : {}), assets: active.map(r => r.asset), collateralOracleChecks });
     } catch { complete = false; warn('Some Euler holdings could not be verified. Their balances remain unknown.'); unknownPositions.push(unknown(id, label, receipts)); }
   }
   await limited(enabled, async account => {
@@ -111,26 +119,11 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
   const tokenInfos = [...new Map((await Promise.all(rawPositions.flatMap(p => p.receipts).map(address => reader.vault(address).catch(() => null)))).filter((r): r is NonNullable<typeof r> => !!r).map(r => [r.asset.toLowerCase(), { address: r.asset, decimals: r.decimals }])).values()];
   const prices = tokenInfos.length ? await pricesFor(client, network, blockNumber, tokenInfos).catch(() => new Map<string, number>()) : new Map<string, number>();
   const oraclePriced = new Set<string>();
-  const usd = '0x0000000000000000000000000000000000000348' as Address;
   await limited(rawPositions, async raw => {
     const missing = raw.assets.filter(a => !prices.has(a.address.toLowerCase()));
     if (!missing.length) return;
-    const controller = raw.controller ?? raw.receipts[0];
-    try {
-      const [oracle, unit] = await Promise.all([
-        client.readContract({ address: controller, abi: eulerOracleConfigAbi, functionName: 'oracle', blockNumber }),
-        client.readContract({ address: controller, abi: eulerOracleConfigAbi, functionName: 'unitOfAccount', blockNumber }),
-      ]);
-      if (!same(unit, usd) || /^0x0{40}$/i.test(oracle)) return;
-      await Promise.all(missing.map(async asset => {
-        try {
-          const info = tokenInfos.find(t => same(t.address, asset.address)); if (!info) return;
-          const quoted = await client.readContract({ address: oracle, abi: eulerOracleAbi, functionName: 'getQuote', args: [10n ** BigInt(info.decimals), info.address, usd], blockNumber });
-          const price = units(quoted, 18);
-          if (price > 0 && Number.isFinite(price)) { prices.set(asset.address.toLowerCase(), price); oraclePriced.add(asset.address.toLowerCase()); }
-        } catch { /* A missing Euler route is unknown, not a stablecoin peg. */ }
-      }));
-    } catch { /* The vault may have no USD-denominated oracle. */ }
+    const found = await eulerOraclePrices(client, raw.controller ?? raw.receipts[0], missing.flatMap(a => tokenInfos.find(t => same(t.address, a.address)) ?? []), blockNumber);
+    for (const [address, price] of found) { prices.set(address, price); oraclePriced.add(address); }
   }, message => warn(message));
   const positions = rawPositions.map(raw => {
     const merged = new Map<string, Asset>();
@@ -145,21 +138,24 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
         previous.borrowRate = weightedRate(previous.borrowRate, oldDebt, asset.borrowRate, asset.borrowed);
         const sum = oldSupply + asset.supplied;
         previous.liquidationThreshold = previous.liquidationThreshold === null || asset.liquidationThreshold === null ? null : sum ? ((previous.liquidationThreshold ?? 0) * oldSupply + (asset.liquidationThreshold ?? 0) * asset.supplied) / sum : 0;
-        previous.collateralSupplied = (previous.collateralSupplied ?? (previous.collateral ? oldSupply : 0)) + (asset.collateral ? asset.supplied : 0);
+        previous.collateralSupplied = (previous.collateralSupplied ?? (previous.collateral ? oldSupply : 0)) + (asset.collateral ? asset.collateralSupplied ?? asset.supplied : 0);
+        if (asset.uncovered) previous.uncovered = (previous.uncovered ?? 0) + asset.uncovered;
         previous.supplied += asset.supplied; previous.borrowed += asset.borrowed; previous.collateral ||= asset.collateral;
         previous.lltvNote = 'Effective liquidation factor weighted across this underlying token’s Euler receipt vaults and supplied balances.';
       }
     }
     const assets = [...merged.values()];
     const total = (side: 'supplied' | 'borrowed') => assets.some(a => a[side] > 0 && a.priceUsd === null) ? null : assets.reduce((s, a) => s + a[side] * (a.priceUsd ?? 0), 0);
-    const suppliedUsd = total('supplied'), debtUsd = total('borrowed');
-    if (suppliedUsd === null || debtUsd === null) warn('Some Euler USD prices are unavailable. Token balances and native health remain visible.');
-    const weighted = assets.reduce((s, a) => s + a.supplied * (a.priceUsd ?? 0) * (a.liquidationThreshold ?? 0), 0);
+    const suppliedUsd = raw.covered?.part === null ? null : total('supplied'), debtUsd = total('borrowed');
+    if (total('supplied') === null || debtUsd === null) warn('Some Euler USD prices are unavailable. Token balances and native health remain visible.');
+    // Euler's own limit counts the whole claims, so the estimate starts from them too.
+    const paper = assets.map(a => ({ ...a, supplied: a.supplied + (a.uncovered ?? 0) })), weighted = paper.reduce((s, a) => s + a.supplied * (a.priceUsd ?? 0) * (a.liquidationThreshold ?? 0), 0);
     const model = suppliedUsd !== null && debtUsd !== null && assets.every(a => !a.collateral || a.liquidationThreshold !== null) && (debtUsd === 0 || (raw.health !== null && weighted > 0 && Math.abs(weighted / debtUsd - raw.health) / Math.max(raw.health, .0001) <= .05));
-    return { ...(raw.forcedSale ? { forcedSale: raw.forcedSale } : {}), collateralOracleChecks: raw.collateralOracleChecks, id: `euler-${raw.account}-${raw.controller ?? raw.receipts[0]}`, label: raw.label, marketAddress: raw.controller ?? raw.receipts[0], receiptTokens: raw.receipts, assets: model && debtUsd !== null ? liquidationPrices(assets, debtUsd, weighted) : assets, suppliedUsd, debtUsd, healthFactor: raw.health, risk: riskLevel(assets.some(a => a.borrowed > 0) ? 1 : 0, raw.health), liquidationModel: model ? 'linear' as const : 'unavailable' as const, notes: [
+    return { ...(raw.covered ? { covered: raw.covered } : {}), ...(raw.forcedSale ? { forcedSale: raw.forcedSale } : {}), collateralOracleChecks: raw.collateralOracleChecks, id: `euler-${raw.account}-${raw.controller ?? raw.receipts[0]}`, label: raw.label, marketAddress: raw.controller ?? raw.receipts[0], receiptTokens: raw.receipts, assets: model && debtUsd !== null ? liquidationPrices(paper, debtUsd, weighted).map((a, n) => ({ ...assets[n]!, liquidationPriceUsd: a.liquidationPriceUsd })) : assets, suppliedUsd, debtUsd, healthFactor: raw.health, risk: riskLevel(assets.some(a => a.borrowed > 0) ? 1 : 0, raw.health), liquidationModel: model ? 'linear' as const : 'unavailable' as const, notes: [
       `Euler EVK account ${raw.account}. Each vault share is converted once to its current underlying assets. Receipt-token wallet balances are excluded from wallet totals.`,
       'Native health uses Euler’s own liquidation oracle and current, potentially ramping liquidation LTV. USD totals use independently verified display prices; no stablecoin peg is assumed.',
       'Liquidation prices are estimates holding other USD prices and debt fixed. They are withheld if display-price collateral capacity differs materially from native oracle health, or a factor is missing.',
+      ...(raw.controller && raw.covered && raw.covered.part !== 1 ? ['The health factor is Euler’s own. It still counts the whole claim at Euler’s price, so it looks safer than the loan is.'] : []),
       ...raw.receipts.map(a => `Euler receipt vault: ${a}`),
     ] } satisfies Position;
   });

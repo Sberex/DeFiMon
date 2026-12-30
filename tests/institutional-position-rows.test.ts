@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { positionRows, riskWatchRows, sortRows, filterRows, emptyFilters, healthFactorText } from '../src/components/institutional/position-rows';
+import { positionRows, riskWatchRows, sortRows, filterRows, emptyFilters, healthFactorText, liquidityRows, protocolNames } from '../src/components/institutional/position-rows';
+import type { PoolPosition, PoolResult } from '../src/pools';
 import { example } from '../src/example';
 import type { Position, ProtocolResult } from '../src/types';
 const position = (id: string, suppliedUsd: number | null, debtUsd: number | null): Position => ({ id, label: id, suppliedUsd, debtUsd, healthFactor: 2, risk: 'lower', notes: [], assets: [{ address: '0x1111111111111111111111111111111111111111', symbol: 'USDC', supplied: 100, borrowed: 50, priceUsd: 1, collateral: true, liquidationThreshold: .9, liquidationPriceUsd: null, supplyRate: { apr: .12, note: '' }, borrowRate: { apr: .06, note: '' } }] });
@@ -17,4 +18,14 @@ describe('institutional position adapter', () => {
         expect(riskWatchRows(rows).map(r => r.position.id)).toEqual(['a-pt-reusd', 'c-susdai', 'b-reusd-usdc', 'z-usd3', 'd-reusd-usdt', 'vault']);
     });
     it('formats health factor with four decimals', () => { expect(healthFactorText(2.064)).toBe('2.0640'); expect(healthFactorText(25500 / 18000)).toBe('1.4167'); expect(healthFactorText(1.00994)).toBe('1.0099'); });
+    it('puts positions in liquidity pools beside the loans, with search and filters', () => {
+        const token = (n: number, symbol: string) => ({ address: `0x${String(n).repeat(40)}`, symbol, decimals: 18, balance: 1, fees: 0, priceUsd: 1, valueUsd: 1, feesUsd: 0 });
+        const pool: PoolPosition = { id: '42', tokenId: '42', pool: `0x${'a'.repeat(40)}`, liquidity: '1', tokens: [token(1, 'WETH'), token(2, 'USDC')], liquidityUsd: 90, feesUsd: 10, netValueUsd: 100, feeTier: 500, inRange: false, stakedIn: 'Aero gauge', url: '', notes: [] };
+        const at = (name: string, over: Partial<PoolResult> = {}): PoolResult => ({ network: 'base', chain: 'Base', exchange: 'aero', name, status: 'ok', blockNumber: '1', positions: [pool], coverage: '', receiptTokens: [], ...over });
+        const pools = liquidityRows([at('Aero Slipstream'), at('Aero', { positions: [{ ...pool, id: 'lp', tokenId: undefined, name: 'Stable pool', stakedIn: undefined, inRange: null }] }), at('Yieldbasis', { exchange: 'yieldbasis' })]);
+        expect(pools.map(r => [r.position.label, r.netUsd, r.debtUsd, r.pool!.state])).toEqual([['WETH / USDC · #42', 100, 0, 'Staked · Out of range'], ['Stable pool', 100, 0, null]]); expect(new Set(pools.map(r => r.key)).size).toBe(2); expect(pools[0]!.key).not.toContain(' ');
+        const rows = [...positionRows([protocol('Ethereum', [position('loan', 100, 50), { ...position('lent', 100, 0), assets: [] }])], 'Ethereum'), ...pools], of = (f: object) => filterRows(rows, { ...emptyFilters(), ...f }).length;
+        expect([of({ type: 'all' }), of({ type: 'pool' }), of({ type: 'deposit' }), of({ type: 'borrowing' }), of({ search: '#42' }), of({ search: 'aero' }), of({ search: `0x${'a'.repeat(40)}` }), of({ protocols: ['aero'] })]).toEqual([4, 2, 1, 1, 1, 2, 2, 2]);
+        expect(protocolNames(pools)).toEqual([['aero', 'Aero']]);
+    });
 });

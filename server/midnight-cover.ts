@@ -1,10 +1,10 @@
 import { PAID_BACK } from './covered-part.js';
 import { EXITS } from '../src/exits.js';
 /**
- * How much of the money lent to one market of Midnight or Dolomite its borrowers can pay back (DeFiMon Manifest rule 88), as in
+ * How much of the money lent to one market of Midnight, Dolomite or Euler its borrowers can pay back (DeFiMon Manifest rule 88), as in
  * server/covered-part.ts, but here one loan can have several coins behind it. What the coins bring is asked on the exchanges.
  */
-export interface TermLoan { debt: number; coins: { token: string; amount: number }[]; /** The lender may close it now, so its coins are for sale whatever a small sale brings. */ due?: true }
+export interface TermLoan { debt: number; coins: { token: string; amount: number }[]; /** The lender may close it now, so its coins are for sale whatever a small sale brings. */ due?: true; /** What a forced sale of this very loan takes on top, where that depends on the loan and not on the coin (Euler). */ penalty?: number }
 /** Dollars for this many coins, sold at once. 0 when nobody buys them, null when it could not be asked. */
 export type Sale = (token: string, coins: number) => Promise<number | null>;
 export interface TermMarket {
@@ -22,7 +22,7 @@ export async function termCover({ claims, free, loans, penalty, guess, loanUsd }
     const found = await Promise.all([...coins].map(async ([token, held]) => { const size = amount(token, held), usd = await sell(token, size); return [token, usd === null ? null : usd / size] as const; }));
     return found.some(([, usd]) => usd === null) ? null : new Map(found as [string, number][]);
   };
-  const worth = (l: TermLoan, prices: Map<string, number>) => Math.min(l.debt, l.coins.reduce((s, c) => s + c.amount * (prices.get(c.token.toLowerCase()) ?? 0) / (1 + penalty(c.token)), 0) / loanUsd);
+  const worth = (l: TermLoan, prices: Map<string, number>) => Math.min(l.debt, l.coins.reduce((s, c) => s + c.amount * (prices.get(c.token.toLowerCase()) ?? 0) / (1 + (l.penalty ?? penalty(c.token))), 0) / loanUsd);
   // A small sale tells which loans are covered at all. Then the coins of all others are sold at once, and nobody pays the small price for that much.
   const small = await priced(all(loans), (token, held) => { const usd = guess(token); return usd ? Math.min(held, EXITS.smallSaleUsd / usd) : held; }); if (!small) return null;
   // A coin with a known price that nobody buys here may still sell elsewhere, so nothing is said about loans that hang on it.

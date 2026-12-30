@@ -44,7 +44,7 @@ Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it
 
 A missing rate, price or value is null, never zero. New figures are rounded to eight digits; health factors are not rounded.
 
-**Pools and exchanges.** `poolsWithMerklRewards` lists up to 10 liquidity pools that Merkl pays for now, and `poolsAndStakes` of an exchange has the same fields: `merklAprPercent`, `merklMonthlyUsd` and `merklFirstEndsAt`. These rewards are in `estimatedMonthlyNplUsd`. Trading fees and price results are not.
+**Pools and exchanges.** `liquidityPools` names the largest positions in liquidity pools (`plugins.poolsListed`, 20): network, exchange, coins, the number of the position, value, and whether it is staked, locked or out of range. `liquidityPoolCount` says how many there are. `poolsWithMerklRewards` lists up to 10 liquidity pools that Merkl pays for now, and `poolsAndStakes` of an exchange has the same fields: `merklAprPercent`, `merklMonthlyUsd` and `merklFirstEndsAt`. These rewards are in `estimatedMonthlyNplUsd`. Trading fees and price results are not.
 
 **Saved positions.** When the programme of a saved reward has ended, `get_best_positions` leaves the reward out of the APR. `rewardsEndedAt` says since when, and `aprPercentAtSnapshot` what the APR was when the position was saved.
 
@@ -113,7 +113,7 @@ Filters work on single positions before they are grouped, so a market shows its 
 | earningAtTodaysRates | Monthly income and costs at today's rates. `ofWhichRewardsUsd` is the part that Merkl pays, for loans, coins, pools and shares of exchanges |
 | whatCouldGoWrong | Up to three dangers with the possible loss, why, and what would help. They can overlap |
 | whatIf | Loss and what is left after falls of 10 to 50%, or after named events |
-| whereIsTheMoney | Positions from 1% of net value, with the room before a forced sale |
+| whereIsTheMoney | Positions from 1% of net value, with the room before a forced sale. The smaller ones share one line, and its `inside` lists them by protocol and network |
 
 The history may take 10 seconds, the exit check 5 to 20 (less when the wallet itself was slow to read, so the whole answer stays under about a minute) and Pendle's coin names 5. After that the answer goes out and says what is missing. The exit check shares its limit of three at a time with the website.
 

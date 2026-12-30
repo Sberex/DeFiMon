@@ -217,7 +217,11 @@
     "// testsAtOnce": "Sale tests running at the same time for one coin",
     "testsAtOnce": 6,
     "// eulerAccountsSearched": "Euler: at most this many of a wallet's side accounts are searched for deposits that back no loan",
-    "eulerAccountsSearched": 40
+    "eulerAccountsSearched": 40,
+    "// eulerLoansRead": "Euler: at most this many loans of a fully lent vault are read to see whether they can be paid back, the largest first (1 to 1000)",
+    "eulerLoansRead": 1000,
+    "// eulerSmallLoansPercent": "Euler: the smallest loans of such a vault, together at most this part of its money, count as paid back without a test",
+    "eulerSmallLoansPercent": 0.1
   },
   "// dolomite": "Dolomite: its list of all accounts, which says where the borrow positions of a wallet are. The list is loaded as a whole, so no wallet address is sent",
   "dolomite": {
@@ -687,6 +691,8 @@
   },
   "// plugins": "The DeFiMon plugins for Claude and ChatGPT",
   "plugins": {
+    "// poolsListed": "How many liquidity pool positions one answer names, the largest first. The answer always says how many there are",
+    "poolsListed": 20,
     "// replySeconds": "Answer at least this fast. Assistants give up after about a minute",
     "replySeconds": 55,
     "// readSeconds": "Stop reading a wallet after this long",
