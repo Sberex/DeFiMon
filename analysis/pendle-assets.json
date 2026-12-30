@@ -13940,6 +13940,12 @@
         "proName": "rUSD"
       },
       "expiry": "2026-02-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      ],
+      "redemptionVerifiedBlock": "26744469",
+      "yieldToken": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
       "address": "0xa00f596e9d03fe90c5d22c15b468e8dce4d24de0"
     },
     {
