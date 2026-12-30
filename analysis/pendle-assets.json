@@ -15543,6 +15543,12 @@
         "proName": "mAPOLLO"
       },
       "expiry": "2027-03-18T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x7cf9dec92ca9fd46f8d86e7798b72624bc116c05",
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      ],
+      "redemptionVerifiedBlock": "26744136",
+      "yieldToken": "0x7cf9dec92ca9fd46f8d86e7798b72624bc116c05",
       "address": "0xb8858f53f71a127a7a6e2d015c722bfbeb1810c3"
     },
     {
