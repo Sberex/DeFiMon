@@ -18633,6 +18633,11 @@
         "proName": "sAID"
       },
       "expiry": "2026-07-30T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8"
+      ],
+      "redemptionVerifiedBlock": "26744133",
+      "yieldToken": "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
       "address": "0xd72c8c4af3fc310c86b294afd62b1608d49ee6ec"
     },
     {
