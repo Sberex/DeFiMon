@@ -4809,6 +4809,11 @@
         "proName": "SIERRA"
       },
       "expiry": "2027-02-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xbceb5f6877d979ec621ae694da1102cb95691ad3"
+      ],
+      "redemptionVerifiedBlock": "26744393",
+      "yieldToken": "0xbceb5f6877d979ec621ae694da1102cb95691ad3",
       "address": "0x398f873fc499a7e67afd3581c853a570bb3847ad"
     },
     {
