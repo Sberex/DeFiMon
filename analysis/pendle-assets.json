@@ -15055,6 +15055,11 @@
         "proName": "USD0++"
       },
       "expiry": "2025-03-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x35d8949372d46b7a3d5a56006ae77b215fc69bc0"
+      ],
+      "redemptionVerifiedBlock": "26744576",
+      "yieldToken": "0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
       "address": "0xafdc922d0059147486cc1f0f32e3a2354b0d35cc"
     },
     {
@@ -34245,6 +34250,39 @@
       ],
       "redemptionVerifiedBlock": "26606798",
       "yieldToken": "0xa01227a26a7710bc75071286539e47adb6dea417"
+    },
+    {
+      "chainId": 1,
+      "pt": {
+        "address": "0x29fd7180e5cced14ad148c7997e6b6857a8be86e",
+        "chainId": 1,
+        "symbol": "PT-RLP-9APR2026",
+        "decimals": 6
+      },
+      "yt": {
+        "address": "0x922de73352658c3dce25fdd99487309d58798056",
+        "chainId": 1,
+        "symbol": "YT-RLP-9APR2026",
+        "decimals": 6
+      },
+      "sy": {
+        "address": "0xa004dd9439c2cf00794786c9662267bee6d9f723",
+        "chainId": 1,
+        "symbol": "SY-RLP",
+        "decimals": 18
+      },
+      "accountingAsset": {
+        "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "chainId": 1,
+        "symbol": "USDC",
+        "decimals": 6
+      },
+      "expiry": "2026-04-09T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x4956b52ae2ff65d74ca2d61207523288e4528f96"
+      ],
+      "redemptionVerifiedBlock": "26744576",
+      "yieldToken": "0x4956b52ae2ff65d74ca2d61207523288e4528f96"
     },
     {
       "chainId": 8453,
