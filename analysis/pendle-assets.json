@@ -10978,6 +10978,16 @@
         "proName": "swETH-bbaWETH BPT [Old]"
       },
       "expiry": "2024-09-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x02d928e68d8f10c0358566152677db51e1e2dc8c",
+        "0x59463bb67ddd04fe58ed291ba36c26d99a39fbc6",
+        "0x60d604890feaa0b5460b28a424407c24fe89374a",
+        "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "0xf951e335afb289353dc249e82926178eac7ded78"
+      ],
+      "redemptionVerifiedBlock": "26744710",
+      "yieldToken": "0x02d928e68d8f10c0358566152677db51e1e2dc8c",
       "address": "0x8225dd26ddfaaa321e5388e0f4c090ba16217c21"
     },
     {
