@@ -191,7 +191,7 @@ the other $250. Coins held on the first day of the report start at that day's pr
    within `manifest.unexplained` in `config/config.json` ($100 or 0.1% of net value, whichever is larger; money in and out of
    Not classified add up, they never cancel). *What you could lose* is "Not available" here: Risk assessment works it out for today. A check
    that is not passed says why. Under them, **What this report covers** (rule 31).
-2. **Four cards** and the **statement**, each line with a plain name, one sentence, its size as a bar and how it is known. The
+2. **Five cards** and the **statement**, each line with a plain name, one sentence, its size as a bar and how it is known. The
    exact terms (Operating income, Realized result, Total P&L) stand under the plain ones.
 3. **Positions**, from the one that earned most to the one that lost most, over the chosen period, with the coins held and owed.
    A position opens to its lines and its own transactions. "Adds up" means closing − opening − put in − result is under
@@ -211,7 +211,14 @@ The period buttons drive everything except the lists named "Whole report".
 **Return.** Total profit or loss ÷ (opening value + every payment in or out × the part of the period it was there). This is the
 Modified Dietz method. Money moved out of DeFiMon's view counts as a payment. The saved months carry `flowDays` (each payment ×
 the days left in its month) for it. It is the return of the period, not a yearly rate, and it is not shown when the owner's own
-money is zero or less. The yearly rate beside "You keep" is net operating income over the same money.
+money is zero or less. 
+**Average APR** = what you keep after costs × 365 ÷ days of the period ÷ average money × 100. Average money is what the wallet was
+worth on an average day: for each month, its opening value × its days + every payment × the days left in the month, added up and
+divided by the days of the period. Every month starts again from its counted opening value, so profit that stayed in the wallet
+is part of the money, as in the APR of Wallet overview. The return above does not do that: over many years, dividing yearly
+income by the money once put in would show far too high a rate. Rewards are included, and the card also shows the rate without them. Funding, sold
+coins and price moves are left out. It is not shown for less than `walletHistory.aprFromDays` (28 days), when the average money
+is zero or less, or when an old report does not say when money moved. For one month it is that month's APR.
 
 **The earlier Net income** left out every price move, also of coins that were sold. The method notes at the bottom of the page
 lead from that figure to today's; the total is the same under both.

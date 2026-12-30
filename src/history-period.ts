@@ -15,9 +15,13 @@ export interface PeriodStatement {
   ownMoney: number | null;
   /** Total P&L over that money (the Modified Dietz method), in percent for the period. Null when the own money is zero or less. */
   returnPct: number | null;
-  /** Net operating income over that money, per year, looking back. Funding is left out: it changes every hour and can turn around. */
-  earnedApr: number | null;
+  /** What the wallet was worth on an average day: each month starts again from its counted opening value, so profit left in the wallet is included. */
+  averageMoney: number | null;
+  /** Average APR: net operating income a year over that money, looking back. Funding is left out: it changes every hour and can turn around. Null for a short period, and when the money is zero or less. */
+  averageApr: number | null; /** The same without rewards. */ aprWithoutRewards: number | null;
 }
+/** A shorter period gets no yearly rate. */
+export const APR_FROM_DAYS = parameters.walletHistory.aprFromDays;
 const LEAST: Evidence[] = ['measured', 'calculated', 'estimated', 'unknown'], sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
 const DAY = 86_400_000;
 /** The months of the period as one statement. `columns` are the period's month starts and its end. */
@@ -34,11 +38,15 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
   // Every payment counts for the days from the day it was made to the end of the period.
   const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen + notExplained(m.lines) + (m.closingOnlyUsd ?? 0)) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
   const ownMoney = timed && days ? opening + flowDays / days : null, usable = ownMoney !== null && ownMoney > 0;
+  // Dollars at work × days, month by month.
+  const dollarDays = months.reduce((s, m, i) => s + m.opening * ((ends[i + 1] ?? finish) - (ends[i] ?? finish)) / DAY + (m.flowDays ?? 0), 0);
+  const averageMoney = timed && days ? dollarDays / days : null, yearly = (usd: number) => averageMoney !== null && averageMoney > 0 && days >= APR_FROM_DAYS ? usd * 365 / days / averageMoney * 100 : null;
+  const kept = totals.netOperating - funding(lines);
   return {
     opening, closing, days, lines, evidence, totals, adjustment, closingOnly,
     unclassifiedIn: sum(months.map(m => m.unclassifiedIn)), unclassifiedOut: sum(months.map(m => m.unclassifiedOut)),
     rounding: (cents(closing) - cents(opening) - cents(totals.external) - cents(totals.unseen) - cents(totals.totalPnl) - cents(totals.notClassified) - cents(adjustment) - cents(closingOnly)) / 100,
-    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? (totals.netOperating - funding(lines)) * 365 / days / ownMoney * 100 : null,
+    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, averageMoney, averageApr: yearly(kept), aprWithoutRewards: yearly(kept - (lines.rewards ?? 0)),
   };
 }
 /** Exchanges whose past days only DeFiMon itself has seen, with the first of them (docs/derivatives/trading-exchanges.md, "Exchanges without records"). */

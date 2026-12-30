@@ -201,9 +201,9 @@ describe('an exchange in the report', () => {
     expect(reportProblems(r)).toEqual([]); expect(r.closing).toMatchObject({ closingOnly: [], differenceUsd: 0 }); expect(r.positionStatements![0]).toMatchObject({ network: 'nado', protocol: 'Nado', label: 'Exchange account', difference: 0 }); expect(r.holdings).toMatchObject([{ network: 'nado', usd: [10_000, 9_500, 9_600] }]);
   });
   it('leaves funding out of every yearly rate and says so', () => {
-    const r = report(), p = periodStatement(r.statement!, r.columns); expect(p.totals.netOperating).toBe(55); expect(p.earnedApr).toBe(0);
+    const r = report(), p = periodStatement(r.statement!, r.columns); expect(p.totals.netOperating).toBe(55); expect(p.averageApr).toBe(0);
     const simple = past(r)!; expect(simple).toMatchObject({ funding: 55, aYear: 0, exchanges: ['Nado'] }); expect(yearText(simple, null)).toBe('The $55 of funding you received is not in it, because it can turn around at any time.');
-    const html = renderToStaticMarkup(createElement(MonthsReport, { report: r })); for (const text of ['Funding received', 'Closed trades', 'Trading fees', 'Open trades', 'Other result on trading exchanges', 'not counting +$55.00 of funding', 'GMX keeps no record of past days']) expect(html).toContain(text);
+    const html = renderToStaticMarkup(createElement(MonthsReport, { report: r })); for (const text of ['Funding received', 'Closed trades', 'Trading fees', 'Open trades', 'Other result on trading exchanges', 'Not counting +$55.00 of funding', 'GMX keeps no record of past days']) expect(html).toContain(text);
   });
   it('marks an estimate with its exchange', () => {
     const r = report(600), rough = roughAt(r, r.columns[0])!; expect(rough.places).toEqual(['nado']); expect(roughText(rough)).toBe('What was on Nado is an estimate, between $9,400.00 and $10,600.00'); expect(roughAt(r, r.columns[0], 'arbitrum')).toBeNull(); expect(r.statement![0]!.evidence['open-trades']).toBe('estimated');
