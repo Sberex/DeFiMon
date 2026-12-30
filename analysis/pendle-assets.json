@@ -19556,6 +19556,12 @@
         "proName": "srUSDat"
       },
       "expiry": "2027-01-14T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
+        "0xfaa9a0e1db9e22ae3a20b2b58a68dc24d053d066"
+      ],
+      "redemptionVerifiedBlock": "26744746",
+      "yieldToken": "0xfaa9a0e1db9e22ae3a20b2b58a68dc24d053d066",
       "address": "0xdf2e3e0250f679d6284a39a0c1a16a850a9d7aa6"
     },
     {
