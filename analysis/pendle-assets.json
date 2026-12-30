@@ -29248,6 +29248,11 @@
         "proName": "cbETH"
       },
       "expiry": "2025-12-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22"
+      ],
+      "redemptionVerifiedBlock": "77299558",
+      "yieldToken": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
       "address": "0x483f2e223c58a5ef19c4b32fbc6de57709749cb3"
     },
     {
