@@ -3144,6 +3144,11 @@
         "proName": "rswETH"
       },
       "expiry": "2024-09-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xfae103dc9cf190ed75350761e95403b7b8afa6c0"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0",
       "address": "0x2801b56f6ccc8046ae29e86c0fce556e046122e2"
     },
     {
@@ -5880,6 +5885,12 @@
         "proName": "jrUSDe"
       },
       "expiry": "2026-01-15T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
+        "0xc58d044404d8b14e953c115e67823784dea53d8f"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0xc58d044404d8b14e953c115e67823784dea53d8f",
       "address": "0x41264f35ef7ef8c4905ca98052e8d7480f12859e"
     },
     {
@@ -16312,6 +16323,12 @@
         "proName": "asdPENDLE"
       },
       "expiry": "2026-03-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x5ea630e00d6ee438d3dea1556a110359acdc10a9",
+        "0x606462126e4bd5c4d153fe09967e4c46c9c7fecf"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0x606462126e4bd5c4d153fe09967e4c46c9c7fecf",
       "address": "0xbe570be4238bd9019aa8d575204f1daa27ee0a15"
     },
     {
@@ -17314,6 +17331,11 @@
         "proName": "uniETH"
       },
       "expiry": "2026-06-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xf1376bcef0f78459c0ed0ba5ddce976f1ddf51f4"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0xf1376bcef0f78459c0ed0ba5ddce976f1ddf51f4",
       "address": "0xc9904994ef8d0614314d66800718d2a213502f9b"
     },
     {
@@ -18017,6 +18039,11 @@
         "proName": "USN"
       },
       "expiry": "2026-01-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xda67b4284609d2d48e5d10cfac411572727dc1ed"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0xda67b4284609d2d48e5d10cfac411572727dc1ed",
       "address": "0xcfed4068161991b1fcb8c189509a9fa9078f09a8"
     },
     {
@@ -18394,6 +18421,11 @@
         "proName": "sUSDe"
       },
       "expiry": "2025-02-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x9d39a5de30e57443bff2a8307a4256c8797a3497"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
       "address": "0xd3c29550d12a5234e6aeb5aea7c841134cd6ddd5"
     },
     {
@@ -19051,6 +19083,12 @@
         "proName": "USDS"
       },
       "expiry": "2025-08-14T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x6b175474e89094c44da98b954eedeac495271d0f",
+        "0xdc035d45d973e3ec169d2276ddab16f1e407384f"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
       "address": "0xdace1121e10500e9e29d071f01593fd76b000f08"
     },
     {
@@ -19928,6 +19966,12 @@
         "proName": "sreUSD"
       },
       "expiry": "2025-12-18T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x557ab1e003951a73c12d16f0fea8490e39c33c35",
+        "0x57ab1e0003f623289cd798b1824be09a793e4bec"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0x557ab1e003951a73c12d16f0fea8490e39c33c35",
       "address": "0xe8cfd40995720f69dc5ae941c1166f9d4b5e40e2"
     },
     {
@@ -21696,6 +21740,11 @@
         "proName": "ETHx"
       },
       "expiry": "2024-12-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa35b1b31ce002fbf2058d22f30f95d405200a15b"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0xa35b1b31ce002fbf2058d22f30f95d405200a15b",
       "address": "0xff262396f2a35cd7aa24b7255e7d3f45f057cdba"
     },
     {
@@ -21776,6 +21825,11 @@
         "proName": "KweETH"
       },
       "expiry": "2024-12-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x2dabcea55a12d73191aece59f508b191fb68adac"
+      ],
+      "redemptionVerifiedBlock": "26744491",
+      "yieldToken": "0x2dabcea55a12d73191aece59f508b191fb68adac",
       "address": "0xff694cc3f74e080637008b3792a9d7760cb456ca"
     },
     {
