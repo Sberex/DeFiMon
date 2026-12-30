@@ -4,9 +4,11 @@ import { configuredTokenRegistry } from '../server/token-registry';
 import { correspondingTokens } from '../server/market-tokens';
 const config = JSON.parse(readFileSync(new URL('../config/token-matches.json', import.meta.url), 'utf8'));
 const audit = JSON.parse(readFileSync(new URL('../config/token-matches.pharos.json', import.meta.url), 'utf8'));
+// Coins in Swiss francs and euros, classified again by the review of 30 December 2026 (analysis/peg-review-2026-12-30.json).
+const reviewed: Record<string, string> = { ZCHF: 'Stablecoin', REUR: 'Stablecoin' };
 it('keeps every audited existing category and conflicting contract while attaching Pharos page metadata', () => {
   for (const match of audit.matches) {
-    expect(config[match.group]._category).toBe(match.categoryPreserved);
+    expect(config[match.group]._category).toBe(reviewed[match.group] ?? match.categoryPreserved);
     expect(configuredTokenRegistry[match.group].safetyScore).toBe(match.url);
   }
   for (const conflict of audit.conflicts) {

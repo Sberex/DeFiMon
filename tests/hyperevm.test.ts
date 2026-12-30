@@ -38,7 +38,7 @@ it('registers the owner-classified HyperEVM token groups with their pegs and Hyp
  expect(configuredTokenRegistry.UBTC).toMatchObject({category:'Other',peg:'BTC',addresses:{hyperevm:'0x9fdbda0a5e284c32744d2f17ee5c74b284993463'}});
  expect(configuredTokenRegistry.UETH).toMatchObject({category:'Other',peg:'ETH',addresses:{hyperevm:'0xbe6727b535545c67d5caa73dea54865b92cf7907'}});
  expect(configuredTokenRegistry.cmETH).toMatchObject({category:'Other',peg:'Savings ETH'});expect(Object.keys(configuredTokenRegistry.cmETH.addresses).sort()).toEqual(['ethereum','hyperevm','mantle']);
- for(const group of ['USR','kHYPE','wstHYPE','beHYPE']){expect(configuredTokenRegistry[group].category).toBe('Other');expect(configuredTokenRegistry[group].peg).toBeUndefined();}
+ for(const [group,peg] of [['USR',undefined],['kHYPE','Savings HYPE'],['wstHYPE','Savings HYPE'],['beHYPE','Savings HYPE']] as const){expect(configuredTokenRegistry[group].category).toBe('Other');expect(configuredTokenRegistry[group].peg).toBe(peg);}
  for(const group of ['UBTC','UETH','kHYPE'])expect(configuredTokenRegistry[group].priceOracles?.[0]).toMatchObject({network:'hyperevm',kind:'chainlink',quoteAsset:'USD'});
  expect(correspondingTokens('0x66a1e37c9b0eaddca17d3662d6c05f4decf3e110','ethereum','hyperevm')).toEqual(['0x0ad339d66bf4aed5ce31c64bc37b3244b6394a77']);
 });
