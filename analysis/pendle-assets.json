@@ -17633,6 +17633,11 @@
         "proName": "LBTC"
       },
       "expiry": "2024-12-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x8236a87084f8b84306f72007f36f2618a5634494"
+      ],
+      "redemptionVerifiedBlock": "26744847",
+      "yieldToken": "0x8236a87084f8b84306f72007f36f2618a5634494",
       "address": "0xcae62858db831272a03768f5844cbe1b40bb381f"
     },
     {
