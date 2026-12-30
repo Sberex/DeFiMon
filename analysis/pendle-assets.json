@@ -18696,6 +18696,12 @@
         "proName": "sUSDD"
       },
       "expiry": "2027-02-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
+        "0xc5d6a7b61d18afa11435a889557b068bb9f29930"
+      ],
+      "redemptionVerifiedBlock": "26744743",
+      "yieldToken": "0xc5d6a7b61d18afa11435a889557b068bb9f29930",
       "address": "0xd4be2148f177c538bedb438029662f97f6e7b06d"
     },
     {
