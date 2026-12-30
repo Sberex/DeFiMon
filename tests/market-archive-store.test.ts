@@ -69,6 +69,7 @@ it('retains saved rows, retries only a failed network and does nothing on comple
   await resumed.save('loans', day, parts, get, now);
   expect(write).not.toHaveBeenCalled();
   expect(get.mock.calls.map((c) => c[1])).toEqual(['base/a', 'arc/a', 'base/a']);
+  expect(log.mock.calls[0]).toContain('base/a');
   expect(JSON.stringify(log.mock.calls)).not.toMatch(/125981|private|jsonl|https/);
   log.mockRestore();
 });

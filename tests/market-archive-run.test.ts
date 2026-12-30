@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { dates, run, strict } from '../server/market-archive/run.js';
+import { dates, firstBlock, run, strict } from '../server/market-archive/run.js';
 import { settings } from '../server/market-archive/types.js';
 import { shift, planned } from '../server/market-archive/day.js';
 import type { Archive } from '../server/market-archive/store.js';
@@ -31,4 +31,21 @@ it('takes a request that failed as a whole for an error and not for unknown mark
   expect(await client.multicall({ contracts: [] })).toBe(single);
   await expect(client.multicall({ contracts: [] })).rejects.toThrow('Request failed');
   expect(multicall).toHaveBeenCalledTimes(4);
+});
+it('takes the block from the first node that finds it and stops asking the slow ones', async () => {
+  const node = (wait: number, lost = false) => ({
+    getBlockNumber: async () => 500n,
+    getBlock: vi.fn(async ({ blockNumber: n }: { blockNumber: bigint }) => {
+      await new Promise((done) => setTimeout(done, wait));
+      if (lost && n < 500n) throw Error('Block not found');
+      return { timestamp: n * 12n };
+    }),
+  });
+  const slow = node(40),
+    clients = [node(0, true), slow, node(0)];
+  const found = await firstBlock(clients.map((c) => Promise.resolve(c as never)), 121, 'ethereum');
+  expect(found).toEqual({ number: 10n, timestamp: 120n });
+  await new Promise((done) => setTimeout(done, 100));
+  expect(slow.getBlock.mock.calls.length).toBeLessThan(3);
+  await expect(firstBlock([Promise.resolve(node(0, true) as never)], 121, 'ethereum')).rejects.toThrow();
 });

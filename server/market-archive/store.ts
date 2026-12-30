@@ -173,7 +173,8 @@ export async function openArchive(drive: Drive = privateDrive()) {
     );
     await write(file);
     const all = Object.values(file.header.parts),
-      n = all.filter((p) => p.state === 'missing').length;
+      gone = Object.keys(file.header.parts).filter((k) => file.header.parts[k].state === 'missing'),
+      n = gone.length;
     console.log(
       kind,
       'rows',
@@ -186,6 +187,8 @@ export async function openArchive(drive: Drive = privateDrive()) {
       all.filter((p) => p.short).length,
       'mark gaps',
       gaps,
+      // Names of networks and lenders only: the log is public.
+      ...gone.sort(),
     );
     return n;
   }
