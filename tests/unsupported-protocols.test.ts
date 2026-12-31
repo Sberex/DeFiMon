@@ -66,6 +66,14 @@ describe('unsupported protocols list', () => {
     expect(later.protocols.find(p => p.protocol === 'VaultBundlesV1')!.resolvedAt).toBe('2026-12-17T02:00:00.000Z');
   });
 
+  it('leaves private wallets out of the page, their sums and their networks too', () => {
+    const file = mergeUnsupportedProtocols(null, [
+      report(A, '2026-12-17T01:00:00.000Z', [row('InsuranceCapitalLayer', ICL), row('Bundles', BUNDLES)]),
+      report(B, '2026-12-17T02:00:00.000Z', [row('InsuranceCapitalLayer', ICL2, { networks: ['arbitrum'], contracts: [{ network: 'arbitrum', address: ICL2, name: 'InsuranceCapitalLayer' }], sentUsd: 50 })]),
+    ], none), pub = publicUnsupportedProtocols(file, new Set([A]));
+    expect(pub.wallets.map(w => w.address)).toEqual(['0xbbbb…bbbb']); expect(pub.protocols.map(p => p.protocol)).toEqual(['InsuranceCapitalLayer']);
+    expect(pub.protocols[0]).toMatchObject({ networks: ['arbitrum'], contracts: [{ address: ICL2 }], totals: { wallets: 1, transactions: 2, sentUsd: 50, receivedUsd: 10 } }); expect(JSON.stringify(pub)).not.toContain('0xaaaa');
+  });
   it('serves the page a copy with shortened wallet addresses', async () => {
     const file = mergeUnsupportedProtocols(null, [report(A, '2026-12-17T01:00:00.000Z', [row('StakedUSDx', ICL)])], none);
     expect(parseUnsupportedProtocols(JSON.parse(JSON.stringify(file)))).not.toBeNull();

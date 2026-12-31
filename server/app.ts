@@ -46,7 +46,7 @@ import { applyMerklApr } from '../src/merkl-rates.js';
 import express from 'express';
 import { WalletNameError, resolveWalletName, type NameResolver } from './ens.js';
 import { apiCors } from './cors.js';
-import { createSignIn, sendSignInError, signInRouter, type SignIn } from './sign-in.js';
+import { createSignIn, JOB_HEADER, sendSignInError, signInRouter, type SignIn } from './sign-in.js';
 import { createGate, isVisibleTo } from './wallet-access.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/monitor-status.js';
@@ -113,6 +113,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     let id;
     try {if(Object.keys(req.query).some(k=>k!=='account'))throw Error();id=vaultActionIdentity(req.params.network,req.params.vault,req.query.account);seen(req, id.account);}
     catch {res.status(400).json({error:'Choose a supported Morpho network, vault and wallet.'});return;}
+    if(id.account)try{await gate.checkSecret(req,id.account);}catch(error){sendSignInError(res,error);return;}
     if(activeVaultActions>=parameters.server.vaultReadsAtOnce){res.status(429).json({error:'Vault reads are busy. Retry shortly.'});return;}
     activeVaultActions++;
     try{res.json(await readVaultActionSnapshot(id.network,id.vault,id.account));}
@@ -123,6 +124,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control','no-store');let id;
     try{if(Object.keys(req.query).length)throw Error();id=vaultActionIdentity(req.params.network,req.params.vault);}
     catch{res.status(400).json({error:'Choose a supported Morpho vault.'});return;}
+    if(typeof req.body?.account==='string')try{await gate.checkSecret(req,req.body.account);}catch(error){sendSignInError(res,error);return;}
     if(activeVaultActions>=parameters.server.vaultReadsAtOnce){res.status(429).json({error:'Vault quotes are busy. Retry shortly.'});return;}
     activeVaultActions++;
     seen(req, req.body?.account);
@@ -192,7 +194,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.json(walletMonitorState(state, req.params.address));
     } catch { res.status(503).json({ error: 'The monitor status is temporarily unavailable.' }); }
   });
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', nodes: nodeInUse(process.env.ETHEREUM_RPC_URL), compression: compressionState(), ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc), hyperevmConfigured: Boolean(process.env.HYPEREVM_RPC_URL || networks.hyperevm.defaultRpc), robinhoodConfigured: Boolean(process.env.ROBINHOOD_RPC_URL || networks.robinhood.defaultRpc), polygonConfigured: Boolean(process.env.POLYGON_RPC_URL || networks.polygon.defaultRpc), optimismConfigured: Boolean(process.env.OPTIMISM_RPC_URL || networks.optimism.defaultRpc), alchemyConfigured: alchemyKey() !== null }));
+  // `jobKey`: whether this server knows the key that one of our own jobs sent (scripts/wake-server.ts).
+  app.get('/api/health', (req, res) => res.json({ status: 'ok', ...(req.get(JOB_HEADER) ? { jobKey: signIn.isJob(req) } : {}), nodes: nodeInUse(process.env.ETHEREUM_RPC_URL), compression: compressionState(), ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc), hyperevmConfigured: Boolean(process.env.HYPEREVM_RPC_URL || networks.hyperevm.defaultRpc), robinhoodConfigured: Boolean(process.env.ROBINHOOD_RPC_URL || networks.robinhood.defaultRpc), polygonConfigured: Boolean(process.env.POLYGON_RPC_URL || networks.polygon.defaultRpc), optimismConfigured: Boolean(process.env.OPTIMISM_RPC_URL || networks.optimism.defaultRpc), alchemyConfigured: alchemyKey() !== null }));
   app.get('/api/cookbook', async (_req, res) => {
     // Revalidate instead of no-store: an unchanged Cookbook (~200 KB compressed) is answered with 304 via its ETag.
     res.setHeader('Cache-Control', 'no-cache');
@@ -217,7 +220,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   let activeExits = 0;
   const runExits = async (queries: ExitQuery[]) => { activeExits++; try { return await checkExits(queries); } finally { activeExits--; } };
   if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, loadExchanges, rewardsFor, cookbook, loadSafetyGrades, history, testCases,
-    monthsFor: walletMonths ? async address => await gate.closed(address) ? PRIVATE_HISTORY : readMonths('months', address.toLowerCase()) : undefined,
+    isSecret: address => gate.locked(address), monthsFor: walletMonths ? async address => await gate.closed(address) ? PRIVATE_HISTORY : readMonths('months', address.toLowerCase()) : undefined,
     checkExits: async queries => { if (activeExits >= parameters.server.exitChecksAtOnce) throw Error('Exit checks are busy.'); return runExits(queries); },
     searchRates: targets => recentSearch(targets),
     markets: { search: (query, scope) => oneMarketSearch(() => cachedDiscovery(query, scope)), pendleAssets: loadStrategyAssets },
@@ -407,7 +410,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try {
       if (!unsupportedCache || Date.now() - unsupportedCache.at >= parameters.walletHistory.monthsCacheMinutes * 60_000) {
         const file = await walletMonths.unsupportedProtocols();
-        unsupportedCache = { at: Date.now(), body: file ? publicUnsupportedProtocols(file) : null };
+        unsupportedCache = { at: Date.now(), body: file ? publicUnsupportedProtocols(file, privateWalletsFromEnv()) : null };
       }
       if (unsupportedCache.body) res.json(unsupportedCache.body); else res.status(404).json({ error: 'The list has not been made yet. It is written after the daily history rebuild.' });
     } catch { res.status(503).json({ error: 'The list could not be read right now. Try again in a few minutes.' }); }
@@ -592,7 +595,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // What the signed-in owner chose: who can see History and Alerts. `signOutEverywhere` ends every sign-in of this wallet.
   app.get('/api/wallet-history/:address/access', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    try { res.json({ visibleTo: (await gate.access(req.params.address))?.visibleTo ?? null }); } catch (error) { sendSignInError(res, error); }
+    try { const file = await gate.access(req.params.address); res.json({ visibleTo: file?.visibleTo ?? null, ...(file?.firstSignIn && gate.isSecret(req.params.address) ? { secret: true } : {}) }); } catch (error) { sendSignInError(res, error); }
   });
   app.post('/api/wallet-history/:address/access', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

@@ -47,16 +47,23 @@ export function parseUnsupportedProtocols(value: unknown): UnsupportedProtocolsF
   return v as UnsupportedProtocolsFile;
 }
 
+/** The entry without the wallets that are left out, its sums included, or nothing when no other wallet used the protocol. */
+function withoutHidden(p: UnsupportedProtocolEntry, shown: (w: { address: string }) => boolean): UnsupportedProtocolEntry[] {
+  const wallets = p.wallets.filter(shown); if (wallets.length === p.wallets.length) return [p]; if (!wallets.length) return [];
+  const sum = (key: 'transactions' | 'sentUsd' | 'receivedUsd' | 'unpricedFlows') => wallets.reduce((s, w) => s + w[key], 0), networks = p.networks.filter(n => wallets.some(w => w.networks.includes(n)));
+  return [{ ...p, wallets, networks, contracts: p.contracts.filter(c => networks.includes(c.network)), totals: { wallets: wallets.length, transactions: sum('transactions'), sentUsd: sum('sentUsd'), receivedUsd: sum('receivedUsd'), unpricedFlows: sum('unpricedFlows'), firstTime: wallets.map(w => w.firstTime).sort()[0]!, lastTime: wallets.map(w => w.lastTime).sort().at(-1)! } }];
+}
 const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 /**
  * The public copy served by the API for the /protocols page: wallet addresses shortened, so the page does not publish
- * the list of tracked wallets (the full addresses stay in the Drive file).
+ * the list of tracked wallets (the full addresses stay in the Drive file). `hidden`: private wallets, left out altogether.
  */
-export function publicUnsupportedProtocols(file: UnsupportedProtocolsFile): UnsupportedProtocolsFile {
+export function publicUnsupportedProtocols(file: UnsupportedProtocolsFile, hidden: ReadonlySet<string> = new Set()): UnsupportedProtocolsFile {
+  const shown = (w: { address: string }) => !hidden.has(w.address.toLowerCase());
   return {
     ...file,
-    wallets: file.wallets.map(w => ({ ...w, address: short(w.address) })),
+    wallets: file.wallets.filter(shown).map(w => ({ ...w, address: short(w.address) })),
     // No transaction hashes: one hash leads straight to the full wallet address on an explorer.
-    protocols: file.protocols.map(p => ({ ...p, wallets: p.wallets.map(w => ({ ...w, address: short(w.address), exampleHash: '', exampleNetwork: null })) })),
+    protocols: file.protocols.flatMap(p => withoutHidden(p, shown)).map(p => ({ ...p, wallets: p.wallets.map(w => ({ ...w, address: short(w.address), exampleHash: '', exampleNetwork: null })) })),
   };
 }

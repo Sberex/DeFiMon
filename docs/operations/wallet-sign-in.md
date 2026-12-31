@@ -16,6 +16,25 @@ this wallet: the saved [answers about payments](../history/address-questions.md)
 - Our own jobs (the daily rebuild, the alerts) go on for a closed wallet. They may read, but not answer questions or change the choice.
 - Claude and ChatGPT can't sign in. For a closed wallet they say "The owner of this wallet keeps its history private."
 
+## Private wallets
+
+A wallet in `PRIVATE_WALLETS` (a setting on Render, never in Git) goes further. After its owner has signed in for the first time, DeFiMon shows
+nothing about it to anyone else:
+
+- Every route with this wallet, also positions and rewards, answers "This wallet is private. Sign in with it to see it." The Morpho vault page does
+  too when this wallet is connected there.
+- Claude and ChatGPT say "This wallet is private. Its owner can see it on app.sberex.com after signing in." They can't sign in, so they say nothing
+  more to the owner either.
+- Lists leave it out, also before the first sign-in: borrowers in Leveraged strategies, the `/protocols` page, [Cookbook](../markets/cookbook.md) and test cases.
+- When the owner signs out, everything about the wallet leaves the page. "Everyone" does not open such a wallet.
+
+**The first sign-in turns it on**, so that nobody is locked out by a wallet app that doesn't work. The time stands in the wallet's
+`-access.json` as `firstSignIn`. If the owner ever loses access, remove that file from the Drive folder: the wallet is then open until the next sign-in.
+
+**Our own jobs** still read it: the daily History rebuild, and the alert monitor when its own server fails. They send a key derived from
+`GDRIVE_REFRESH_TOKEN` (`X-DeFiMon-Job`, `jobHeaders()` in `server/sign-in.ts`), so Render and the GitHub secrets need the same token. The job "Keep the
+website's server awake" checks that every five minutes and warns when they differ. A new script that asks Render about a wallet must send `jobHeaders()`.
+
 ## Which wallets work
 
 Every wallet that shows itself to the page (EIP-6963, or the older `window.ethereum`) and signs with one private key: MetaMask, Rabby,
@@ -76,7 +95,8 @@ and a test compares the list with the server's routes.
 | `GET /api/wallet-history/<wallet>/answers` | The saved answers, for the owner |
 | `POST /api/wallet-history/<wallet>/answers/change` | Changes one of them, for the owner |
 
-A refusal is 401 when nobody is signed in and 403 when it is another wallet.
+A refusal is 401 when nobody is signed in and 403 when it is another wallet. Its `code` says why: `sign-in`, `private` ("Only me"), `secret` (a private
+wallet) or `unknown` (503, the choice could not be read).
 
 ## What it does not protect
 
@@ -91,7 +111,7 @@ A refusal is 401 when nobody is signed in and 403 when it is another wallet.
 | Part | File |
 |---|---|
 | The text, the checks, the sealed session, the key for our own jobs | `server/sign-in.ts` |
-| Levels, the choice, the guard in front of every route | `server/wallet-access.ts`, `server/app.ts` |
+| Levels, the choice, private wallets, the guard in front of every route | `server/wallet-access.ts`, `server/app.ts` |
 | Signing in and signed requests in the browser | `src/sign-in.ts` |
 | The button, the wallet window, "Only me", the closed page | `src/SignIn.tsx` |
 | "My answers" | `src/MyAnswers.tsx`, `server/address-answers.ts` |

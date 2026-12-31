@@ -15,6 +15,11 @@ it('paginates five largest borrowers in a pinned session, caches retries and per
  expect(service.poll(id,0,one.jobId)).toEqual(one);expect(analyse).toHaveBeenCalledTimes(5);
  const two=await ready(service,id,5,one.jobId),three=await ready(service,id,10,one.jobId);expect(two.entries[0].rank).toBe(6);expect(three.entries.map(e=>e.borrowedAmount)).toEqual(['2','1']);expect(three.hasMore).toBe(false);expect(three.total).toBe(12);expect(analyse).toHaveBeenCalledTimes(12);
 });
+it('leaves private wallets out of the list, without a gap in the ranks',async()=>{
+ vi.stubEnv('PRIVATE_WALLETS',`${candidates[0].address},${candidates[2].address}`);
+ try{const service=createStrategyBorrowerService({index:async()=>({block:1n,checkedAt:'2026-11-29T10:00:00.000Z',decimals:6,candidates:[...candidates.slice(0,4),{...candidates[4],address:candidates[2].address}]}),analyse:async(_m,c)=>snapshot(.3,'2026-11-29T10:00:00.000Z',c.address)}),page=await ready(service,service.register(market));
+ expect(page.total).toBe(2);expect(page.entries.map(e=>[e.rank,e.address])).toEqual([[1,candidates[1].address],[2,candidates[3].address]]);}finally{vi.unstubAllEnvs();}
+});
 it('isolates market sessions and keeps analysis failures visible without saving a guessed snapshot',async()=>{
  const record=vi.fn(async()=>{}),service=createStrategyBorrowerService({index:async()=>({block:1n,checkedAt:'2026-11-29T10:00:00.000Z',decimals:6,candidates:candidates.slice(0,2)}),analyse:async(_m,c)=>{if(c.address===candidates[0].address)throw Error('private-url');return snapshot(.1,'2026-11-29T10:00:00.000Z',c.address)},cookbook:{record,read:async()=>({data:emptyCookbook(),persistence:{mode:'local',synced:false}})}}),id=service.register(market),other=service.register({...market,market:'0x'+'2'.repeat(64)});
  const page=await ready(service,id);expect(page.entries[0].error).toBeTruthy();expect(JSON.stringify(page)).not.toContain('private-url');expect(page.cookbook.qualifying).toBe(0);expect(record).toHaveBeenCalledTimes(1);expect(()=>service.poll(other,0,page.jobId)).toThrow('expired');expect(()=>service.poll(id,10,page.jobId)).toThrow();

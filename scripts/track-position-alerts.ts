@@ -16,6 +16,7 @@ import { DEFAULT_API_ORIGINS, apiOrigins } from './api-origin.js';
 import { firstGoodReading } from './first-good-reading.js';
 import { readCoinPrices } from '../server/coin-prices.js';
 import { WALLET_GUARD_PATH, advanceGuard, applyScan, emptyWalletGuard, failedScan, guardPlaces, guardedWallets, loansFound, onlyGuarded, parseWalletGuard, scanDue, type WalletGuardFile } from '../server/wallet-guard.js';
+import { jobHeaders } from '../server/sign-in.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Checks the saved alerts "A forced sale is near" and "A loan costs more than it earns". Each wallet/network is read through a DeFiMon server: the workflow runs
@@ -46,7 +47,7 @@ try {
   const rewards = new Map<string, Promise<MerklRewards | null>>();
   const rewardsFor = (address: string, base: string) => {
     const key = `${base} ${address}`;
-    if (!rewards.has(key)) rewards.set(key, fetch(new URL(`/api/rewards/${getAddress(address)}`, base), { signal: AbortSignal.timeout(90000), cache: 'no-store' }).then(r => r.ok ? r.json() as Promise<MerklRewards> : null).catch(() => null));
+    if (!rewards.has(key)) rewards.set(key, fetch(new URL(`/api/rewards/${getAddress(address)}`, base), { headers: jobHeaders(), signal: AbortSignal.timeout(90000), cache: 'no-store' }).then(r => r.ok ? r.json() as Promise<MerklRewards> : null).catch(() => null));
     return rewards.get(key)!;
   };
   const observations: PositionObservation[] = [], queue = [...groups.values()];
@@ -58,7 +59,7 @@ try {
         // Position-only reading (~12 KB of RPC requests instead of ~3 MB for the whole wallet); an API that does not
         // support it yet (before its deploy) answers 400, and the full reading is used once.
         const url = (protocols?: string) => new URL(`/api/portfolio/${getAddress(address)}?chain=${network}&initiator=monitor${protocols ? `&protocols=${protocols}` : ''}`, base);
-        const get = (protocols?: string) => fetch(url(protocols), { signal: AbortSignal.timeout(180000), cache: 'no-store' });
+        const get = (protocols?: string) => fetch(url(protocols), { headers: jobHeaders(), signal: AbortSignal.timeout(180000), cache: 'no-store' });
         let [response, merkl] = await Promise.all([get(group.protocols.size > MOST_PROTOCOLS ? undefined : [...group.protocols].join(',')), rewardsFor(address, base)]);
         if (response.status === 400) response = await get();
         if (!response.ok) throw Error(`HTTP ${response.status}`);
@@ -77,7 +78,7 @@ try {
   else if (guard && on.length) try {
     // The full reading asks many blockchain questions, so it goes only through the server on this machine, for one wallet in each run.
     const before = guard, wallet = on.find(w => scanDue(before, w, Date.now())), server = origins.find(isLocal);
-    if (wallet && server) guard = await fetch(new URL(`/api/portfolio/${getAddress(wallet.address)}?chain=all&initiator=monitor`, server), { signal: AbortSignal.timeout(240000), cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(`HTTP ${r.status}`); return applyScan(before, wallet, await r.json() as Portfolio, new Date().toISOString()); }).catch(() => failedScan(before, wallet, new Date().toISOString()));
+    if (wallet && server) guard = await fetch(new URL(`/api/portfolio/${getAddress(wallet.address)}?chain=all&initiator=monitor`, server), { headers: jobHeaders(), signal: AbortSignal.timeout(240000), cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(`HTTP ${r.status}`); return applyScan(before, wallet, await r.json() as Portfolio, new Date().toISOString()); }).catch(() => failedScan(before, wallet, new Date().toISOString()));
     const prices = await readCoinPrices(guard.wallets.filter(w => on.some(o => o.address === w.address)).flatMap(w => w.coins)), at = new Date().toISOString(); let told = 0;
     for (const w of on) { const next = advanceGuard(guard, w, { observations, keyOf: watchKey, prices }, at); guard = next.file; told += next.told; }
     // A file that could not be read again would also stop the delivery of every message, so it is checked first.

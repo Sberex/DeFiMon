@@ -6,6 +6,9 @@ import {parseVaultPage,vaultDeployments,type VaultActionSnapshot,type VaultActio
 import {checkWalletContext,sendVaultTransaction,validateVaultQuote,vaultWalletError,type VaultWalletProvider} from './vault-wallet';
 import {VaultWalletControl,type WalletChoice} from './VaultWalletControl';
 import {useWalletChoices} from './wallet-choices';
+import {useOwner,walletFetch} from './sign-in';
+import {SignInButton} from './SignIn';
+import {PRIVATE_WALLET} from './site';
 const number=(raw:string,decimals:number)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:Math.min(8,decimals)}).format(Number(formatUnits(BigInt(raw),decimals)));
 const short=(a:string)=>`${a.slice(0,6)}…${a.slice(-4)}`;
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
@@ -22,7 +25,7 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
  const [snapshot,setSnapshot]=useState<VaultActionSnapshot|null>(null),[loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[error,setError]=useState('');
  const [mode,setMode]=useState<'deposit'|'withdraw'>('deposit'),[amount,setAmount]=useState(''),[slippage,setSlippage]=useState('0.5'),[quote,setQuote]=useState<VaultActionQuote|null>(null),[reviewing,setReviewing]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [transaction,setTransaction]=useState<{hash:Hex;status:'pending'|'success'|'reverted';kind:'approval'|'action'}|null>(null);
- const generation=useRef(0),mounted=useRef(true),chain=networkNames[network],d=vaultDeployments[network]!,explorer=networkExplorers[chain];
+ const {signedIn}=useOwner(account),generation=useRef(0),mounted=useRef(true),chain=networkNames[network],d=vaultDeployments[network]!,explorer=networkExplorers[chain];
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++;connectionAttempt.current++;};},[]);
  useEffect(()=>{if(!provider)return;
   const invalidate=()=>{generation.current++;setQuote(null);setSnapshot(null);};
@@ -34,9 +37,9 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
  },[provider]);
  useEffect(()=>{const request=new AbortController();generation.current++;setQuote(null);setLoading(true);setError('');
   const path=`/api/morpho-vaults/${network}/${vault}${account?`?account=${account}`:''}`;
-  void fetch(apiUrl(path),{signal:request.signal}).then(jsonResponse).then((s:VaultActionSnapshot)=>{if(s.network!==network||!same(s.vault,vault)||s.chainId!==d.chainId||!same(s.bundle,d.bundle))throw Error('The vault response did not match this page.');if(!request.signal.aborted)setSnapshot(s);}).catch(e=>{if(!request.signal.aborted){setSnapshot(null);setError(e.message==='Failed to fetch'?'Vault data could not be loaded. Retry shortly.':e.message);}}).finally(()=>{if(!request.signal.aborted)setLoading(false);});
+  void (account?walletFetch(account,path,{signal:request.signal}):fetch(apiUrl(path),{signal:request.signal})).then(jsonResponse).then((s:VaultActionSnapshot)=>{if(s.network!==network||!same(s.vault,vault)||s.chainId!==d.chainId||!same(s.bundle,d.bundle))throw Error('The vault response did not match this page.');if(!request.signal.aborted)setSnapshot(s);}).catch(e=>{if(!request.signal.aborted){setSnapshot(null);setError(e.message==='Failed to fetch'?'Vault data could not be loaded. Retry shortly.':e.message);}}).finally(()=>{if(!request.signal.aborted)setLoading(false);});
   return()=>request.abort();
- },[network,vault,account,refresh,d.chainId,d.bundle]);
+ },[network,vault,account,signedIn,refresh,d.chainId,d.bundle]);
  const invalidate=()=>{generation.current++;setQuote(null);setMessage('');setError('');};
  function cancelConnection(){connectionAttempt.current++;setConnecting(false);}
  function disconnect(){cancelConnection();activeProvider.current=null;generation.current++;setProvider(null);setAccount(null);setConnectedWallet(null);setSnapshot(null);setQuote(null);setAmount('');setError('');setMessage('Wallet disconnected.');}
@@ -58,11 +61,11 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
    const assets=parseUnits(amount,snapshot.decimals);if(assets<=0n)throw Error('Enter an amount greater than zero.');
    if(!/^\d+(?:\.\d{1,2})?$/.test(slippage)||Number(slippage)>1)throw Error('Slippage must be between 0% and 1%, with up to two decimal places.');
    await checkWalletContext(provider,network,account);
-   const response=await fetch(apiUrl(`/api/morpho-vaults/${network}/${vault}/quote`),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,amount:String(assets),mode,slippageBps:Math.round(Number(slippage)*100)})});
+   const response=await walletFetch(account,`/api/morpho-vaults/${network}/${vault}/quote`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,amount:String(assets),mode,slippageBps:Math.round(Number(slippage)*100)})});
    const result=validateVaultQuote(await jsonResponse(response),network,vault,account);
    if(result.assets!==String(assets)||result.mode!==mode||result.slippageBps!==Math.round(Number(slippage)*100))throw Error('The quote does not match the entered action.');
    if(generation.current===token&&mounted.current){setQuote(result);setSnapshot(result.snapshot);}
-  }catch(e){if(generation.current===token&&mounted.current)setError(e instanceof Error&&/^(Enter |Slippage |The quote |The deposit |The withdrawal |The amount |A current |Choose |Vault )/.test(e.message)?e.message:vaultWalletError(e));}
+  }catch(e){if(generation.current===token&&mounted.current)setError(e instanceof Error&&/^(Enter |Slippage |The quote |The deposit |The withdrawal |The amount |A current |Choose |Vault |This wallet is private)/.test(e.message)?e.message:vaultWalletError(e));}
   finally{if(mounted.current)setReviewing(false);}
  }
  async function execute(){if(!provider||!quote||busy||transaction?.status==='pending')return;setBusy(true);setError('');setMessage('');let sent=false;
@@ -98,6 +101,6 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
     {!account?<p className="notice">Connect your wallet to review a deposit or withdrawal. Looking up a wallet in Wallet overview does not connect it here.</p>:<button className="vault-primary" disabled={disabled||loading||!snapshot||!amount||!actionAllowed} onClick={()=>void review()}>{reviewing?'Loading quote…':`Review ${mode==='deposit'?'deposit':'withdrawal'}`}</button>}
     {quote&&<section className="vault-quote" aria-label="Transaction review"><h3>Review transaction</h3><dl><div><dt>Asset</dt><dd>{quote.snapshot.symbol} {contractLink(quote.snapshot.asset,short(quote.snapshot.asset))}</dd></div><div><dt>{mode==='deposit'?'Deposit':'Receive'}</dt><dd>{formatUnits(BigInt(quote.assets),quote.snapshot.decimals)} {quote.snapshot.symbol}</dd></div><div><dt>{mode==='deposit'?'Minimum shares received':'Maximum shares spent'}</dt><dd title={formatUnits(BigInt(quote.limitShares),quote.snapshot.shareDecimals)}>{formatUnits(BigInt(quote.limitShares),quote.snapshot.shareDecimals)}</dd></div><div><dt>Recipient</dt><dd>{short(quote.snapshot.account)} (your wallet)</dd></div><div><dt>Approval spender</dt><dd>{contractLink(quote.snapshot.bundle,'Morpho VaultBundlesV1')}</dd></div><div><dt>Quote expires</dt><dd>{new Date(quote.deadline*1000).toLocaleTimeString()}</dd></div></dl><p>Approval is limited to {mode==='deposit'?'this deposit amount':'the maximum share amount shown'}. No unlimited approval is requested.</p><button className="vault-primary" disabled={disabled} onClick={()=>void execute()}>{busy?'Waiting for wallet…':quote.allowance===quote.approvalAmount?`Confirm ${mode==='deposit'?'deposit':'withdrawal'}`:BigInt(quote.allowance)>0n?'Reset allowance to zero':`Approve ${mode==='deposit'?quote.snapshot.symbol:'vault shares'}`}</button></section>}
     {transaction&&<p className="vault-tx-status"><a href={`${explorer}/tx/${transaction.hash}`} target="_blank" rel="noreferrer">Transaction {short(transaction.hash)} ↗</a> · {transaction.status}</p>}{pending&&!busy&&<button className="secondary" disabled={!provider} onClick={()=>void checkConfirmation()}>Check confirmation</button>}{pending&&!provider&&<p className="notice">Reconnect a wallet on {chain} to check confirmation, or follow the transaction link.</p>}
-    {message&&<p role="status" className="notice">{message}</p>}{error&&<p role="alert" className="error">{error}</p>}{loading&&<p role="status">Refreshing vault state…</p>}
+    {message&&<p role="status" className="notice">{message}</p>}{error&&<p role="alert" className="error">{error}</p>}{error===PRIVATE_WALLET&&account&&<SignInButton address={account}/>}{loading&&<p role="status">Refreshing vault state…</p>}
    </section></div></main></div>;
 }

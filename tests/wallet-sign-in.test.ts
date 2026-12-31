@@ -12,6 +12,9 @@ import { createWalletMonthsStore } from '../server/wallet-months-store.js';
 import { SITE } from '../src/site.js';
 import { pickOf, toChange } from '../src/MyAnswers.js';
 import { questionsName, type QuestionPayment, type QuestionsFile } from '../src/address-questions.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { PRIVATE_WALLET } from '../src/site.js';
 import { WALLET_MONTHS_VERSION, walletMonthsName } from '../src/wallet-months.js';
 // Signing in with a wallet (docs/operations/wallet-sign-in.md). Every key here is made for one test and holds nothing.
 const SECRET = 'a-secret-only-this-test-knows', MINUTE = 60_000, text = (b: ArrayBuffer) => Buffer.from(b).toString('base64url');
@@ -87,7 +90,7 @@ const saved = (address: string): WalletAnswers => ({ version: 1, address, update
 
 describe('the server', () => {
   let server: Server | null = null; const owner = person(), stranger = person(), address = owner.address.toLowerCase(), key = owner.address;
-  afterEach(async () => { await new Promise(r => server ? server.close(r) : r(null)); server = null; vi.restoreAllMocks(); });
+  afterEach(async () => { await new Promise(r => server ? server.close(r) : r(null)); server = null; vi.restoreAllMocks(); vi.unstubAllEnvs(); });
   /** A Drive in memory. */
   function drive(files: Record<string, unknown>, state = { fails: false }) {
     const all = new Map(Object.entries(files).map(([n, v]) => [n, { text: JSON.stringify(v), version: 1 }])), ok = () => { if (state.fails) throw new Error('Drive said no'); }, set = (n: string, text: string) => { all.set(n, { text, version: (all.get(n)?.version ?? 0) + 1 }); };
@@ -98,7 +101,9 @@ describe('the server', () => {
   const wallet = () => ({ address: key, lastCheckedAt: '2026-12-01T00:00:00.000Z', manualLiquidationPrices: [], limitAlerts: { enabled: true, updatedAt: '2026-12-01T00:00:00.000Z' }, historySchedule: { enabled: true, intervalHours: 24, enabledAt: '2026-10-14T00:00:00.000Z', updatedAt: '2026-10-14T00:00:00.000Z' } });
   async function start(d = everything(), none = undefined) {
     const history = { readWallet: async () => ({ wallet: wallet(), persistence: { mode: 'drive', synced: true } }), saveLimitAlerts: async () => ({ wallet: wallet(), persistence: { mode: 'drive', synced: true } }) } as never, dispatch = vi.fn(async () => true);
-    server = createApp(none, none, none, none, none, history, none, none, none, none, none, none, none, null, null, createWalletMonthsStore(d), none, dispatch as never, none, none, none, none, none, createSignIn(SECRET)).listen(0, '127.0.0.1');
+    // Nothing is read from a network: a wallet check that the server lets through ends with 503.
+    const load = vi.fn(async () => { throw new Error('not here'); }) as never, resolveName = async (name: string) => ({ name, address: key });
+    server = createApp(load, load, none, none, none, history, none, none, none, none, none, none, none, null, null, createWalletMonthsStore(d), none, dispatch as never, none, none, resolveName as never, none, none, createSignIn(SECRET)).listen(0, '127.0.0.1');
     await new Promise(r => server!.once('listening', r)); const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const call = async (path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) => { const r = await fetch(base + path, { method: init.method ?? 'GET', headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers }, ...(init.body ? { body: JSON.stringify(init.body) } : {}) }); return { status: r.status, json: await r.json().catch(() => null), headers: r.headers }; };
     async function login(who: PrivateKeyAccount) {
@@ -106,7 +111,7 @@ describe('the server', () => {
       const s = await call('/api/auth/session', { method: 'POST', headers: { Origin: SITE }, body: { challenge, signature: await who.signMessage({ message }), proof: await b.sign(challenge) } }); expect(s.status).toBe(200);
       return async (path: string, init: { method?: string; body?: unknown } = {}) => call(path, { ...init, headers: await b.headers(s.json.session, init.method ?? 'GET', path) });
     }
-    return { d, call, login, dispatch };
+    return { d, base, call, login, dispatch, load: load as ReturnType<typeof vi.fn> };
   }
   const at = (part: string) => `/api/wallet-history/${key}/${part}`;
 
@@ -157,6 +162,31 @@ describe('the server', () => {
     const { login } = await start(), first = await login(owner), second = await login(owner); expect((await second(at('answers'))).status).toBe(200);
     expect((await first(at('access'), { method: 'POST', body: { signOutEverywhere: true } })).status).toBe(200); expect((await second(at('answers'))).status).toBe(401); expect((await first(at('answers'))).status).toBe(401);
     await new Promise(r => setTimeout(r, 5)); expect((await (await login(owner))(at('answers'))).status).toBe(200);
+  });
+  it('shows nothing about a private wallet once its owner has signed in for the first time', async () => {
+    vi.stubEnv('PRIVATE_WALLETS', `${person().address},${key}`); vi.stubEnv('DEFIMON_MCP_ENABLED', 'true');
+    const { call, login, d, load, base } = await start(), vault = `/api/morpho-vaults/ethereum/0x${'11'.repeat(20)}`;
+    const all = async (send: typeof call, levels: string[]) => Promise.all(Object.entries(ROUTES).filter(([, level]) => levels.includes(level)).map(async ([route]) => { const [method, path] = route.split(' ') as [string, string]; const r = await send(path.replace(':address', key).replace(':kind', 'positions'), { method, ...(method === 'POST' ? { body: { enabled: false } } : {}) }); return { route, status: r.status, code: r.json?.code, json: r.json }; }));
+    // Nobody is locked out before a sign-in worked: until then the wallet is as open as before.
+    expect((await call(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true); expect((await all(call, ['page', 'private'])).filter(r => r.code === 'secret')).toEqual([]);
+    const mine = await login(owner), other = await login(stranger); expect((await call(at('months'))).status).toBe(200);
+    expect((await mine(at('access'))).json).toEqual({ visibleTo: null, secret: true }); expect(d.read(accessName(address)).firstSignIn).toMatch(/^20/); load.mockClear();
+    for (const [send, status] of [[call, 401], [other, 403]] as const) for (const r of await all(send, ['page', 'private', 'owner'])) expect(r).toMatchObject({ status, code: 'secret', json: { error: PRIVATE_WALLET } });
+    expect((await call(`${vault}?account=${key}`)).json.code).toBe('secret'); expect((await call(`${vault}/quote`, { method: 'POST', body: { account: address, amount: '1', mode: 'deposit', slippageBps: 10 } })).json.code).toBe('secret'); expect(load).not.toHaveBeenCalled();
+    // The plugins can't sign in, so they say nothing about it, by address or by name.
+    const client = new Client({ name: 'test', version: '1' }); await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
+    for (const [name, more] of [['get_portfolio', {}], ['get_rewards', {}], ['get_better_rates', {}], ['try_step', { step: 'borrow', amountUsd: 1 }]] as const) for (const asked of [key, 'alice.eth']) expect(await client.callTool({ name, arguments: { address: asked, ...more } })).toMatchObject({ isError: true, content: [{ text: 'This wallet is private. Its owner can see it on app.sberex.com after signing in.' }] });
+    await client.close(); expect(load).not.toHaveBeenCalled();
+    // The owner sees everything, and our own jobs go on reading, but never the answers.
+    expect((await all(mine, ['page', 'private', 'owner'])).filter(r => r.status === 401 || r.status === 403)).toEqual([]); expect((await mine(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true);
+    const job = (path: string, method = 'GET') => call(path, { method, headers: jobHeaders(SECRET) }); expect((await job(`/api/portfolio/${key}?chain=all&initiator=monitor`)).json.code).toBeUndefined(); expect((await job(at('months'))).status).toBe(200); expect((await job(at('answers'))).status).toBe(401); expect((await job(at('rebuild'), 'POST')).status).toBe(401);
+    expect((await job('/api/health')).json.jobKey).toBe(true); expect((await call('/api/health', { headers: jobHeaders('another') })).json.jobKey).toBe(false); expect((await call('/api/health')).json).not.toHaveProperty('jobKey');
+    // "Everyone" opens History and Alerts of an ordinary wallet. This one stays closed.
+    await mine(at('access'), { method: 'POST', body: { visibleTo: 'everyone' } }); expect((await call(at('months'))).json.code).toBe('secret');
+  });
+  it('keeps a private wallet closed when Google Drive does not answer, and all others open', async () => {
+    vi.stubEnv('PRIVATE_WALLETS', key); const d = everything(), { call } = await start(d); d.state.fails = true;
+    expect(await call(`/api/wallet-history/${key}`)).toMatchObject({ status: 503, json: { code: 'unknown' } }); expect((await call(`/api/wallet-history/${stranger.address}`)).status).toBe(200);
   });
   it('keeps private parts closed when Google Drive does not answer', async () => {
     const d = everything(), { call } = await start(d); d.state.fails = true; const r = await call(at('months')); expect(r).toMatchObject({ status: 503, json: { code: 'unknown' } });

@@ -10,6 +10,7 @@ import type { MerklRewards, Portfolio } from '../src/types.js';
 import { createWalletHistoryStore } from '../server/wallet-history-store.js';
 import { createWalletSnapshotStore } from '../server/wallet-snapshot-store.js';
 import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
+import { jobHeaders } from '../server/sign-in.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Scheduled "Save wallet history every N hours" saves, run by the alert monitor workflow every 5 minutes.
@@ -42,8 +43,8 @@ async function main() {
       const slot = latest ? dueScheduledSlot(latest, Date.now()) : null;
       if (!latest || slot === null) { console.log(`${address}: no longer due`); continue; }
       const [portfolioResponse, rewardsResponse] = await Promise.all([
-        fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { headers: testScriptHeaders(), signal: AbortSignal.timeout(240000), cache: 'no-store' }),
-        fetch(new URL(`/api/rewards/${address}`, base), { signal: AbortSignal.timeout(60000), cache: 'no-store' }).catch(() => null),
+        fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { headers: { ...testScriptHeaders(), ...jobHeaders() }, signal: AbortSignal.timeout(240000), cache: 'no-store' }),
+        fetch(new URL(`/api/rewards/${address}`, base), { headers: jobHeaders(), signal: AbortSignal.timeout(60000), cache: 'no-store' }).catch(() => null),
       ]);
       if (!portfolioResponse.ok) throw new Error();
       const portfolio: Portfolio = await portfolioResponse.json();
