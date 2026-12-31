@@ -15,7 +15,7 @@ import { NetworksBreakdown } from './NetworksBreakdown';
 import { AssetName, SafetyScoreProvider } from './SafetyScore';
 import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent, lendingLimits, marketSearch as marketSearchSettings } from './app-config';
 import { Alerts } from './Alerts';
-import { OwnerBar, PrivatePage, SignedIn } from './SignIn';
+import { OwnerBar, PrivatePage, PrivateWallet, SignedIn } from './SignIn';
 import { useOwner, walletFetch } from './sign-in';
 import { savedManualPrices, parseManualPriceInput, mergeWalletHistory, type WalletHistoryResponse } from './wallet-history';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -62,7 +62,7 @@ import { interestBearingToken, walletTableToken, walletTableWallets, walletToken
 import { positionLinks } from './position-links';
 import { apiUrl, liveApiMissing, liveApiMessage } from './api';
 import { SectionBoundary } from './SectionBoundary';
-import { isWalletAddress, isWalletName, readWalletRoute, walletRouteSearch } from './wallet-route';
+import { aboutWallet, isWalletAddress, isWalletName, readWalletRoute, walletRouteSearch } from './wallet-route';
 import { initAnalytics, trackPageView } from './analytics';
 import { ConsentBanner } from './ConsentBanner';
 import { ProtocolLogo } from './ProtocolLogo';
@@ -392,6 +392,10 @@ function App() {
     return () => c.abort();
   }, [liveWallet, owner.signedIn, savedNow?.closed]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A wallet that DeFiMon shows to its signed-in owner only. When the owner signs out, everything about it leaves the page.
+  const [privateWallet, setPrivateWallet] = useState<string | null>(null);
+  useEffect(() => { if (liveWallet && owner.secret && !owner.signedIn) { setPrivateWallet(liveWallet); setData(null); setRewards(null); setSavedAlertHistory(null); } }, [liveWallet, owner.secret, owner.signedIn]);
+
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);
   const nameLookup = useRef<AbortController | null>(null);
@@ -440,12 +444,13 @@ function App() {
   const predictions = activeSection === 'prediction-markets';
   return <AppShell active={activeSection} onSection={setActiveSection} toolbar={predictions ? <span className="prediction-toolbar">Market research · Read only</span> : <section className="search-panel" aria-label="Wallet lookup">{liveApiMissing && <p className="notice" role="status">{liveApiMessage}</p>}<form onSubmit={search}><label htmlFor="address">Wallet address</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="address" name="address" value={input} onChange={e => setInput(e.target.value)} placeholder="0x… or name.eth" autoCapitalize="none" autoComplete="off" spellCheck={false} aria-describedby={error ? 'search-error' : undefined} /><button disabled={loading} type="submit">{loading ? 'Reading all networks…' : 'Check wallet'}<span aria-hidden="true"> <Arrow /></span></button></div></form>{data && !demo && <button type="button" className="secondary toolbar-refresh" onClick={() => { setInput(loadedName ?? data.address); void searchAddress(data.address); }}>Refresh</button>}<div className="toolbar-context" aria-live="polite"><strong>{loading ? 'Checking' : !data ? error ? 'Unavailable' : 'No wallet loaded' : demo ? 'Illustrative example' : partialCoverage ? 'Partial coverage' : 'Checked'}</strong>{data && <small>{demo ? 'Fictional balances and rates' : `${checked}/${data.protocols.length} protocol readers · ${new Date(data.updatedAt).toLocaleTimeString()}`}</small>}</div>{data && <button type="button" className="text-button" onClick={() => { setActiveSection('overview'); requestAnimationFrame(() => { const el = document.getElementById('data-details') as HTMLDetailsElement | null; if(el) { el.open = true; el.scrollIntoView({block:'start'}); } }); }}>Data details</button>}{error && <p id="search-error" role="alert" className="error">{error}</p>}</section>}>
     {!predictions && <>
-    {!data && !loading && <section className="institutional-welcome">{activeSection === 'simple' ? <><h2>Your DeFi money in plain words.</h2><p className="simple-note">{simpleViewNote} Enter a wallet address or ENS name above to see yours.</p></> : <><h2>A clear view of your on-chain portfolio.</h2><p>Inspect equity, estimated income, debt exposure and native liquidation risk across supported networks.</p></>}<p>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad · Avalanche · HyperEVM · Robinhood Chain · Polygon · Optimism</p><div className="search-help"><span id="address-help">Checks Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM, Robinhood Chain, Polygon and Optimism together. Enter an address or an ENS name such as vitalik.eth.</span></div></section>}
+    {privateWallet && !data && !loading && <PrivateWallet key={privateWallet} address={privateWallet} onSignedIn={() => { void searchAddress(privateWallet); }} />}
+    {!data && !loading && !privateWallet && <section className="institutional-welcome">{activeSection === 'simple' ? <><h2>Your DeFi money in plain words.</h2><p className="simple-note">{simpleViewNote} Enter a wallet address or ENS name above to see yours.</p></> : <><h2>A clear view of your on-chain portfolio.</h2><p>Inspect equity, estimated income, debt exposure and native liquidation risk across supported networks.</p></>}<p>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad · Avalanche · HyperEVM · Robinhood Chain · Polygon · Optimism</p><div className="search-help"><span id="address-help">Checks Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM, Robinhood Chain, Polygon and Optimism together. Enter an address or an ENS name such as vitalik.eth.</span></div></section>}
     <div className="lookup-disclosures"><button className="text-button" onClick={showExample}>Explore an example <Arrow /></button><p className="privacy">Read-only · No wallet needed · Public Cookbook snapshots</p>
     <p className="cookbook-disclosure">Wallet checks save qualifying lending positions with Health factor above 1 and APR above {cookbookMinimumAprPercent}% ({cookbookSavingsEthMinimumAprPercent}% for Savings ETH supply with ETH borrow, {cookbookSavingsBtcMinimumAprPercent}% for Savings BTC supply with BTC borrow) to the public Cookbook, including their source wallet and snapshot time.</p><details className="custom-tokens"><summary>Advanced · Add another token</summary><p>Common tokens are checked automatically. Add a token contract to check others on a supported network.</p><form className="token-form" onSubmit={addToken}><label>Token network<select value={tokenNetwork} onChange={e => setTokenNetwork(e.target.value as NetworkId)}>{networkOrder.map(network => <option key={network} value={network}>{networkNames[network]}</option>)}</select></label><label>Token contract address<input value={tokenInput} onChange={e => setTokenInput(e.target.value)} placeholder="0x…" spellCheck={false} /></label><button type="submit">Add token</button></form>{tokenError && <p className="error" role="alert">{tokenError}</p>}{customTokens.map(token => <div className="added-token" key={`${token.network}:${token.address}`}><span>{networkNames[token.network]} · {token.address.slice(0, 8)}…{token.address.slice(-6)}</span><button type="button" onClick={() => { const next = customTokens.filter(t => t !== token); setCustomTokens(next); if (data && !demo) void searchAddress(data.address, next); }}>Remove</button></div>)}</details></div>
     {data && <div className="loaded-wallet-context"><span>{demo ? 'Illustrative example — fictional balances and rates' : `Loaded wallet: ${loadedName ? `${loadedName} (${data.address})` : data.address}`}</span>{!demo && <button type="button" className="text-button" onClick={() => { void navigator.clipboard?.writeText(data.address).then(() => setCopyStatus('Address copied'), () => setCopyStatus('Copy unavailable')); }}>Copy address</button>}<span role="status">{copyStatus}</span>{!demo && <SignedIn address={data.address} />}{!demo && ![data.address.toLowerCase(), loadedName].includes(input.trim().toLowerCase()) && <small>The input differs from the loaded wallet. Check wallet to load that one.</small>}</div>}
     </>}
-    <div className="dashboard-content">
+    <div className="dashboard-content" hidden={!!privateWallet && !data && aboutWallet(activeSection)}>
     <div id="prediction-markets-panel" hidden={!predictions}>{predictions &&
       <SectionBoundary name="Prediction markets">
         <React.Suspense fallback={<p role="status">Loading prediction markets…</p>}><PredictionMarkets /></React.Suspense>
@@ -498,10 +503,11 @@ function App() {
   async function searchAddress(address: string, watchedTokens = customTokens) {
     // Refresh the displayed wallet even if the search input has been edited.
     nameLookup.current?.abort(); controller.current?.abort(); const request = new AbortController(); controller.current = request;
-    setRouteWallet(address); setCopyStatus(''); setLoading(true); setError(''); setData(null); setDemo(false); setRewards(null); setRewardsLoading(true);
+    setRouteWallet(address); setCopyStatus(''); setLoading(true); setError(''); setData(null); setDemo(false); setRewards(null); setRewardsLoading(true); setPrivateWallet(null);
     const rewardsLookup = (async () => {
       try {
         const response = await walletFetch(address, `/api/rewards/${address}`, { signal: request.signal });
+        if (response.status === 401 || response.status === 403) return;
         if (!response.ok) throw new Error('Rewards lookup unavailable');
         const body: MerklRewards = await response.json();
         if (body.address.toLowerCase() !== address.toLowerCase() || !Array.isArray(body.networks)) throw new Error('Unexpected rewards response');
@@ -512,7 +518,7 @@ function App() {
     })();
     const query = new URLSearchParams({ chain: 'all', initiator: 'user' });
     if (watchedTokens.length) query.set('tokens', watchedTokens.map(t => `${t.network}:${t.address}`).join(','));
-    try { const response = await walletFetch(address, `/api/portfolio/${address}?${query}`, { signal: request.signal }); const body = await response.json(); if (!response.ok) throw new Error(body.error || 'Refresh failed.'); if (!request.signal.aborted) setData(body); }
+    try { const response = await walletFetch(address, `/api/portfolio/${address}?${query}`, { signal: request.signal }); const body = await response.json(); if (body.code === 'secret') { if (!request.signal.aborted) setPrivateWallet(address); return; } if (!response.ok) throw new Error(body.error || 'Refresh failed.'); if (!request.signal.aborted) setData(body); }
     catch (e) { if (!request.signal.aborted) setError(e instanceof Error ? e.message : 'Refresh failed.'); }
     finally { if (!request.signal.aborted) setLoading(false); }
     await rewardsLookup;

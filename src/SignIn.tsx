@@ -49,10 +49,11 @@ export function SignedIn({ address }: { address: string }) {
 
 /** On History and Alerts: the way in for the owner, and the choice who can see the two pages. */
 export function OwnerBar({ address, page }: { address: string; page: 'History' | 'Alerts' }) {
-  const { ready, signedIn, visibleTo } = useOwner(address), [saving, setSaving] = useState<VisibleTo | null>(null), [problem, setProblem] = useState(''), name = useId();
+  const { ready, signedIn, visibleTo, secret } = useOwner(address), [saving, setSaving] = useState<VisibleTo | null>(null), [problem, setProblem] = useState(''), name = useId();
   if (!ready) return null;
   if (!signedIn) return <section className="owner-bar" aria-label="Sign in"><p>{page === 'History' ? 'Sign in as the owner to see and change your saved answers, and to choose who can see this page.' : 'Sign in as the owner to choose who can see this page.'}</p><SignInButton address={address} /></section>;
   if (visibleTo === undefined) return null;
+  if (secret) return <section className="owner-bar" aria-label="Who can see this wallet"><p><strong>Only you can see this wallet.</strong> DeFiMon shows nothing about it to anyone else, on any page or in Claude and ChatGPT. Your Telegram alerts go on.</p></section>;
   const now = saving ?? visibleTo ?? 'everyone';
   async function pick(to: VisibleTo) { if (saving) return; setSaving(to); setProblem(''); try { await choose(address, to); } catch (e) { setProblem(e instanceof Error ? e.message : 'The choice was not saved. Try again.'); } finally { setSaving(null); } }
   return <section className="owner-bar" aria-label="Who can see this wallet"><fieldset><legend>Who can see this wallet’s History and Alerts?</legend>
@@ -66,4 +67,10 @@ export function PrivatePage({ address, page, unknown = false }: { address: strin
   if (unknown) return <section className="owner-bar private-page" aria-label={page}><h2>This page can’t be shown right now</h2><p>DeFiMon could not check who may see it. Try again in a few minutes.</p></section>;
   return <section className="owner-bar private-page" aria-label={page}><h2>The owner of this wallet keeps this page private</h2>
     <p>{others.length ? `You are signed in with ${others.map(short).join(', ')}. This page is about ${short(address)}. Sign in with that wallet to see it.` : 'If it is your wallet, sign in to see it.'}</p><SignInButton address={address} /></section>;
+}
+/** Instead of everything about a wallet that DeFiMon shows to its owner only. `onSignedIn` reads the wallet again. */
+export function PrivateWallet({ address, onSignedIn }: { address: string; onSignedIn: () => void }) {
+  const { signedIn } = useOwner(address), done = useRef(onSignedIn); done.current = onSignedIn;
+  useEffect(() => { if (signedIn) done.current(); }, [signedIn]);
+  return <section className="owner-bar private-page" aria-label="Private wallet"><h2>This wallet is private</h2><p>Sign in with {short(address)} to see it.</p><SignInButton address={address} /></section>;
 }

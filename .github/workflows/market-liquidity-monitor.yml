@@ -136,11 +136,10 @@ jobs:
         # The alert checks used to keep it awake. This asks for about 1 KB.
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: |
-          IFS=, read -ra servers <<< "$SERVERS"
-          for server in "${servers[@]}"; do curl -sf -m 90 -o /dev/null "$server/api/health" && break; done
+        run: npx tsx scripts/wake-server.ts
         env:
           SERVERS: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
       - name: Check opted-in Rysk V12 options
         if: ${{ !cancelled() }}
         run: npx tsx scripts/track-rysk.ts

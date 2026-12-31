@@ -39,6 +39,8 @@ import type { WalletHistoryStore } from '../wallet-history-store.js';
 
 interface Readers extends SimpleViewReaders {
   resolveName: NameResolver;
+  /** Whether nobody but the signed-in owner may learn anything about this wallet (server/wallet-access.ts). The plugin can't sign in. */
+  isSecret?: (address: string) => Promise<boolean>;
   history?: Pick<WalletHistoryStore, 'recordCheck'>;
   testCases?: TestCasesStore;
   load: (address: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { signal?: AbortSignal; protocols?: readonly string[]; pools?: boolean }) => Promise<Portfolio>;
@@ -181,7 +183,12 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
 
 export { limits };
 /** Finds the wallet behind a name first. The answer then names both, so the user can see whose wallet was read. */
-async function forWallet(readers: Readers, asked: string, answer: (owner: Address) => Promise<Answer>): Promise<Answer> {
+async function forWallet(readers: Readers, asked: string, read: (owner: Address) => Promise<Answer>): Promise<Answer> {
+  const answer = async (owner: Address): Promise<Answer> => {
+    try { if (await readers.isSecret?.(owner)) return error('This wallet is private. Its owner can see it on app.sberex.com after signing in.'); }
+    catch { return error('DeFiMon could not check who may see this wallet. Try again in a few minutes.'); }
+    return read(owner);
+  };
   if (isAccount(asked)) return answer(getAddress(asked));
   let found: WalletName;
   try { found = await readers.resolveName(asked); }

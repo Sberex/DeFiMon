@@ -1,5 +1,6 @@
 import type { MerklRewards, Portfolio } from '../src/types.js';
 import { apiOrigins, DEFAULT_API_ORIGINS } from './api-origin.js';
+import { jobHeaders } from '../server/sign-in.js';
 
 export type Anchor = { savedAt: string; portfolio: Portfolio; rewards?: MerklRewards | null };
 
@@ -13,7 +14,7 @@ export async function freshCheck(address: string, fetcher = fetch,
     if (i) await wait(2000 * i);
     const base = origins[i % origins.length];
     const read = async (path: string, timeout: number) => {
-      const response = await fetcher(new URL(path,base), {signal:AbortSignal.timeout(timeout),cache:'no-store'});
+      const response = await fetcher(new URL(path,base), {headers:jobHeaders(),signal:AbortSignal.timeout(timeout),cache:'no-store'});
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     };

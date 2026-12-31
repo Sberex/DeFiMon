@@ -34,7 +34,7 @@ import { applySlisBnbRates } from './slisbnb-rates.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { merklList, withMerkl } from './merkl-list.js';
-import type { CookbookStore } from './cookbook-store.js';
+import { privateWalletsFromEnv, type CookbookStore } from './cookbook-store.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import { indexStrategyBorrowers } from './strategy-borrower-index.js';
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
@@ -93,7 +93,7 @@ export function createStrategyBorrowerService(options:{index?:typeof indexStrate
    if(jobs.size>=20)throw Error('Borrower sessions are busy. Retry after existing sessions expire.');
    job={id:randomUUID(),marketId,market:registered.market,progress:'Finding all active borrowers and ranking borrowed balances…',expires:now()+1800000,controller:new AbortController(),pages:new Map()};jobs.set(job.id,job);const current=job;
    const timeout=setTimeout(()=>current.controller.abort(),900000);timeout.unref();
-   void index(current.market,s=>{current.progress=s;},current.controller.signal).then(result=>{current.index=result;}).catch(error=>{current.error=borrowerIndexFailure(error,current.progress);}).finally(()=>clearTimeout(timeout));
+   void index(current.market,s=>{current.progress=s;},current.controller.signal).then(result=>{const hidden=privateWalletsFromEnv();current.index={...result,candidates:result.candidates.filter(c=>!hidden.has(c.address.toLowerCase())&&!hidden.has(c.account.toLowerCase()))};}).catch(error=>{current.error=borrowerIndexFailure(error,current.progress);}).finally(()=>clearTimeout(timeout));
   }
   job.expires=now()+1800000;if(job.error)throw Error(job.error);
   if(!job.index)return{status:'loading',jobId:job.id,marketId,progress:job.progress};

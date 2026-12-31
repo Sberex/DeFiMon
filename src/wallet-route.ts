@@ -12,6 +12,8 @@ import type { Section } from './components/institutional/AppShell';
 export type WalletRoute = { wallet: string | null; section: Section; tokens: { network: NetworkId; address: string }[] };
 
 export const routeSections: readonly Section[] = ['simple', 'overview', 'history', 'alerts', 'net-position', 'recommendations', 'cookbook', 'discovery', 'savings', 'pegged', 'prediction-markets', 'risk'];
+/** Sections that show the wallet that was checked. The others are about markets and coins. */
+export const aboutWallet = (section: Section) => !['cookbook', 'discovery', 'savings', 'pegged', 'prediction-markets'].includes(section);
 /** The page a visitor sees first. Its name stays out of the page address. The owner chose this view on 22 December 2026. */
 export const firstSection: Section = 'simple';
 const walletPattern = /^0x[0-9a-fA-F]{40}$/;

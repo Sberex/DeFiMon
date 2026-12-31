@@ -11,12 +11,12 @@ interface Kept { address: string; session: string; until: number }
 /** `skew`: how far the server's clock is ahead of this device's. */
 interface Vault { key: CryptoKeyPair | null; wallets: Kept[]; skew: number }
 export type VisibleTo = 'everyone' | 'owner';
-export interface SignInState { /** What this browser kept was read. */ ready: boolean; wallets: { address: string; until: number }[]; /** Who can see History and Alerts of a signed-in wallet; null when its owner never chose. */ visibleTo: Record<string, VisibleTo | null>; /** Wallets that were closed with "Only me" when their owner signed out here. */ closed: string[] }
+export interface SignInState { /** What this browser kept was read. */ ready: boolean; wallets: { address: string; until: number }[]; /** Who can see History and Alerts of a signed-in wallet; null when its owner never chose. */ visibleTo: Record<string, VisibleTo | null>; /** Wallets that were closed with "Only me" when their owner signed out here. */ closed: string[]; /** Signed-in wallets that DeFiMon shows to nobody else, also after signing out here. */ secret: string[] }
 const DATABASE = 'defimon-sign-in', STORE = 'kept', EMPTY: Vault = { key: null, wallets: [], skew: 0 };
-let vault: Vault = EMPTY, state: SignInState = { ready: false, wallets: [], visibleTo: {}, closed: [] };
+let vault: Vault = EMPTY, state: SignInState = { ready: false, wallets: [], visibleTo: {}, closed: [], secret: [] };
 const listeners = new Set<() => void>();
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-function show(visibleTo = state.visibleTo, closed = state.closed) { state = { closed, ready: true, wallets: vault.wallets.map(({ address, until }) => ({ address, until })), visibleTo }; for (const tell of listeners) tell(); }
+function show(visibleTo = state.visibleTo, closed = state.closed) { state = { ...state, closed, ready: true, wallets: vault.wallets.map(({ address, until }) => ({ address, until })), visibleTo }; for (const tell of listeners) tell(); }
 
 function database(): Promise<IDBDatabase | null> {
   return new Promise(resolve => { try { const open = indexedDB.open(DATABASE, 1); open.onupgradeneeded = () => open.result.createObjectStore(STORE); open.onsuccess = () => resolve(open.result); open.onerror = open.onblocked = () => resolve(null); } catch { resolve(null); } });
@@ -56,11 +56,12 @@ export async function signOut(address: string) {
   const wallets = vault.wallets.filter(w => !same(w.address, address)); vault = { ...vault, wallets, ...(wallets.length ? {} : { key: null }) };
   const { [address.toLowerCase()]: before, ...others } = state.visibleTo; show(others, before === 'owner' ? [...state.closed, address.toLowerCase()] : state.closed); await keep();
 }
-const chosen = (address: string, visibleTo: VisibleTo | null) => show({ ...state.visibleTo, [address.toLowerCase()]: visibleTo }, state.closed.filter(a => a !== address.toLowerCase()));
-async function access(address: string, change?: { visibleTo: VisibleTo } | { signOutEverywhere: true }) {
-  const r = await walletFetch(address, `/api/wallet-history/${address}/access`, change ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) } : { cache: 'no-store' }), body = await r.json().catch(() => ({})) as { visibleTo?: VisibleTo | null; error?: string };
+interface Access { visibleTo: VisibleTo | null; secret: boolean }
+const chosen = (address: string, { visibleTo, secret }: Access) => { if (secret && !state.secret.includes(address.toLowerCase())) state = { ...state, secret: [...state.secret, address.toLowerCase()] }; show({ ...state.visibleTo, [address.toLowerCase()]: visibleTo }, state.closed.filter(a => a !== address.toLowerCase())); };
+async function access(address: string, change?: { visibleTo: VisibleTo } | { signOutEverywhere: true }): Promise<Access> {
+  const r = await walletFetch(address, `/api/wallet-history/${address}/access`, change ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) } : { cache: 'no-store' }), body = await r.json().catch(() => ({})) as { visibleTo?: VisibleTo | null; secret?: boolean; error?: string };
   if (!r.ok) throw new Error(body.error ?? 'DeFiMon could not be reached. Try again.');
-  return body.visibleTo ?? null;
+  return { visibleTo: body.visibleTo ?? null, secret: body.secret === true };
 }
 export const choose = async (address: string, visibleTo: VisibleTo) => { chosen(address, await access(address, { visibleTo })); };
 export async function signOutEverywhere(address: string) { await access(address, { signOutEverywhere: true }); await signOut(address); }
@@ -101,5 +102,5 @@ export function useOwner(address: string | null) {
   const s = useSyncExternalStore(subscribe, current, current), wallet = address ? s.wallets.find(w => same(w.address, address)) : undefined, visibleTo = address ? s.visibleTo[address.toLowerCase()] : undefined, signedIn = !!wallet;
   useEffect(() => { void loaded(); }, []);
   useEffect(() => { if (address && signedIn && visibleTo === undefined && !asked.has(address)) { asked.add(address); void access(address).then(v => chosen(address, v)).catch(() => undefined).finally(() => asked.delete(address)); } }, [address, signedIn, visibleTo]);
-  return { ready: s.ready, signedIn, visibleTo, closed: !!address && !signedIn && s.closed.includes(address.toLowerCase()), others: s.wallets.filter(w => !address || !same(w.address, address)).map(w => w.address) };
+  return { ready: s.ready, signedIn, visibleTo, secret: !!address && s.secret.includes(address.toLowerCase()), closed: !!address && !signedIn && s.closed.includes(address.toLowerCase()), others: s.wallets.filter(w => !address || !same(w.address, address)).map(w => w.address) };
 }

@@ -1,6 +1,6 @@
 /* Signing in with a wallet: the bar on History and Alerts, and the line at the top. The dialog uses the wallet window of the vault page. */
-.institutional .sign-in-button{min-height:44px;padding:10px 18px;border-radius:var(--dm-radius-md);border:1px solid var(--dm-primary);background:var(--dm-primary);color:#fff;font-size:14px;font-weight:650;white-space:nowrap}
-.institutional .sign-in-button:hover:enabled{background:var(--dm-primary-hover)}
+.institutional .sign-in-button,.vault-action-shell .sign-in-button{min-height:44px;padding:10px 18px;border-radius:var(--dm-radius-md);border:1px solid var(--dm-primary);background:var(--dm-primary);color:#fff;font-size:14px;font-weight:650;white-space:nowrap}
+.sign-in-button.sign-in-button:hover:enabled{background:var(--dm-primary-hover)}
 .owner-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:0 0 20px;padding:16px 20px;border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);background:var(--dm-surface)}
 .owner-bar p{margin:0;max-width:68ch;color:var(--dm-muted);font-size:14px}.owner-bar .error{color:var(--dm-negative)}
 .owner-bar fieldset{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;border:0}
