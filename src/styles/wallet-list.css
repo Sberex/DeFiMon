@@ -1,11 +1,12 @@
-/* The wallets that are not in this browser yet, in the wallet window of the vault page and of signing in. */
-.wallet-apps h3{margin:0 0 6px;font-size:17px;line-height:1.35;color:#16243a}.wallet-app-list+h3{margin-top:22px}
-.wallet-apps p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#5d6b82}.wallet-apps code{display:block;margin-top:6px;font-size:13px;overflow-wrap:anywhere;user-select:all}
-.wallet-app-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.wallet-app{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:7px 10px;border:1px solid #dfe5ef;border-radius:12px;color:#16243a;text-decoration:none}
-.wallet-app:hover{border-color:#b9c9ea;background:#f5f8fe}.wallet-app>span:nth-child(2){min-width:0;font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:break-word}
-.wallet-app small{margin-left:auto;flex:none;font-size:13px;color:#315fc1}.wallet-app-logo{flex:none;width:36px;height:36px;border-radius:9px;overflow:hidden;background:#eef2f9}.wallet-app-logo img{display:block;width:100%;height:100%}
-.wallet-apps summary,details.wallet-apps>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:14px;font-weight:600;color:#315fc1}.wallet-apps summary:before{content:'▸';width:18px}.wallet-apps details[open]>summary:before,details.wallet-apps[open]>summary:before{content:'▾'}
-.wallet-apps summary::-webkit-details-marker{display:none}.wallet-apps summary:focus-visible{outline:3px solid #a7bff7;outline-offset:2px;border-radius:6px}
-.wallet-apps .secondary{min-height:44px;width:100%}
-@media(max-width:480px){.wallet-app-list{grid-template-columns:minmax(0,1fr)}.wallet-app{min-height:56px}.wallet-app>span:nth-child(2){font-size:16px}.wallet-app small{font-size:14px}}
+/* The wallets that are not in this browser yet, in the wallet window of the vault page and of signing in. Each rule names the window, so that it counts for more than the general rules of both pages. */
+.vault-wallet-dialog .vault-wallet-intro{margin:0 0 18px}
+.vault-wallet-dialog .wallet-apps h3{margin:0 0 6px;font-size:17px;line-height:1.35;color:#16243a}.vault-wallet-dialog .wallet-app-list+h3{margin-top:22px}
+.vault-wallet-dialog .wallet-apps p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#5d6b82}.vault-wallet-dialog .wallet-apps code{display:block;margin-top:6px;font-size:13px;overflow-wrap:anywhere;user-select:all}
+.vault-wallet-dialog .wallet-app-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.vault-wallet-dialog .wallet-app{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:7px 10px;border:1px solid #dfe5ef;border-radius:12px;color:#16243a;text-decoration:none}
+.vault-wallet-dialog .wallet-app:hover{border-color:#b9c9ea;background:#f5f8fe}.vault-wallet-dialog .wallet-app>span:nth-child(2){min-width:0;font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:break-word}
+.vault-wallet-dialog .wallet-app small{margin-left:auto;flex:none;font-size:13px;color:#315fc1}.vault-wallet-dialog .wallet-app-logo{flex:none;width:36px;height:36px;border-radius:9px;overflow:hidden;background:#eef2f9}.vault-wallet-dialog .wallet-app-logo img{display:block;width:100%;height:100%}
+.vault-wallet-dialog .wallet-apps summary,.vault-wallet-dialog details.wallet-apps>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:14px;font-weight:600;color:#315fc1}.vault-wallet-dialog .wallet-apps summary:before{content:'▸';width:18px}.vault-wallet-dialog .wallet-apps details[open]>summary:before,.vault-wallet-dialog details.wallet-apps[open]>summary:before{content:'▾'}
+.vault-wallet-dialog .wallet-apps summary::-webkit-details-marker{display:none}.vault-wallet-dialog .wallet-apps summary:focus-visible{outline:3px solid #a7bff7;outline-offset:2px;border-radius:6px}
+.vault-wallet-dialog .wallet-apps .secondary{min-height:44px;width:100%;margin:0;font-size:14px}
+@media(max-width:480px){.vault-wallet-dialog .wallet-app-list{grid-template-columns:minmax(0,1fr)}.vault-wallet-dialog .wallet-app{min-height:56px}.vault-wallet-dialog .wallet-app>span:nth-child(2){font-size:16px}.vault-wallet-dialog .wallet-app small{font-size:14px}}
