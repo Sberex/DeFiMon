@@ -1,0 +1,83 @@
+name: Save test wallets
+# Saves the wallets that our own scripts and tests worked with in the private wallet history, in test cases and in the
+# public Cookbook (scripts/remember-wallets.ts starts it). A DeFiMon server runs on this machine for a few minutes, so
+# the reading costs no Render traffic.
+on:
+  workflow_dispatch:
+    inputs:
+      wallets:
+        description: Wallets to read and save, separated by spaces
+        required: false
+        default: ''
+      seen:
+        description: Wallets whose address only is saved
+        required: false
+        default: ''
+      assistant:
+        description: Whose script asked
+        type: choice
+        options: [other, claude, chatgpt]
+        default: other
+permissions:
+  contents: write
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Keep the wallet addresses out of this public log
+        run: jq -r '.inputs.wallets // "", .inputs.seen // ""' "$GITHUB_EVENT_PATH" | tr -s ' ,\n' '\n' | while read -r a; do if [[ -n "$a" ]]; then echo "::add-mask::$a"; fi; done
+      - name: Stop when the list of private wallets is missing
+        # Without it a private wallet could reach the public Cookbook.
+        run: |
+          if [[ -z "$PRIVATE_WALLETS" || -z "$GDRIVE_REFRESH_TOKEN" ]]; then echo "::error::Add the repository secret PRIVATE_WALLETS (the same value as on Render) and the GDRIVE_* secrets."; exit 1; fi
+        env:
+          PRIVATE_WALLETS: ${{ secrets.PRIVATE_WALLETS }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Read and save the wallets
+        run: |
+          node --import tsx server/index.ts > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          for _ in $(seq 60); do curl -sf "$WALLET_HISTORY_API_BASE_URL/api/health" > /dev/null && break; sleep 1; done
+          case "$ASSISTANT" in claude) export CLAUDECODE=1 ;; chatgpt) export CODEX_SCRIPT=1 ;; esac
+          status=0; npx tsx scripts/save-wallets-here.ts || status=$?
+          # Addresses are saved after the answer, so give the last ones time to reach Google Drive.
+          sleep 20
+          if ! curl -sf "$WALLET_HISTORY_API_BASE_URL/api/cookbook" | jq -e '.persistence.synced' > /dev/null; then echo "::error::The Cookbook could not be saved."; status=1; fi
+          kill -TERM "$server"; wait "$server" || true
+          exit "$status"
+        env:
+          FULL_WALLETS: ${{ inputs.wallets }}
+          SEEN_WALLETS: ${{ inputs.seen }}
+          ASSISTANT: ${{ inputs.assistant }}
+          PORT: '3001'
+          WALLET_HISTORY_API_BASE_URL: http://127.0.0.1:3001
+          PRIVATE_WALLETS: ${{ secrets.PRIVATE_WALLETS }}
+          # The Cookbook is public and lives in this repository. Saved at once, not after ten minutes as on Render.
+          COOKBOOK_GITHUB_TOKEN: ${{ github.token }}
+          COOKBOOK_SYNC_DELAY_MS: '0'
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          BACKUP_RPC: ${{ secrets.BACKUP_RPC }}
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL || 'https://eth.drpc.org' }}
+          ARBITRUM_RPC_URL: ${{ secrets.ARBITRUM_RPC_URL || 'https://arb1.arbitrum.io/rpc' }}
+          PLASMA_RPC_URL: ${{ secrets.PLASMA_RPC_URL || 'https://rpc.plasma.to' }}
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL || 'https://mainnet.base.org' }}
+          BSC_RPC_URL: ${{ secrets.BSC_RPC_URL || 'https://bsc-rpc.publicnode.com' }}
+          ARC_RPC_URL: ${{ secrets.ARC_RPC_URL || 'https://rpc.mainnet.arc.io' }}
+          MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL || 'https://rpc.monad.xyz' }}
+          AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc' }}
+          HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
+          ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
+          POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
+          OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}

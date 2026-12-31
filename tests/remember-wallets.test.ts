@@ -64,3 +64,13 @@ it('keeps addresses that reach the server without a check: rewards, names, the m
   recordSeen.mockClear(); await fetch(new URL('/api/rewards/invalid', origin)); await new Promise(done => setTimeout(done, 50));
   expect(recordSeen).not.toHaveBeenCalled();
 });
+it('hands wallets to GitHub Actions, and asks a server only when that is not possible', async () => {
+  vi.stubEnv('WALLET_HISTORY_API_BASE_URL', '');
+  const file = sentFile(), handOver = vi.fn(async () => true), say = vi.fn(), fetcher = vi.fn(async () => new Response('{}', { status: 400 }));
+  expect(await rememberWallets([a, b], { ...quiet, say, sentFile: file, handOver, fetcher, fullCheck: x => x === a })).toEqual({ saved: 2, failed: 0 });
+  expect(handOver).toHaveBeenCalledWith({ full: [a], seen: [b] }); expect(fetcher).not.toHaveBeenCalled();
+  expect(say.mock.calls.flat().join(' ')).not.toContain(a);
+  await rememberWallets([a], { ...quiet, sentFile: file, handOver, fetcher }); expect(handOver).toHaveBeenCalledTimes(1);
+  n++;
+  await rememberWallets([a], { ...quiet, sentFile: sentFile(), handOver: async () => false, fetcher }); expect(fetcher).toHaveBeenCalled();
+});
