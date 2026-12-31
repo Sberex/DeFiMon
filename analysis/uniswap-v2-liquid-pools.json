@@ -1,11 +1,11 @@
 {
  "version": 1,
- "updatedAt": "2026-12-30T10:42:58.434Z",
+ "updatedAt": "2026-12-31T10:52:01.735Z",
  "minimumLiquidityUsd": 1000,
  "networks": {
   "avalanche": {
    "factory": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
-   "block": "104445042",
+   "block": "104524809",
    "totalPairs": 12270,
    "pricedPairs": 12204,
    "pairs": [
@@ -17,9 +17,9 @@
   },
   "polygon": {
    "factory": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
-   "block": "99947903",
-   "totalPairs": 50051,
-   "pricedPairs": 48703,
+   "block": "100005862",
+   "totalPairs": 50055,
+   "pricedPairs": 48706,
    "pairs": [
     "0x93CA061a80bFb622E7B529F6de1fDe4A9129CF8E",
     "0xEdB899FF15620F6C43d8F2a763C27F209A1e35Be",
@@ -115,7 +115,7 @@
   },
   "optimism": {
    "factory": "0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf",
-   "block": "161514323",
+   "block": "161557783",
    "totalPairs": 13469,
    "pricedPairs": 9927,
    "pairs": [
@@ -135,7 +135,7 @@
   },
   "arbitrum": {
    "factory": "0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9",
-   "block": "538026552",
+   "block": "538334370",
    "totalPairs": 8939,
    "pricedPairs": 8004,
    "pairs": [
@@ -157,6 +157,7 @@
     "0x26e947892B777f36e916dbD1ba3e9B640E1Db84A",
     "0x69E84f9B9C2A09c36C9a1c4A703c1967A876bF66",
     "0x348821a9326Fb05949e7B0f56Eca46436153a3ba",
+    "0x166eCD2631177134a7F7688c426038C35A0C098D",
     "0x74A004Add53251Bf68dA115951a8EcEb6be1E79d",
     "0x5F6Ce0Ca13B87BD738519545d3E018e70E339c24",
     "0x42f49d119e58a670B093647eE6eE219EE0c2C91e",
@@ -216,9 +217,9 @@
   },
   "bsc": {
    "factory": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
-   "block": "142353846",
-   "totalPairs": 9996,
-   "pricedPairs": 8818,
+   "block": "142546835",
+   "totalPairs": 10005,
+   "pricedPairs": 8826,
    "pairs": [
     "0x8a1Ed8e124fdFBD534bF48baF732E26db9Cc0Cf4",
     "0x42f8d5b05a9A113342C1e00C8974e57DC6125A3C",
@@ -260,6 +261,8 @@
     "0xF2dbCF90a3D0958E458f3d8E44910543bDb8A35d",
     "0x82C0D91F02Cb5f7f0cAE27f3d402f8756d07470A",
     "0x4bA740C0cccadaaec82f42ac6C9294106ff2713f",
+    "0xabF32DB13e1CdEAc83296528BF7067dD212A70Dd",
+    "0x97DaE098b708267c8419021E1053ead66d9aE8D1",
     "0x6F5918a1625563278ec26ff089caC520006567FF",
     "0xBd13eadD65285046aB49EFDdb8A4449c35f5249c",
     "0x61aed31b75d1a58BF3339E8Bb9bD0F4A6D984D10",
@@ -269,9 +272,10 @@
     "0x93b3677C4f7aE10fd8E6FAB12711f6f97664a19F",
     "0x0543167F6DAc50d2Ef254D0723C6853Bb60cFD89",
     "0xBA4F0968b1C84FB00F1B025E27AbF83158A1DF2c",
+    "0x250Deaa08dAda36F2B442290E4EFa12134478Dbc",
+    "0xe600A605280D3350B45853ad0a52362839fd4c90",
+    "0x03770cc1066624623bA39726014b3eE49c3D5A77",
     "0x02DA1d0C199406aA420B60cC967d6FC47c2904f7",
-    "0x8a08E7a11fb7aaDf4CD2E55457AFb81786149AFd",
-    "0x40a041E8dE54E4836d5B5BB3602675776d2bC9f2",
     "0x805fd2b0a9A97Ea8616B7036f6Ad91AC78ac1C51",
     "0x8C4c1e179eD1dAFe31C115Ab462B052A2dbE044c"
    ]
@@ -291,9 +295,9 @@
   },
   "arc": {
    "factory": "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
-   "block": "39068587",
-   "totalPairs": 894,
-   "pricedPairs": 738,
+   "block": "39242372",
+   "totalPairs": 895,
+   "pricedPairs": 739,
    "pairs": [
     "0x4BC34821268d6c92276Eb844f20F3A459ECA6672",
     "0xDd58C894E2a0239A8Aea88a9ebBcfE69fB23d43b",
