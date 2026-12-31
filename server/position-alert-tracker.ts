@@ -5,18 +5,27 @@ import { parseWalletHistory, type WalletHistoryFile } from '../src/wallet-histor
 import { defaultAlertRules } from '../src/alert-rules.js';
 import { annualizedNplApr, borrowApr as assetBorrowApr, positionMonthlyInterest, supplyApr as assetSupplyApr } from '../src/monthly-interest.js';
 import { networkNames } from '../src/networks.js';
+import { riskLevelBands } from '../src/app-config.js';
+import { dateRisk, daysLeft } from '../src/fixed-term.js';
+import { limitsOf, pledged, raisedText, REACT_DAYS, urgentBelow } from '../src/risk-outlook.js';
+import { debtLimitText } from '../src/treasury-loan.js';
 import { watchKey } from './liquidity-alert-tracker.js';
-import type { NetworkId, Portfolio } from '../src/types.js';
+import type { NetworkId, Portfolio, Position } from '../src/types.js';
 /**
- * Position alerts: "Borrow APR higher than supply APR", "Health factor is lower than" `alerts.healthFactorBelow` and
- * "Position total APR is lower than X%". The monitor reads the same wallet check the website shows
+ * Position alerts: "Borrow APR higher than supply APR", "A forced sale is near" and "Position total APR is lower than X%".
+ * A forced sale is near when the loan is High risk by its own limits (config.json `riskLevels`), and urgent when `alerts.urgentPartPercent`
+ * of the way from there to the sale is gone. Loans of the same kind were told an hour before in 91% of real sales, against 36% at 1.01 (docs/alerts/alerts.md). The monitor reads the same wallet check the website shows
  * (balances, protocol rates, intrinsic yield and matched Merkl rewards) and evaluates each saved rule.
  * An alert is sent when a condition becomes true (also on the first reading), not again while it stays
  * true, and re-arms once a successful reading shows it is false. Unknown values never count as true or false.
  */
-export const HEALTH_FACTOR_ALERT_THRESHOLD: number = parameters.alerts.healthFactorBelow;
-export type PositionCondition = 'borrow-apr-above-supply-apr' | 'health-factor-below' | 'apr-below';
-export const POSITION_CONDITIONS: PositionCondition[] = ['borrow-apr-above-supply-apr', 'health-factor-below', 'apr-below'];
+export type PositionCondition = 'borrow-apr-above-supply-apr' | 'health-factor-below' | 'forced-sale-close' | 'apr-below';
+export const POSITION_CONDITIONS: PositionCondition[] = ['borrow-apr-above-supply-apr', 'forced-sale-close', 'health-factor-below', 'apr-below'];
+/** A loan close to its limit crosses it again and again. The same message waits this long. */
+const REPEAT_MS: Partial<Record<PositionCondition, number>> = { 'health-factor-below': parameters.alerts.sameWarningDays * 86_400_000, 'forced-sale-close': parameters.alerts.urgentRepeatDays * 86_400_000 };
+/** The part of the way to a forced sale that is left when the urgent message is sent. */
+const urgentPart = 1 - parameters.alerts.urgentPartPercent / 100;
+const isSale = (c: PositionCondition) => c === 'health-factor-below' || c === 'forced-sale-close';
 export interface PositionWatch {
   address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string;
   borrowAprAboveSupplyApr: boolean; healthFactorBelow: boolean; positionAprBelowPercent: number | null;
@@ -29,33 +38,45 @@ export interface PositionMetrics {
   conditions: Record<PositionCondition, boolean | null>;
   /** True when a Merkl reward rate was applied to this position. Older saved results have no value. */
   merklApplied?: boolean;
+  /** What a forced-sale message says. Not there without a loan. */
+  sale?: SaleFacts;
+}
+export interface SaleFacts {
+  /** The sale can start now: the health factor is 1 or below, or the last day has passed. */ now: boolean;
+  /** The label is Lower risk, so the next crossing is told again without a wait. */ lower: boolean;
+  /** The health factors under which this loan is High risk, urgent and not at Lower risk. Null where no health factor closes the loan. */ limits: { high: number; urgent: number; lowerFrom: number } | null;
+  /** How far the collateral can still fall against the loan. */ fallPercent: number | null;
+  /** To be back at Lower risk: pay back this much, or add this much of the same collateral. Null when neither would do. */ repayUsd: number | null; addUsd: number | null;
+  /** Why the label is stricter than the health factor alone, or what closes a loan that no price closes. */ why: string | null;
 }
 export interface PositionObservation { watch: PositionWatch; checkedAt: string; blockNumber: string | null; status: 'ok' | 'error' | 'inactive'; metrics?: PositionMetrics; message?: string }
 export interface PositionWatchState { watch: PositionWatch; checkedAt: string; status: PositionObservation['status'] | 'pending'; message?: string; metrics?: PositionMetrics; active: Record<PositionCondition, boolean | null>;
   /** First unconfirmed reading where a condition was true; it alerts only if the next successful reading agrees. */
   candidates?: Partial<Record<PositionCondition, string>>;
   /** Last reading in which a Merkl reward rate applied to this position. */
-  merklSeenAt?: string }
+  merklSeenAt?: string;
+  /** When a message about a forced sale was last written, so that a loan close to its limit does not send one each day. */
+  toldAt?: Partial<Record<PositionCondition, string>> }
 export interface PositionAlertState { version: 1; lastRunAt: string | null; lastRunEvent?: string; lastScheduledRunAt?: string | null; lastExternalRunAt?: string | null; watches: PositionWatchState[] }
 export interface PositionNotification {
   id: string; type: `position-${PositionCondition}`; address: string; network: NetworkId; protocol: string; positionId: string;
   marketLabel: string; marketAddress: string | null; thresholdPercent: number | null; healthFactorThreshold: number | null;
   supplyApr: number | null; borrowApr: number | null; healthFactor: number | null; positionApr: number | null;
   suppliedUsd: number | null; debtUsd: number | null; netValueUsd: number | null; monthlyNplUsd: number | null;
-  previousCheckedAt: string | null; timestamp: string; blockNumber: string | null;
+  previousCheckedAt: string | null; timestamp: string; blockNumber: string | null; sale?: SaleFacts;
 }
 export interface PositionNotifications { version: 1; notifications: PositionNotification[] }
 /** A Merkl rate that disappears is treated as a lookup gap (APR rules unknown) for this long before it counts as ended. */
 export const MERKL_GAP_GRACE_MS = parameters.alerts.merklGapMinutes * 60_000;
 export const emptyPositionAlertState = (): PositionAlertState => ({ version: 1, lastRunAt: null, watches: [] });
 export const emptyPositionNotifications = (): PositionNotifications => ({ version: 1, notifications: [] });
-const unknownConditions = (): Record<PositionCondition, boolean | null> => ({ 'borrow-apr-above-supply-apr': null, 'health-factor-below': null, 'apr-below': null });
+const unknownConditions = (): Record<PositionCondition, boolean | null> => ({ 'borrow-apr-above-supply-apr': null, 'health-factor-below': null, 'forced-sale-close': null, 'apr-below': null });
 const iso = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const nullableNumber = (v: unknown) => v === null || finite(v);
 const block = (v: unknown) => v === null || typeof v === 'string' && /^\d+$/.test(v);
 export const positionConditionEnabled = (w: Pick<PositionWatch, 'borrowAprAboveSupplyApr' | 'healthFactorBelow' | 'positionAprBelowPercent'>, c: PositionCondition) =>
-  c === 'borrow-apr-above-supply-apr' ? w.borrowAprAboveSupplyApr : c === 'health-factor-below' ? w.healthFactorBelow : w.positionAprBelowPercent !== null;
+  c === 'borrow-apr-above-supply-apr' ? w.borrowAprAboveSupplyApr : isSale(c) ? w.healthFactorBelow : w.positionAprBelowPercent !== null;
 const sameRules = (a: PositionWatch, b: PositionWatch) => a.ruleUpdatedAt === b.ruleUpdatedAt && a.borrowAprAboveSupplyApr === b.borrowAprAboveSupplyApr && a.healthFactorBelow === b.healthFactorBelow && a.positionAprBelowPercent === b.positionAprBelowPercent;
 
 export function enabledPositionWatches(history: WalletHistoryFile): PositionWatch[] {
@@ -64,6 +85,21 @@ export function enabledPositionWatches(history: WalletHistoryFile): PositionWatc
     borrowAprAboveSupplyApr: a.rules.borrowAprAboveSupplyApr, healthFactorBelow: a.rules.healthFactorBelow.enabled,
     positionAprBelowPercent: a.rules.positionAprBelow.enabled ? a.rules.positionAprBelow.thresholdPercent : null,
   })));
+}
+
+const above0 = (n: number) => finite(n) && n > 0 ? n : null;
+type SaleConditions = Pick<PositionMetrics['conditions'], 'health-factor-below' | 'forced-sale-close'>;
+/** Whether a forced sale is near or close: true or false where the label or the health factor says so, null where nothing is known. And what the message says about it. */
+function forcedSale(p: Position): { sale: SaleFacts; conditions: SaleConditions } {
+  const hf = p.healthFactor, now = p.risk === 'liquidatable', date = dateRisk(p.term);
+  // A loan within one coin such as BNB waits for past prices. Without them only the closest limits are certain.
+  const waiting = !!p.pegFamily && !p.riskBands, { highBelow, watchBelow } = waiting ? riskLevelBands.peggedCoins : limitsOf(p), urgent = urgentBelow(highBelow);
+  const byPrice = finite(hf) && hf > 1 && !p.debtLimit, back = byPrice && hf < watchBelow && !date, held = p.assets.reduce((sum, a) => sum + pledged(a) * (a.priceUsd ?? NaN), 0);
+  const sale: SaleFacts = { now, lower: p.risk === 'lower', limits: p.debtLimit ? null : { high: highBelow, urgent, lowerFrom: watchBelow }, fallPercent: byPrice ? (1 - 1 / hf) * 100 : null,
+    repayUsd: back ? above0((p.debtUsd ?? NaN) * (1 - hf / watchBelow)) : null, addUsd: back ? above0(held * (watchBelow / hf - 1)) : null, why: debtLimitText(p) ?? raisedText(p) };
+  if (p.risk === 'unknown') return { sale, conditions: { 'health-factor-below': null, 'forced-sale-close': null } };
+  const lastDays = date === 'high' && daysLeft(p.term!) < urgentPart * REACT_DAYS;
+  return { sale, conditions: { 'health-factor-below': now || date === 'high' || (waiting ? finite(hf) && hf < highBelow || null : p.risk === 'high'), 'forced-sale-close': now || lastDays || finite(hf) && hf < urgent } };
 }
 
 /** USD-weighted average of per-asset APRs, exactly as the position table rates them. */
@@ -105,21 +141,25 @@ export function evaluatePosition(portfolio: Portfolio, watch: PositionWatch, che
   const positionApr = annualizedNplApr(monthlyNplUsd, netValueUsd);
   const debtFree = position.debtUsd === 0 && !borrowing;
   const healthFactor = finite(position.healthFactor) ? position.healthFactor : null;
+  const near = debtFree ? null : forcedSale(position);
   const conditions: Record<PositionCondition, boolean | null> = {
     'borrow-apr-above-supply-apr': debtFree ? false : ratesComplete && supplyApr !== null && borrowApr !== null ? borrowApr > supplyApr : null,
-    'health-factor-below': debtFree ? false : healthFactor !== null ? healthFactor < HEALTH_FACTOR_ALERT_THRESHOLD : null,
+    ...(near?.conditions ?? { 'health-factor-below': false, 'forced-sale-close': false }),
     'apr-below': watch.positionAprBelowPercent === null || !ratesComplete || positionApr === null ? null : positionApr * 100 < watch.positionAprBelowPercent,
   };
-  return { ...base, status: 'ok', metrics: { label: position.label, marketAddress: position.marketAddress ?? null, suppliedUsd: position.suppliedUsd, debtUsd: position.debtUsd, netValueUsd, monthlyNplUsd, supplyApr: ratesComplete ? supplyApr : null, borrowApr: ratesComplete ? borrowApr : null, healthFactor, positionApr: ratesComplete ? positionApr : null, conditions, merklApplied: position.assets.some(a => !!a.merklSupplyRate || !!a.merklBorrowRate) } };
+  return { ...base, status: 'ok', metrics: { label: position.label, marketAddress: position.marketAddress ?? null, suppliedUsd: position.suppliedUsd, debtUsd: position.debtUsd, netValueUsd, monthlyNplUsd, supplyApr: ratesComplete ? supplyApr : null, borrowApr: ratesComplete ? borrowApr : null, healthFactor, positionApr: ratesComplete ? positionApr : null, conditions, merklApplied: position.assets.some(a => !!a.merklSupplyRate || !!a.merklBorrowRate), ...(near ? { sale: near.sale } : {}) } };
 }
 
 function validWatch(w: PositionWatch, checkedAt: string) {
   if (!w || typeof w.borrowAprAboveSupplyApr !== 'boolean' || typeof w.healthFactorBelow !== 'boolean' || !(w.positionAprBelowPercent === null || finite(w.positionAprBelowPercent))) throw Error('Invalid position alert watch');
   parseWalletHistory({ version: 1, wallets: [{ address: w.address, lastCheckedAt: checkedAt, manualLiquidationPrices: [], alerts: [{ network: w.network, protocol: w.protocol, positionId: w.positionId, updatedAt: w.ruleUpdatedAt, rules: defaultAlertRules() }] }] });
 }
-function validConditions(c: Record<PositionCondition, boolean | null>) { return c && POSITION_CONDITIONS.every(k => c[k] === null || typeof c[k] === 'boolean'); }
+function validConditions(c: Record<PositionCondition, boolean | null>) { return c && POSITION_CONDITIONS.every(k => c[k] == null || typeof c[k] === 'boolean'); }
+const validSale = (s: SaleFacts | undefined) => s === undefined || !!s && typeof s.now === 'boolean' && typeof s.lower === 'boolean' && (s.limits === null || !!s.limits && [s.limits.high, s.limits.urgent, s.limits.lowerFrom].every(finite)) && [s.fallPercent, s.repayUsd, s.addUsd].every(nullableNumber) && (s.why === null || typeof s.why === 'string');
+/** Without a loan, or with one at Lower risk. */
+const safe = (m?: PositionMetrics) => !!m && (!m.sale || m.sale.lower);
 function validMetrics(m: PositionMetrics) {
-  return m && typeof m.label === 'string' && (m.marketAddress === null || typeof m.marketAddress === 'string') && ['suppliedUsd', 'debtUsd', 'netValueUsd', 'monthlyNplUsd', 'supplyApr', 'borrowApr', 'healthFactor', 'positionApr'].every(k => nullableNumber(m[k as keyof PositionMetrics])) && validConditions(m.conditions) && (m.merklApplied === undefined || typeof m.merklApplied === 'boolean');
+  return m && typeof m.label === 'string' && (m.marketAddress === null || typeof m.marketAddress === 'string') && ['suppliedUsd', 'debtUsd', 'netValueUsd', 'monthlyNplUsd', 'supplyApr', 'borrowApr', 'healthFactor', 'positionApr'].every(k => nullableNumber(m[k as keyof PositionMetrics])) && validConditions(m.conditions) && (m.merklApplied === undefined || typeof m.merklApplied === 'boolean') && validSale(m.sale);
 }
 export function parsePositionAlertState(value: unknown): PositionAlertState {
   const f = value as PositionAlertState;
@@ -127,17 +167,20 @@ export function parsePositionAlertState(value: unknown): PositionAlertState {
   const seen = new Set<string>();
   for (const w of f.watches) {
     validWatch(w.watch, w.checkedAt);
-    if (!iso(w.checkedAt) || !['ok', 'error', 'inactive', 'pending'].includes(w.status) || !validConditions(w.active) || w.candidates !== undefined && (typeof w.candidates !== 'object' || Object.entries(w.candidates).some(([k, v]) => !POSITION_CONDITIONS.includes(k as PositionCondition) || !iso(v))) || w.merklSeenAt !== undefined && !iso(w.merklSeenAt) || w.metrics !== undefined && !validMetrics(w.metrics) || seen.has(watchKey(w.watch))) throw Error('Invalid position alert watch state');
+    if (!iso(w.checkedAt) || !['ok', 'error', 'inactive', 'pending'].includes(w.status) || !validConditions(w.active) || w.candidates !== undefined && (typeof w.candidates !== 'object' || Object.entries(w.candidates).some(([k, v]) => !POSITION_CONDITIONS.includes(k as PositionCondition) || !iso(v))) || w.merklSeenAt !== undefined && !iso(w.merklSeenAt) || w.toldAt !== undefined && (typeof w.toldAt !== 'object' || Object.entries(w.toldAt).some(([k, v]) => !POSITION_CONDITIONS.includes(k as PositionCondition) || !iso(v))) || w.metrics !== undefined && !validMetrics(w.metrics) || seen.has(watchKey(w.watch))) throw Error('Invalid position alert watch state');
     seen.add(watchKey(w.watch));
   }
-  return structuredClone(f);
+  const file = structuredClone(f);
+  // Saved before the urgent message existed.
+  for (const w of file.watches) w.active = { ...unknownConditions(), ...w.active };
+  return file;
 }
 export function parsePositionNotifications(value: unknown): PositionNotifications {
   const f = value as PositionNotifications;
   if (!f || f.version !== 1 || !Array.isArray(f.notifications)) throw Error('Invalid position alert notifications');
   const ids = new Set<string>();
   for (const n of f.notifications) {
-    if (!n || !/^[\da-f]{64}$/.test(n.id) || ids.has(n.id) || !POSITION_CONDITIONS.some(c => n.type === `position-${c}`) || typeof n.marketLabel !== 'string' || !(n.marketAddress === null || typeof n.marketAddress === 'string') || !iso(n.timestamp) || !(n.previousCheckedAt === null || iso(n.previousCheckedAt)) || !block(n.blockNumber)
+    if (!n || !/^[\da-f]{64}$/.test(n.id) || ids.has(n.id) || !POSITION_CONDITIONS.some(c => n.type === `position-${c}`) || typeof n.marketLabel !== 'string' || !(n.marketAddress === null || typeof n.marketAddress === 'string') || !iso(n.timestamp) || !(n.previousCheckedAt === null || iso(n.previousCheckedAt)) || !block(n.blockNumber) || !validSale(n.sale)
       || !['thresholdPercent', 'healthFactorThreshold', 'supplyApr', 'borrowApr', 'healthFactor', 'positionApr', 'suppliedUsd', 'debtUsd', 'netValueUsd', 'monthlyNplUsd'].every(k => nullableNumber(n[k as keyof PositionNotification]))) throw Error('Invalid position alert notification');
     validWatch({ ...n, ruleUpdatedAt: n.timestamp, borrowAprAboveSupplyApr: false, healthFactorBelow: false, positionAprBelowPercent: null }, n.timestamp); ids.add(n.id);
   }
@@ -158,31 +201,37 @@ export function advancePositionAlerts(history: WalletHistoryFile, previous: Posi
     if (!iso(observation.checkedAt) || observation.checkedAt > runAt || !['ok', 'error', 'inactive'].includes(observation.status) || observation.status === 'ok' && !validMetrics(observation.metrics!)) throw Error('Invalid position observation');
     if (prior && observation.checkedAt <= prior.checkedAt) return prior;
     if (observation.status === 'inactive') return { watch, checkedAt: observation.checkedAt, status: 'inactive', message: observation.message, active: unknownConditions() };
-    const kept = { ...(prior?.candidates && Object.keys(prior.candidates).length ? { candidates: prior.candidates } : {}), ...(prior?.merklSeenAt ? { merklSeenAt: prior.merklSeenAt } : {}) };
+    const kept = { ...(prior?.candidates && Object.keys(prior.candidates).length ? { candidates: prior.candidates } : {}), ...(prior?.merklSeenAt ? { merklSeenAt: prior.merklSeenAt } : {}), ...(prior?.toldAt ? { toldAt: prior.toldAt } : {}) };
     if (observation.status !== 'ok') return { watch, checkedAt: observation.checkedAt, status: 'error', message: observation.message ?? 'Position could not be checked.', ...(prior?.metrics ? { metrics: prior.metrics } : {}), active: prior?.active ?? unknownConditions(), ...kept };
     const m = observation.metrics!, active = { ...(prior?.active ?? unknownConditions()) }, candidates: Partial<Record<PositionCondition, string>> = { ...(prior?.candidates ?? {}) };
+    // Two readings in a row at Lower risk end the wait, as two readings in a row start a message.
+    const toldAt: Partial<Record<PositionCondition, string>> = safe(m) && safe(prior?.metrics) ? {} : { ...(prior?.toldAt ?? {}) };
     // A Merkl reward rate that applied recently but is missing now is usually a short Merkl lookup gap (one check
     // without the campaign). Until it has been missing for MERKL_GAP_GRACE_MS, the APR rules are unknown, not true.
     const merklSeenAt = m.merklApplied ? observation.checkedAt : prior?.merklSeenAt;
     const merklGap = !m.merklApplied && !!merklSeenAt && Date.parse(observation.checkedAt) - Date.parse(merklSeenAt) < MERKL_GAP_GRACE_MS;
     for (const condition of POSITION_CONDITIONS) {
-      const now = !positionConditionEnabled(watch, condition) ? false : merklGap && condition !== 'health-factor-below' ? null : m.conditions[condition];
+      const now = !positionConditionEnabled(watch, condition) ? false : merklGap && !isSale(condition) ? null : m.conditions[condition];
       if (now === null) continue; // Unknown keeps the last verified result.
       if (!now) { delete candidates[condition]; active[condition] = false; continue; }
       if (active[condition] === true) continue;
       // Two successful readings in a row must agree before an alert is sent, so one odd reading cannot raise a false alert.
       if (!candidates[condition]) { candidates[condition] = observation.checkedAt; continue; }
       delete candidates[condition];
-      {
+      const told = toldAt[condition], wait = REPEAT_MS[condition];
+      if (!(wait && told && Date.parse(observation.checkedAt) - Date.parse(told) < wait)) {
+        if (wait) toldAt[condition] = observation.checkedAt;
+        // The urgent message says it all, so the first one is not sent beside it.
+        if (condition === 'forced-sale-close') toldAt['health-factor-below'] = observation.checkedAt;
         const id = createHash('sha256').update(JSON.stringify([watchKey(watch), condition, watch.ruleUpdatedAt, watch.positionAprBelowPercent, prior?.checkedAt ?? null, observation.checkedAt])).digest('hex');
         if (!ids.has(id)) {
           ids.add(id); added++;
-          notifications.notifications.push({ id, type: `position-${condition}`, address: watch.address, network: watch.network, protocol: watch.protocol, positionId: watch.positionId, marketLabel: m.label, marketAddress: m.marketAddress, thresholdPercent: condition === 'apr-below' ? watch.positionAprBelowPercent : null, healthFactorThreshold: condition === 'health-factor-below' ? HEALTH_FACTOR_ALERT_THRESHOLD : null, supplyApr: m.supplyApr, borrowApr: m.borrowApr, healthFactor: m.healthFactor, positionApr: m.positionApr, suppliedUsd: m.suppliedUsd, debtUsd: m.debtUsd, netValueUsd: m.netValueUsd, monthlyNplUsd: m.monthlyNplUsd, previousCheckedAt: prior?.checkedAt ?? null, timestamp: observation.checkedAt, blockNumber: observation.blockNumber });
+          notifications.notifications.push({ id, type: `position-${condition}`, address: watch.address, network: watch.network, protocol: watch.protocol, positionId: watch.positionId, marketLabel: m.label, marketAddress: m.marketAddress, thresholdPercent: condition === 'apr-below' ? watch.positionAprBelowPercent : null, healthFactorThreshold: condition === 'health-factor-below' ? m.sale?.limits?.high ?? null : condition === 'forced-sale-close' ? m.sale?.limits?.urgent ?? null : null, supplyApr: m.supplyApr, borrowApr: m.borrowApr, healthFactor: m.healthFactor, positionApr: m.positionApr, suppliedUsd: m.suppliedUsd, debtUsd: m.debtUsd, netValueUsd: m.netValueUsd, monthlyNplUsd: m.monthlyNplUsd, previousCheckedAt: prior?.checkedAt ?? null, timestamp: observation.checkedAt, blockNumber: observation.blockNumber, ...(isSale(condition) && m.sale ? { sale: m.sale } : {}) });
         }
       }
       active[condition] = true;
     }
-    return { watch, checkedAt: observation.checkedAt, status: 'ok', metrics: m, active, ...(Object.keys(candidates).length ? { candidates } : {}), ...(merklSeenAt ? { merklSeenAt } : {}) };
+    return { watch, checkedAt: observation.checkedAt, status: 'ok', metrics: m, active, ...(Object.keys(candidates).length ? { candidates } : {}), ...(merklSeenAt ? { merklSeenAt } : {}), ...(Object.keys(toldAt).length ? { toldAt } : {}) };
   });
   const advance = (enabled.length || state.watches.length) && (!state.lastRunAt || runAt >= state.lastRunAt);
   return { state: { version: 1 as const, lastRunAt: advance ? runAt : state.lastRunAt, ...alertRunMetadata(state, runAt, runEvent, Boolean(advance)), watches }, notifications, added };

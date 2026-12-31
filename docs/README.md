@@ -104,7 +104,8 @@ This folder also holds the settings and scripts that the server and the tests us
 
 ## Alerts
 
-- [Alerts](alerts/alerts.md): what is watched, how it is checked, and Telegram delivery
+- [The six Telegram alerts](alerts/telegram-alerts.md): what each one says, when it is sent, and the tests behind the rules
+- [Alerts](alerts/alerts.md): how the checks run, the files behind them, and Telegram delivery
 - [External scheduler](alerts/external-alert-scheduler.md): how the five-minute check is started
 
 ## Plugins

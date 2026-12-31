@@ -40,7 +40,7 @@ export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFil
   const rule = wallet?.alerts?.find(a => a.network === n.network && a.protocol === n.protocol && a.positionId.toLowerCase() === n.positionId.toLowerCase());
   if (!rule || rule.updatedAt > n.timestamp) return false;
   if (n.type === 'rysk') return !!rule.rules.rysk?.enabled;
-  if (isPositionAlert(n)) return n.type === 'position-borrow-apr-above-supply-apr' ? rule.rules.borrowAprAboveSupplyApr : n.type === 'position-health-factor-below' ? rule.rules.healthFactorBelow.enabled : rule.rules.positionAprBelow.enabled && rule.rules.positionAprBelow.thresholdPercent === n.thresholdPercent;
+  if (isPositionAlert(n)) return n.type === 'position-borrow-apr-above-supply-apr' ? rule.rules.borrowAprAboveSupplyApr : n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close' ? rule.rules.healthFactorBelow.enabled : rule.rules.positionAprBelow.enabled && rule.rules.positionAprBelow.thresholdPercent === n.thresholdPercent;
   if (n.type === 'utilization-above-threshold') return rule.rules.utilizationAbove.enabled && rule.rules.utilizationAbove.thresholdPercent === n.thresholdPercent;
   return n.type === 'available-liquidity-increased' ? rule.rules.newLiquidityAdded : rule.rules.liquidityWithdrawn;
 }
@@ -48,12 +48,22 @@ const clip = (s: string, length: number) => s.length > length ? s.slice(0, lengt
 const protocolNames: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', midnight: 'Morpho Midnight', cooler: 'Cooler Loans', curvance: 'Curvance', dolomite: 'Dolomite', lista: 'Lista DAO', spark: 'Spark', hyperlend: 'HyperLend', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid', 'lido-lend': 'Lido Lend', ...Object.fromEntries(ctokenLenders.map(l => [l.protocol, l.name])) };
 const pct = (v: number | null) => v !== null && Number.isFinite(v) ? `${(v * 100).toFixed(2)}%` : 'Unavailable';
 const usd = (v: number | null) => v !== null && Number.isFinite(v) ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Unavailable';
+const dollars = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`, short = (v: number) => String(Number(v.toFixed(3)));
+/** What is near, how far away it is, and what brings the loan back to Lower risk. */
+function forcedSaleText(n: PositionNotification, market: string, at: string) {
+  const { healthFactor: hf, sale, healthFactorThreshold: limit } = n, urgent = n.type === 'position-forced-sale-close';
+  return [sale?.now ? 'A forced sale can start now' : urgent ? 'Urgent: a forced sale is close' : 'High risk: a forced sale is near', `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`,
+    hf === null || !sale?.limits ? '' : `Health factor: ${hf.toFixed(4)}${limit !== null && hf < limit && !sale.now ? `, ${urgent ? 'this message is sent' : 'High risk starts'} below ${short(limit)}` : ''}`,
+    sale?.fallPercent && !sale.now ? `The sale starts when the collateral falls another ${sale.fallPercent.toFixed(1)}% against the loan` : '', sale?.why ?? '',
+    sale?.repayUsd && sale.addUsd && sale.limits ? `Back at Lower risk (${short(sale.limits.lowerFrom)}): pay back about ${dollars(sale.repayUsd)} or add about ${dollars(sale.addUsd)} of collateral` : '',
+    `Supplied: ${usd(n.suppliedUsd)}`, `Borrowed: ${usd(n.debtUsd)}`, `Observed: ${at} (Kyiv)`].filter(Boolean);
+}
 function positionAlertText(n: PositionNotification, at: string) {
   const protocol = protocolNames[n.protocol] ?? n.protocol, label = clip(n.marketLabel.replace(/\s+/g, ' ').trim(), 200);
   const market = label.toLowerCase().startsWith(protocol.toLowerCase() + ' · ') || label === protocol ? label : `${protocol} · ${label}`;
-  const title = n.type === 'position-borrow-apr-above-supply-apr' ? 'Borrow APR is higher than supply APR' : n.type === 'position-health-factor-below' ? `Health factor is lower than ${n.healthFactorThreshold ?? 1.01}` : `Position total APR is lower than ${n.thresholdPercent}%`;
+  if (n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close') return clip(forcedSaleText(n, market, at).join('\n'), 3800);
+  const title = n.type === 'position-borrow-apr-above-supply-apr' ? 'Borrow APR is higher than supply APR' : `Position total APR is lower than ${n.thresholdPercent}%`;
   const values = n.type === 'position-borrow-apr-above-supply-apr' ? [`Supply APR: ${pct(n.supplyApr)}`, `Borrow APR: ${pct(n.borrowApr)}`]
-    : n.type === 'position-health-factor-below' ? [`Health factor: ${n.healthFactor !== null && Number.isFinite(n.healthFactor) ? n.healthFactor.toFixed(4) : 'Unavailable'}`, `Supplied: ${usd(n.suppliedUsd)}`, `Borrowed: ${usd(n.debtUsd)}`]
     : [`Position APR: ${pct(n.positionApr)}`, `Net value: ${usd(n.netValueUsd)}`, `Monthly NPL: ${usd(n.monthlyNplUsd)}`];
   return clip([title, `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, ...values, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
 }
