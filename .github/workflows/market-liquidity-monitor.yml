@@ -29,6 +29,7 @@ on:
       - 'server/utilization-alert-*.ts'
       - 'server/position-alert-*.ts'
       - 'scripts/track-position-alerts.ts'
+      - 'scripts/first-good-reading.ts'
       - 'server/liquidity-alert-*.ts'
       - 'server/alert-run.ts'
       - 'scripts/deliver-telegram.ts'
@@ -117,17 +118,49 @@ jobs:
           POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
           OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}
       - name: Check borrow APR, health factor and position APR rules
-        # Reads each saved wallet/network through the DeFiMon API (same numbers as the website) without recording a wallet check.
+        # Reads each saved wallet/network with the same code and numbers as the website, on a DeFiMon server that runs on
+        # this machine for some seconds (owner's rule, 31 December 2026: no Render traffic). Render is asked only when that
+        # reading fails. The server gets no Drive or GitHub access, so it can only read. Its log may name wallets: not shown.
         if: ${{ !cancelled() }}
-        run: npm run track:positions -- --publish
+        run: |
+          env -u GITHUB_TOKEN -u GDRIVE_CLIENT_ID -u GDRIVE_CLIENT_SECRET -u GDRIVE_REFRESH_TOKEN PORT=3001 node --import tsx server/index.ts > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          for _ in $(seq 40); do curl -sf http://127.0.0.1:3001/api/health > /dev/null && break; sleep 0.5; done
+          status=0; npm run track:positions -- --publish || status=$?
+          echo "Server on this machine: $(curl -sf http://127.0.0.1:3001/api/health | jq -c '{nodes, compression}' || echo 'did not answer')"
+          kill "$server" || true
+          exit "$status"
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TRACKER_DISPATCH_SOURCE: ${{ github.event.inputs.source || 'manual' }}
           POSITION_TRACKER_BRANCH: main
-          POSITION_ALERT_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
+          POSITION_ALERT_API_BASE_URL: http://127.0.0.1:3001,${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
+          BACKUP_RPC: ${{ secrets.BACKUP_RPC }}
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL || 'https://eth.drpc.org' }}
+          ARBITRUM_RPC_URL: ${{ secrets.ARBITRUM_RPC_URL || 'https://arb1.arbitrum.io/rpc' }}
+          PLASMA_RPC_URL: ${{ secrets.PLASMA_RPC_URL || 'https://rpc.plasma.to' }}
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL || 'https://mainnet.base.org' }}
+          BSC_RPC_URL: ${{ secrets.BSC_RPC_URL || 'https://bsc-rpc.publicnode.com' }}
+          ARC_RPC_URL: ${{ secrets.ARC_RPC_URL || 'https://rpc.mainnet.arc.io' }}
+          MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL || 'https://rpc.monad.xyz' }}
+          AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc' }}
+          HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
+          ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
+          POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
+          OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Keep the website's server awake
+        # A free Render server sleeps after 15 minutes without a request, and the next visitor waits about a minute.
+        # The alert checks used to keep it awake. This asks for about 1 KB.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          IFS=, read -ra servers <<< "$SERVERS"
+          for server in "${servers[@]}"; do curl -sf -m 90 -o /dev/null "$server/api/health" && break; done
+        env:
+          SERVERS: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
       - name: Check opted-in Rysk V12 options
         if: ${{ !cancelled() }}
         run: npx tsx scripts/track-rysk.ts
