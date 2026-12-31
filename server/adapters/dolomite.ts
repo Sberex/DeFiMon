@@ -31,7 +31,7 @@ export async function readDolomite(client: ChainClient, wallet: Address, blockNu
   const vaults = found.flatMap(r => r.status === 'success' && BigInt(r.result) > 0n ? [r.result as Address] : []);
   const mine = [wallet, ...vaults].flatMap((owner, i) => [0n, ...list?.of(owner) ?? []].map(number => ({ owner, number, vault: i > 0 }))), balances = await dolomiteBalances(client, network, mine, blockNumber);
   const used = mine.map((account, i): Used => ({ ...account, balances: balances[i]! })).filter(a => a.balances.length), missing = !list ? 'Dolomite’s list of borrow positions can’t be read now, so only the balance and the vaults of this wallet are shown. Its loans can be missing.' : !list.fresh ? 'Dolomite’s list of borrow positions could not be brought up to date for a while, so a new one can be missing.' : undefined;
-  if (!used.length) return { ...result, status: missing ? 'partial' : 'ok', message: missing, positions: [] };
+  if (!used.length) return { ...result, status: missing ? 'partial' : 'ok', balanceDiscoveryComplete: !missing, message: missing, positions: [] };
   const today = await dolomiteToday(client, network, all.filter(m => used.some(a => a.balances.some(b => b.market === m.id))), blockNumber), marketOf = (id: bigint) => today.find(m => m.id === id)!;
   // Old accounts keep a rest too small to matter. One without a price is shown.
   const worth = (b: DolomiteBalance) => { const m = marketOf(b.market); return m.priceUsd === null ? Infinity : coinsOf(b.amount < 0n ? -b.amount : b.amount, m.decimals) * m.priceUsd; };
@@ -82,5 +82,5 @@ export async function readDolomite(client: ChainClient, wallet: Address, blockNu
     };
   }));
   const message = [missing, silent.size ? `Dolomite’s price sources give no price for ${[...silent].join(', ')} now.` : undefined].filter(Boolean).join(' ') || undefined;
-  return { ...result, status: message ? 'partial' : 'ok', message, positions };
+  return { ...result, status: message ? 'partial' : 'ok', balanceDiscoveryComplete: !missing, message, positions };
 }

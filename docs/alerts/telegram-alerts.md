@@ -9,13 +9,19 @@ Every alert asks for one action, and says in dollars what is at stake. An alert 
 | [1. A forced sale is near](#1-a-forced-sale-is-near) | The loan enters High risk by its own limit, and once more halfway from there to the sale | Pay back or add collateral | Built |
 | [2. A loan costs more than it earns](#2-a-loan-costs-more-than-it-earns) | The average of 24 hours is below zero, or below your own percent | Close or move the loan | Next, third step |
 | [3. Free money in your market](#3-free-money-in-your-market) | It is less than your deposit, or it halved or grew by half | Take your deposit out, or borrow more | Next, third step |
-| [4. A coin loses its price](#4-a-coin-loses-its-price) | It is 2% or more under its usual price for an hour | Sell the coin or close the loan | Next, second step |
-| [5. DeFiMon can't see your loans](#5-defimon-cant-see-your-loans) | They could not be read for 1 hour, and again when it works | Look at the lender yourself | Next, second step |
+| [4. A coin loses its price](#4-a-coin-loses-its-price) | It is 2% or more under its usual price for an hour | Sell the coin or close the loan | Built |
+| [5. DeFiMon can't see your loans](#5-defimon-cant-see-your-loans) | They could not be read for 1 hour, and again when it works | Look at the lender yourself | Built |
 | [6. Limits of the whole wallet](#6-limits-of-the-whole-wallet) | A limit is crossed or a position weakens | Spread or reduce | Built |
 
 "Next" means that the older rules in [Alerts](alerts.md) still run until that step is merged. Saved rules are carried over.
 
-**One switch for the whole wallet** will turn on alerts 1, 4 and 5, so a new loan is watched from its first day. Alerts 2 and 3 stay a choice for each position, and alert 6 keeps its own switch.
+**One switch for the whole wallet**, **Alerts → The whole wallet → Watch all my loans and coins**, turns on alerts 1, 4 and 5. It is off until you turn it on. Alerts 2 and 3 stay a choice for each position, and alert 6 keeps its own switch.
+
+- A new loan at a lender where the wallet already has something is found by the next check, within minutes.
+- A new loan at another lender is found within 6 hours, when all lenders on all networks are read again.
+- Loans and coins of less than $1,000 are left out.
+- Bets on trading exchanges such as Hyperliquid are not watched by it.
+- At most 5 wallets can be watched this way, because all messages go to one Telegram chat.
 
 ## 1. A forced sale is near
 
@@ -87,9 +93,23 @@ New. For dollar coins and for wrapped or staked coins that you hold or borrow ag
 - The usual price is the middle price of the last 7 days: in dollars for a dollar coin, in BTC or ETH for a coin that follows one of them. A coin that earns interest rises slowly, and its usual price rises with it.
 - Sent when the coin is **2% or more under its usual price for an hour**. One odd price sends nothing.
 - The message says where you have the coin and for how many dollars.
-- Sent again when it falls clearly further, or after it was back at its usual price.
+- Sent again when it falls by another 10 percentage points, or falls again after an hour back at its usual price.
+- While a coin is down, it is compared with its usual price from before the fall.
+- The same coin on two networks is one message.
 - Only prices of coins are asked, from DefiLlama, never anything about a wallet.
-- Coins without a price at DefiLlama can't be watched.
+- Coins without a price at DefiLlama can't be watched. Neither are coins that follow another currency, gold, or a coin such as SOL.
+- For a Pendle token, the price of the coin inside it is watched.
+
+The message, with invented figures:
+
+```text
+A coin loses its price: sUSDe
+Wallet: 0x1111…1111
+Price: $1.1400, 5.0% under its usual $1.2000 of the last 7 days
+You had about $120,000 of it before the fall: Aave v3 on Ethereum ($115,000), your wallet on Ethereum ($5,000)
+Behind a loan, its fall brings a forced sale closer.
+Observed: 31 Dec, 09:05 (Kyiv)
+```
 
 **Tested on two years of hourly prices.** No message for USDC, USDT, USDe, sUSDe, GHO, DAI, USDS, syrupUSDC, frxUSD, PYUSD, wstETH, weETH, cbBTC and WBTC. LBTC 1, ezETH 2, rsETH 10, each a fall of 2% or more in DefiLlama's prices. Three coins that broke:
 
@@ -106,6 +126,7 @@ New. Without it, silence can mean that all is well or that nothing is checked.
 - Sent when a loan could not be read **for 1 hour**, with its last known health factor, so you can look at the lender yourself.
 - Sent once more when the loans can be read again.
 - When the whole check stood still, one message afterwards says from when to when.
+- Sent also when the wallet could not be read at all since the switch was turned on, or when a lender did not answer for a day, so that a new loan there would not be seen.
 - The check runs on GitHub. While GitHub itself stops, no alert can be sent.
 
 ## 6. Limits of the whole wallet

@@ -11,6 +11,7 @@ import { limitsOf, pledged, raisedText, REACT_DAYS, urgentBelow } from '../src/r
 import { debtLimitText } from '../src/treasury-loan.js';
 import { watchKey } from './liquidity-alert-tracker.js';
 import type { NetworkId, Portfolio, Position } from '../src/types.js';
+import { guardedWallets } from './wallet-guard.js';
 /**
  * Position alerts: "Borrow APR higher than supply APR", "A forced sale is near" and "Position total APR is lower than X%".
  * A forced sale is near when the loan is High risk by its own limits (config.json `riskLevels`), and urgent when `alerts.urgentPartPercent`
@@ -29,6 +30,7 @@ const isSale = (c: PositionCondition) => c === 'health-factor-below' || c === 'f
 export interface PositionWatch {
   address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string;
   borrowAprAboveSupplyApr: boolean; healthFactorBelow: boolean; positionAprBelowPercent: number | null;
+  /** Found in a wallet that is watched as a whole, without a rule of its own. */ auto?: true;
 }
 /** Decimal rates (0.0312 = 3.12%); null when unknown. borrowApr is null without debt. */
 export interface PositionMetrics {
@@ -79,12 +81,16 @@ export const positionConditionEnabled = (w: Pick<PositionWatch, 'borrowAprAboveS
   c === 'borrow-apr-above-supply-apr' ? w.borrowAprAboveSupplyApr : isSale(c) ? w.healthFactorBelow : w.positionAprBelowPercent !== null;
 const sameRules = (a: PositionWatch, b: PositionWatch) => a.ruleUpdatedAt === b.ruleUpdatedAt && a.borrowAprAboveSupplyApr === b.borrowAprAboveSupplyApr && a.healthFactorBelow === b.healthFactorBelow && a.positionAprBelowPercent === b.positionAprBelowPercent;
 
-export function enabledPositionWatches(history: WalletHistoryFile): PositionWatch[] {
-  return parseWalletHistory(history).wallets.flatMap(w => (w.alerts ?? []).filter(a => a.rules.borrowAprAboveSupplyApr || a.rules.healthFactorBelow.enabled || a.rules.positionAprBelow.enabled).map(a => ({
+/** Positions with rules of their own and, in wallets that are watched as a whole, every loan in `loans` (server/wallet-guard.ts). */
+export function enabledPositionWatches(history: WalletHistoryFile, loans: PositionWatch[] = []): PositionWatch[] {
+  const parsed = parseWalletHistory(history), watched = new Map(guardedWallets(parsed).map(w => [w.address, w.since]));
+  const own = parsed.wallets.flatMap(w => (w.alerts ?? []).filter(a => a.rules.borrowAprAboveSupplyApr || a.rules.healthFactorBelow.enabled || a.rules.positionAprBelow.enabled || watched.has(w.address) && !a.rules.rysk).map(a => ({
     address: w.address, network: a.network, protocol: a.protocol, positionId: a.positionId, ruleUpdatedAt: a.updatedAt,
-    borrowAprAboveSupplyApr: a.rules.borrowAprAboveSupplyApr, healthFactorBelow: a.rules.healthFactorBelow.enabled,
+    borrowAprAboveSupplyApr: a.rules.borrowAprAboveSupplyApr, healthFactorBelow: a.rules.healthFactorBelow.enabled || watched.has(w.address),
     positionAprBelowPercent: a.rules.positionAprBelow.enabled ? a.rules.positionAprBelow.thresholdPercent : null,
-  })));
+  }))), known = new Set(own.map(watchKey));
+  for (const w of loans) { const since = watched.get(w.address), key = watchKey(w); if (w.auto && since && !known.has(key)) { known.add(key); own.push({ ...w, ruleUpdatedAt: since }); } }
+  return own;
 }
 
 const above0 = (n: number) => finite(n) && n > 0 ? n : null;
@@ -151,7 +157,7 @@ export function evaluatePosition(portfolio: Portfolio, watch: PositionWatch, che
 }
 
 function validWatch(w: PositionWatch, checkedAt: string) {
-  if (!w || typeof w.borrowAprAboveSupplyApr !== 'boolean' || typeof w.healthFactorBelow !== 'boolean' || !(w.positionAprBelowPercent === null || finite(w.positionAprBelowPercent))) throw Error('Invalid position alert watch');
+  if (!w || typeof w.borrowAprAboveSupplyApr !== 'boolean' || typeof w.healthFactorBelow !== 'boolean' || !(w.positionAprBelowPercent === null || finite(w.positionAprBelowPercent)) || w.auto !== undefined && w.auto !== true) throw Error('Invalid position alert watch');
   parseWalletHistory({ version: 1, wallets: [{ address: w.address, lastCheckedAt: checkedAt, manualLiquidationPrices: [], alerts: [{ network: w.network, protocol: w.protocol, positionId: w.positionId, updatedAt: w.ruleUpdatedAt, rules: defaultAlertRules() }] }] });
 }
 function validConditions(c: Record<PositionCondition, boolean | null>) { return c && POSITION_CONDITIONS.every(k => c[k] == null || typeof c[k] === 'boolean'); }
@@ -190,7 +196,7 @@ export function parsePositionNotifications(value: unknown): PositionNotification
 export function advancePositionAlerts(history: WalletHistoryFile, previous: PositionAlertState, previousNotifications: PositionNotifications, observations: PositionObservation[], runAt: string, runEvent?: AlertRunEvent) {
   if (!iso(runAt)) throw Error('Invalid tracker time');
   const state = parsePositionAlertState(previous), notifications = parsePositionNotifications(previousNotifications);
-  const enabled = enabledPositionWatches(history), old = new Map(state.watches.map(w => [watchKey(w.watch), w])), incoming = new Map(observations.map(o => [watchKey(o.watch), o]));
+  const enabled = enabledPositionWatches(history, [...state.watches.map(w => w.watch), ...observations.map(o => o.watch)]), old = new Map(state.watches.map(w => [watchKey(w.watch), w])), incoming = new Map(observations.map(o => [watchKey(o.watch), o]));
   const ids = new Set(notifications.notifications.map(n => n.id)); let added = 0;
   const watches = enabled.map((watch): PositionWatchState => {
     const existing = old.get(watchKey(watch)), observation = incoming.get(watchKey(watch));
@@ -232,7 +238,8 @@ export function advancePositionAlerts(history: WalletHistoryFile, previous: Posi
       active[condition] = true;
     }
     return { watch, checkedAt: observation.checkedAt, status: 'ok', metrics: m, active, ...(Object.keys(candidates).length ? { candidates } : {}), ...(merklSeenAt ? { merklSeenAt } : {}), ...(Object.keys(toldAt).length ? { toldAt } : {}) };
-  });
+    // A loan without a rule of its own is forgotten when it is closed.
+  }).filter(w => !(w.watch.auto && w.status === 'inactive'));
   const advance = (enabled.length || state.watches.length) && (!state.lastRunAt || runAt >= state.lastRunAt);
   return { state: { version: 1 as const, lastRunAt: advance ? runAt : state.lastRunAt, ...alertRunMetadata(state, runAt, runEvent, Boolean(advance)), watches }, notifications, added };
 }

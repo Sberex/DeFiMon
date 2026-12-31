@@ -2493,13 +2493,28 @@ test('Alerts has one switch for the limits of the whole wallet, once the daily H
     wallet = { ...wallet, limitAlerts: { ...route.request().postDataJSON(), updatedAt: '2026-12-22T11:00:00.000Z' } }; await route.fulfill({ json: { wallet, persistence: { mode: 'github', synced: true } } });
   });
   await page.goto(`/?wallet=${example.address}&section=alerts`);
-  const card = page.getByRole('article', { name: 'Limits of the whole wallet' }), box = card.getByRole('checkbox', { name: 'Tell me when a limit is crossed or a position weakens' });
+  const card = page.getByRole('article', { name: 'The whole wallet' }), box = card.getByRole('checkbox', { name: 'Tell me when a limit is crossed or a position weakens' });
   await expect(box).toBeDisabled(); await expect(card).toContainText('press “Add one more month” on History');
   wallet = { ...wallet, historySchedule: schedule }; await page.reload();
   await expect(box).toBeEnabled(); await expect(box).not.toBeChecked(); await box.click();
   await expect(card.getByRole('alert')).toHaveText('The setting could not be saved. Try again.'); await expect(box).not.toBeChecked();
   await box.click(); await expect(box).toBeChecked(); await expect(card.getByRole('alert')).toHaveCount(0); expect(sent).toEqual([{ enabled: true }, { enabled: true }]);
   await card.screenshot({ path: 'test-results/limit-switch.png' });
+});
+
+test('Alerts has one switch that watches all loans and coins, without the daily History rebuild', async ({ page }) => {
+  let wallet: Record<string, unknown> = { address: example.address.toLowerCase(), lastCheckedAt: '2026-12-31T10:00:00.000Z', manualLiquidationPrices: [] }, full = true;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/loan-alerts', async route => {
+    if (full) { full = false; return route.fulfill({ status: 409, json: { error: 'Only 5 wallets can be watched as a whole. Switch one off first.' } }); }
+    wallet = { ...wallet, loanAlerts: { ...route.request().postDataJSON(), updatedAt: '2026-12-31T11:00:00.000Z' } }; await route.fulfill({ json: { wallet, persistence: { mode: 'github', synced: true } } });
+  });
+  await page.goto(`/?wallet=${example.address}&section=alerts`);
+  const card = page.getByRole('article', { name: 'The whole wallet' }), box = card.getByRole('checkbox', { name: 'Watch all my loans and coins' });
+  await expect(box).toBeEnabled(); await expect(box).not.toBeChecked(); await expect(page.getByText('It is on for the whole wallet.')).toHaveCount(0);
+  await box.click(); await expect(card.getByRole('alert')).toHaveText('Only 5 wallets can be watched as a whole. Switch one off first.'); await expect(box).not.toBeChecked();
+  await box.click(); await expect(box).toBeChecked(); await expect(page.getByText('It is on for the whole wallet.').first()).toBeVisible();
+  await card.screenshot({ path: 'test-results/loan-switch.png' });
 });
 
 test('Alerts saves and restores active loan and deposit preferences independently of other wallet data', async ({ page }) => {

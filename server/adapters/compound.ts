@@ -102,5 +102,5 @@ export async function readCompound(client: ChainClient, wallet: Address, blockNu
     id: markets[i].address, label: `${markets[i].label} · unavailable`, suppliedUsd: null, debtUsd: null,
     healthFactor: null, risk: 'unknown', assets: [], notes: ['This market could not be checked. Its balances and risk are unknown.'],
   });
-  return { id: 'compound', name: 'Compound', status: incomplete ? 'partial' : 'ok', message: incomplete ? 'Some Compound markets could not be checked. Their balances and risk are unknown; other markets are retained.' : undefined, coverage: `${deployment.name} Compound v3: ${markets.map(m => m.label.replace(' market', '')).join(', ')} markets. Excludes v2 and other deployments.`, positions: positions.filter((p): p is Position => p !== null), rewards };
+  return { id: 'compound', name: 'Compound', status: incomplete ? 'partial' : 'ok', balanceDiscoveryComplete: !incomplete, message: incomplete ? 'Some Compound markets could not be checked. Their balances and risk are unknown; other markets are retained.' : undefined, coverage: `${deployment.name} Compound v3: ${markets.map(m => m.label.replace(' market', '')).join(', ')} markets. Excludes v2 and other deployments.`, positions: positions.filter((p): p is Position => p !== null), rewards };
 }

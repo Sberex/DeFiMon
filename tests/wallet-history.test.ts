@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { createWalletHistoryStore } from '../server/wallet-history-store';
 import { mergeRyskOpenings, parseRyskOpening, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, savedManualPrices, type WalletHistoryFile } from '../src/wallet-history';
 import { example } from '../src/example';
+import config from '../config/config.json';
 const a = '0xe16be042f9433779909a972669be3a2003956348', b = '0xc6dd9976066f3364b4d6a72cd4f1fa0468327aa7', token = '0x1111111111111111111111111111111111111111';
 const day = '2026-11-21T10:00:00.000Z', later = '2026-11-21T11:00:00.000Z';
 const input = { network: 'ethereum' as const, protocol: 'aave-v3', positionId: 'pool-1', pricesUsd: { [token]: 0.8 } };
@@ -174,6 +175,16 @@ it('keeps the limit alert when the history schedule or the history start changes
   await store.recordCheck(a, 'web'); const on = (await store.saveLimitAlerts(a, true)).wallet!.limitAlerts; expect(on!.enabled).toBe(true);
   await store.saveHistorySchedule(a, { enabled: true, intervalHours: 24 }); await store.extendHistory(a, '2026-08-01T00:00:00.000Z'); expect(g.get().wallets[0].limitAlerts).toEqual(on);
   expect((await store.saveLimitAlerts(a, false)).wallet!.limitAlerts!.enabled).toBe(false);
+});
+it('keeps the switch for all loans apart from the one for limits, the latest choice wins, and only a few wallets can have it', async () => {
+  let now = Date.parse(day); const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => now += 1000 });
+  const wallets = Array.from({ length: config.alerts.mostWatchedWallets + 1 }, (_, i) => `0x${String(i + 1).repeat(40)}`); for (const w of wallets) await store.recordCheck(w, 'web');
+  for (const w of wallets.slice(0, -1)) expect((await store.saveLoanAlerts(w, true)).wallet!.loanAlerts!.enabled).toBe(true);
+  await expect(store.saveLoanAlerts(wallets.at(-1)!, true)).rejects.toThrow('Switch one off first'); expect((await store.saveLoanAlerts(wallets[0], true)).wallet!.limitAlerts).toBeUndefined();
+  const on = g.get(); expect((await store.saveLoanAlerts(wallets[0], false)).wallet!.loanAlerts!.enabled).toBe(false); expect(mergeWalletHistory(g.get(), on).wallets.find(w => w.address === wallets[0])!.loanAlerts!.enabled).toBe(false);
+  expect((await store.saveLoanAlerts(wallets.at(-1)!, true)).wallet!.loanAlerts!.enabled).toBe(true);
+  await store.saveHistorySchedule(wallets[1], { enabled: true, intervalHours: 24 }); expect(g.get().wallets.find(w => w.address === wallets[1])!.loanAlerts!.enabled).toBe(true);
+  expect(() => parseWalletHistory({ version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], loanAlerts: { enabled: 'yes', updatedAt: day } }] })).toThrow();
 });
 it('keeps verified Rysk opening transactions only for wallets with history on, and validates them', async () => {
   const opening = { positionId: `ethereum:${a}:1:${token}`, tx: '0x' + 'ab'.repeat(32), block: '26000000', opened: 1790000000 };

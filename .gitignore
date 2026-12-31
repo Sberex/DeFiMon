@@ -13,3 +13,4 @@ analysis/*.tmp
 .tx-cache/
 
 /analysis/wallet-history.json
+/analysis/wallet-guard.json

@@ -73,7 +73,7 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
     }
   }) as ChainClient['readContract'];
   client = { ...client, readContract: readWithRetry };
-  const warnings = new Set<string>();
+  const warnings = new Set<string>(); let complete = true;
   let verifiedChecks = 0;
   const rateCache = new Map<string, ReturnType<typeof readV4HubRates>>();
   function hubRates(hub: Address, assetId: bigint, underlying: Address) {
@@ -162,7 +162,7 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
       verifiedChecks++;
       return { ...(forcedSale ? { forcedSale } : {}), marketAddress: market.address, liquidationModel: account.ok && weightedCollateralUsd !== null ? 'linear' : 'unavailable', id: `aave-v4-${market.address}`, label: `Aave v4 · ${market.label}`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(hasDebt ? 1 : 0, health), assets: estimated, notes };
     } catch {
-      warnings.add('Some Aave v4 lending markets could not be checked. Their positions, balances, and risk are unknown.');
+      complete = false; warnings.add('Some Aave v4 lending markets could not be checked. Their positions, balances, and risk are unknown.');
       return unknownMarket(market);
     }
   }
@@ -198,7 +198,7 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
       const interest = await hubRates(hub, assetId, underlying);
       return { id: `aave-v4-${market.address}`, label: `Aave v4 · ${market.label} tokenized deposit`, suppliedUsd: priceUsd === null ? null : quantity * priceUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt', assets: [{ v4Reserves: [{ hub, assetId: String(assetId), supplied: quantity, borrowed: 0 }], supplyRate: interest?.supplyRate ?? unavailableRate(), address: underlying, symbol: token.symbol, supplied: quantity, borrowed: 0, priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }], notes: ['Tokenized deposit shares are converted once to current underlying assets. The underlying is not counted a second time.', 'This deposit-only contract has no borrowing position or collateral liquidation price.', 'USD valuation uses an Aave v4 reserve for the same hub and asset; it is not a withdrawal guarantee.'] };
     } catch {
-      warnings.add('Some Aave v4 tokenized-deposit contracts could not be checked. Their balances are unknown.');
+      complete = false; warnings.add('Some Aave v4 tokenized-deposit contracts could not be checked. Their balances are unknown.');
       return unknownMarket(market, true);
     }
   }
@@ -207,5 +207,5 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
     mapLimited(deployment.tokenizations, readTokenization),
   ]);
   if (!verifiedChecks) throw new Error('Aave v4 deployment could not be read');
-  return { id: 'aave-v4', name: 'Aave v4', status: warnings.size ? 'partial' : 'ok', coverage: deployment.coverage ?? AAVE_V4_COVERAGE, message: warnings.size ? [...warnings].join(' ') : undefined, positions: [...markets, ...tokenizations].filter((p): p is Position => p !== null) };
+  return { id: 'aave-v4', name: 'Aave v4', status: warnings.size ? 'partial' : 'ok', balanceDiscoveryComplete: complete, coverage: deployment.coverage ?? AAVE_V4_COVERAGE, message: warnings.size ? [...warnings].join(' ') : undefined, positions: [...markets, ...tokenizations].filter((p): p is Position => p !== null) };
 }

@@ -12,6 +12,7 @@ const store: WalletHistoryStore = {
   saveHistorySchedule: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   recordHistorySave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   saveLimitAlerts: vi.fn(async (address, enabled) => ({ wallet: { ...saved, address: address.toLowerCase(), limitAlerts: { enabled, updatedAt: '2026-12-22T11:00:00.000Z' } }, persistence: { mode: 'github' as const, synced: true } })),
+  saveLoanAlerts: vi.fn(async (address, enabled) => ({ wallet: { ...saved, address: address.toLowerCase(), loanAlerts: { enabled, updatedAt: '2026-12-31T11:00:00.000Z' } }, persistence: { mode: 'github' as const, synced: true } })),
   recordManualSave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   extendHistory: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   savePrices: vi.fn(async (address, input) => { saves.push({ address, input }); return { wallet: { ...saved, address: address.toLowerCase(), manualLiquidationPrices: [{ ...input, updatedAt: '2026-11-21T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } }; }),
@@ -80,6 +81,13 @@ it('turns the limit alert on or off with one exact field', async () => {
   const ok = await post({ enabled: true }); expect(ok.status).toBe(200); expect((await ok.json()).wallet.limitAlerts.enabled).toBe(true);
   for (const bad of [{}, { enabled: 'yes' }, { enabled: true, more: 1 }, []]) expect((await post(bad)).status).toBe(400);
   expect((await post({ enabled: true }, '0x12')).status).toBe(400); expect(store.saveLimitAlerts).toHaveBeenCalledTimes(1);
+});
+
+it('watches all loans and coins of a wallet, and says when too many wallets are watched', async () => {
+  const { TooManyWatched } = await import('../server/wallet-history-store'), post = (body: unknown) => fetch(`${base}/api/wallet-history/${example.address}/loan-alerts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const ok = await post({ enabled: true }); expect(ok.status).toBe(200); expect((await ok.json()).wallet.loanAlerts.enabled).toBe(true); expect((await post({ enabled: 1 })).status).toBe(400);
+  vi.mocked(store.saveLoanAlerts).mockRejectedValueOnce(new TooManyWatched()); const full = await post({ enabled: true }); expect(full.status).toBe(409); expect((await full.json()).error).toMatch(/^Only \d+ wallets can be watched/);
+  vi.mocked(store.saveLoanAlerts).mockRejectedValueOnce(new Error('private-github-key')); const failed = await post({ enabled: true }); expect(failed.status).toBe(503); expect(await failed.text()).not.toContain('private-github-key');
 });
 
 it('marks website checks as web, named test scripts by assistant and other direct calls as other', async () => {

@@ -6,6 +6,7 @@ import { POSITION_NOTIFICATIONS_PATH } from './position-alert-store.js';
 import { parseTelegramState, type TelegramStore, type TelegramState, type TelegramSnapshot } from './telegram-alerts.js';
 import type { DataFiles } from './data-files.js';
 import { LIMIT_ALERTS_PATH, emptyLimitAlerts, parseLimitAlerts } from './limit-alerts.js';
+import { WALLET_GUARD_PATH, emptyWalletGuard, parseWalletGuard } from './wallet-guard.js';
 export const TELEGRAM_DELIVERIES_PATH = 'analysis/telegram-deliveries.json';
 export function createTelegramStore(options: { token: string; repository: string; branch?: string; fetcher?: typeof fetch; dataFiles?: DataFiles | null }): TelegramStore {
   if (options.dataFiles) return createDriveTelegramStore(options.dataFiles);
@@ -55,9 +56,10 @@ function createDriveTelegramStore(files: DataFiles): TelegramStore {
     const options = history && parseWalletHistory(history.data).wallets.some(w => w.alerts?.some(a => a.rules.rysk?.enabled))
       ? (await files.read('rysk-alerts.json'))?.data as import('./rysk/alerts.js').RyskStore | undefined : undefined;
     const limits = history && parseWalletHistory(history.data).wallets.some(w => w.limitAlerts?.enabled) ? parseLimitAlerts((await files.read(LIMIT_ALERTS_PATH))?.data ?? emptyLimitAlerts()).notifications : [];
+    const guard = history && parseWalletHistory(history.data).wallets.some(w => w.loanAlerts?.enabled) ? parseWalletGuard((await files.read(WALLET_GUARD_PATH))?.data ?? emptyWalletGuard()).notifications : [];
     if (!state || !history || !liquidity || !utilization) throw Error('Telegram source file unavailable.');
     // Position alerts were added later; the file appears after their first saved notification.
-    const notifications = [...(options?.notifications ?? []), ...limits, ...parseLiquidityNotifications(liquidity.data).notifications, ...parseUtilizationNotifications(utilization.data).notifications, ...parsePositionNotifications(position?.data ?? emptyPositionNotifications()).notifications];
+    const notifications = [...(options?.notifications ?? []), ...limits, ...guard, ...parseLiquidityNotifications(liquidity.data).notifications, ...parseUtilizationNotifications(utilization.data).notifications, ...parsePositionNotifications(position?.data ?? emptyPositionNotifications()).notifications];
     if (new Set(notifications.map(n => n.id)).size !== notifications.length) throw Error('Duplicate alert identifiers.');
     return { version: state.version, snapshot: { state: parseTelegramState(state.data), history: parseWalletHistory(history.data), notifications } as TelegramSnapshot };
   }
