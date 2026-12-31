@@ -77,7 +77,7 @@ export function createSignIn(secret: string | null = signInSecret(), now: () => 
       if (!isAddressEqual(signer, c.address)) throw new SignInError('Another account signed. Choose the account in your wallet and start again.', 401, 'other');
       for (const [nonce, until] of used) if (until < now()) used.delete(nonce);
       if (used.has(c.nonce)) throw new SignInError(again, 401, 'used'); used.set(c.nonce, c.at + LIMITS.challengeMinutes * MINUTE);
-      const s: Session = { address: c.address, at: now(), until: now() + LIMITS.sessionDays * DAY, key: c.key };
+      const at = now(), s: Session = { address: c.address, at, until: at + LIMITS.sessionDays * DAY, key: c.key };
       return { ...s, session: seal('session', s) };
     },
     /** Who sent this request, or null. A request without a session, or with one that is over or belongs to another browser, is a visitor's. */
