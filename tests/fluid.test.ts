@@ -101,7 +101,7 @@ describe('Fluid vaults', () => {
   it('keeps other positions when one NFT cannot be read and does not leak provider errors', async () => {
     const { client } = mock({ types: [10000n, 10000n], failNft: 1n });
     const result = await readFluid(client, wallet, 123n);
-    expect(result.status).toBe('partial'); expect(result.positions).toHaveLength(2);
+    expect(result.status).toBe('partial'); expect(result.balanceDiscoveryComplete).toBe(false); expect(result.positions).toHaveLength(2);
     expect(result.positions[0]).toMatchObject({ suppliedUsd: null, debtUsd: null, risk: 'unknown' });
     expect(result.positions[1].suppliedUsd).toBe(30000);
     expect(JSON.stringify(result)).not.toContain('secret RPC URL');
@@ -132,7 +132,7 @@ describe('Fluid vaults', () => {
   it('rejects stale Chainlink fallback prices instead of assuming stablecoin parity', async () => {
     const { client } = mock({ missingDebtPrice: true, chainlink: true, staleRound: true });
     const result = await readFluid(client, wallet, 123n);
-    expect(result.status).toBe('partial'); expect(result.positions[0].debtUsd).toBeNull();
+    expect(result.status).toBe('partial'); expect(result.balanceDiscoveryComplete).toBe(true); expect(result.positions[0].debtUsd).toBeNull();
     expect(result.positions[0].healthFactor).toBeCloseTo(1.7);
   });
   it('distinguishes unavailable liquidation data from no borrowing', async () => {
@@ -160,7 +160,7 @@ describe('Fluid lending and discovery', () => {
   });
   it('keeps successful lending results when vault discovery fails', async () => {
     const result = await readFluid(mock({ failDiscovery: 'vault', lending: true }).client, wallet, 123n);
-    expect(result.status).toBe('partial'); expect(result.message).toContain('vault discovery failed');
+    expect(result.status).toBe('partial'); expect(result.balanceDiscoveryComplete).toBe(false); expect(result.message).toContain('vault discovery failed');
     expect(result.positions[0].suppliedUsd).toBe(100);
   });
   it('reports failure instead of an empty wallet if both discovery calls fail', async () => {

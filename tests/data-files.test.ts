@@ -120,6 +120,12 @@ it('records Telegram deliveries in Google Drive without touching other files', a
   expect(send.mock.calls.every(([text]) => !text.includes('/api/data/'))).toBe(true);
 });
 
+it('sends the messages about a watched wallet from Google Drive', async () => {
+  const s = telegramSnapshot(), address = s.history.wallets[0].address, alert = { id: 'b'.repeat(64), type: 'guard' as const, address, timestamp: at(1), text: 'A coin loses its price: sUSDe' };
+  const m = memoryDrive({ [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': { ...s.history, wallets: [{ ...s.history.wallets[0], alerts: [], loanAlerts: { enabled: true, updatedAt: at(0) } }] }, 'analysis/liquidity-alert-notifications.json': { version: 1, notifications: [] }, 'analysis/utilization-alert-notifications.json': { version: 1, notifications: [] }, 'analysis/wallet-guard.json': { version: 1, wallets: [], notifications: [alert] } });
+  const send = vi.fn(async (_text: string) => ({ ok: true as const, messageId: 4 }));
+  expect((await deliverTelegramAlerts({ store: createTelegramStore({ token: '', repository: '', dataFiles: m.drive }), send, owner: 'worker', now: () => Date.parse(at(2)), sleep: async () => {} })).sent).toBe(1); expect(send).toHaveBeenCalledWith(alert.text);
+});
 it('does not link Telegram alerts to private data files', () => {
   expect(telegramAlertText(utilization)).not.toContain('/api/data/');
 });

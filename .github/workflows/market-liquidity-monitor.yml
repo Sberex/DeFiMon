@@ -29,6 +29,8 @@ on:
       - 'server/utilization-alert-*.ts'
       - 'server/position-alert-*.ts'
       - 'scripts/track-position-alerts.ts'
+      - 'server/wallet-guard.ts'
+      - 'server/coin-prices.ts'
       - 'scripts/first-good-reading.ts'
       - 'server/liquidity-alert-*.ts'
       - 'server/alert-run.ts'

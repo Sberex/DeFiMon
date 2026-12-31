@@ -52,7 +52,7 @@ export async function readFluid(client: ChainClient, wallet: Address, blockNumbe
   const wrappedNative = deployment.wrappedNative;
   const tokens = new Map<string, Promise<Token>>();
   const pools = new Map<string, Promise<DexState>>();
-  const warnings = new Set<string>();
+  const warnings = new Set<string>(); let complete = true;
   let oraclePromise: Promise<{ address: Address; unit: bigint }> | undefined;
   let timestampPromise: Promise<bigint> | undefined;
   async function priceUsd(token: Address): Promise<number | null> {
@@ -207,7 +207,7 @@ export async function readFluid(client: ChainClient, wallet: Address, blockNumbe
       const forcedSale: ForcedSaleRule | undefined = position.borrow > 0n && penalty >= 0 && penalty < 1 ? { penalty, closes: 'needed', target: 1, ...(highest > limit && highest <= 1 ? { lostBelow: limit / highest } : {}) } : undefined;
       return { ...(forcedSale ? { forcedSale } : {}), marketAddress: vault.vault, liquidationModel: vault.isSmartCol || vault.isSmartDebt ? 'oracle-ratio' : 'linear', id: `fluid-nft-${id}`, label: `Vault ${c.vaultId} · ${supply.map(a => a.symbol).join('/')} / ${debt.map(a => a.symbol).join('/') || 'no debt'} · NFT ${id}`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(position.borrow > 0n ? 1 : 0, health), assets, notes, liquidationQuote };
     } catch {
-      warnings.add('Some Fluid vault positions could not be read. Their balances and risk are unknown.');
+      complete = false; warnings.add('Some Fluid vault positions could not be read. Their balances and risk are unknown.');
       return unknownPosition(`fluid-nft-${id}`, `Fluid vault · NFT ${id}`);
     }
   }
@@ -226,7 +226,7 @@ export async function readFluid(client: ChainClient, wallet: Address, blockNumbe
       if (token.priceUsd === null) warnings.add('Some lending deposits have no verified USD price. Their dollar values are unknown.');
       return { marketAddress: fToken, id: `fluid-lending-${fToken}`, label: `${token.symbol} lending deposit`, suppliedUsd: token.priceUsd === null ? null : supplied * token.priceUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt', assets: [{ supplyRate, symbol: token.symbol, address: token.address, supplied, borrowed: 0, priceUsd: token.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }], notes: ['fToken shares are converted to current underlying assets, including accrued interest. Shares are not added a second time.', 'This is a lending-only deposit. It has no borrowing position or collateral liquidation price.'] };
     } catch {
-      warnings.add('Some Fluid lending deposits could not be checked. Their balances are unknown.');
+      complete = false; warnings.add('Some Fluid lending deposits could not be checked. Their balances are unknown.');
       return unknownPosition(`fluid-lending-${fToken}`, `Fluid lending · ${fToken.slice(0, 8)}…`);
     }
   }
@@ -236,11 +236,12 @@ export async function readFluid(client: ChainClient, wallet: Address, blockNumbe
     client.readContract({ address: deployment.fluid.lending, abi: lendingResolverAbi, functionName: 'getAllFTokens', blockNumber }),
   ]);
   if (vaultDiscovery.status === 'rejected' && lendingDiscovery.status === 'rejected') throw new Error('Fluid discovery failed');
+  if (vaultDiscovery.status === 'rejected' || lendingDiscovery.status === 'rejected') complete = false;
   if (vaultDiscovery.status === 'rejected') warnings.add('Fluid vault discovery failed. Vault balances and risk have not been checked.');
   if (lendingDiscovery.status === 'rejected') warnings.add('Fluid lending discovery failed. Lending balances have not been checked.');
   const [vaults, lending] = await Promise.all([
     vaultDiscovery.status === 'fulfilled' ? mapLimited([...new Set(vaultDiscovery.value)], vaultPosition) : [],
     lendingDiscovery.status === 'fulfilled' ? mapLimited([...new Set(lendingDiscovery.value)], lendingPosition) : [],
   ]);
-  return { id: 'fluid', name: 'Fluid', status: warnings.size ? 'partial' : 'ok', coverage: FLUID_COVERAGE.replace('Ethereum', deployment.name), message: warnings.size ? [...warnings].join(' ') : undefined, positions: [...vaults, ...lending].filter((p): p is Position => p !== null) };
+  return { id: 'fluid', name: 'Fluid', status: warnings.size ? 'partial' : 'ok', balanceDiscoveryComplete: complete, coverage: FLUID_COVERAGE.replace('Ethereum', deployment.name), message: warnings.size ? [...warnings].join(' ') : undefined, positions: [...vaults, ...lending].filter((p): p is Position => p !== null) };
 }

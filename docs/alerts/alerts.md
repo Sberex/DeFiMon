@@ -68,6 +68,20 @@ One switch per loan, two messages. Both go by the limits that give the loan its 
 
 Until 31 December 2026 this was one message below health factor 1.01 for every loan. [Why the limits changed](telegram-alerts.md#1-a-forced-sale-is-near).
 
+### The whole wallet: all loans and coins
+
+**Watch all my loans and coins** is one switch for each wallet (`loanAlerts` in `wallet-history.json`, saved by `POST /api/wallet-history/<wallet>/loan-alerts`, at most `alerts.mostWatchedWallets`). Its three alerts are described in [the six Telegram alerts](telegram-alerts.md). `server/wallet-guard.ts` holds the rules, and the position check runs them:
+
+1. **Every check** reads the lenders where the wallet has a loan or a deposit, together with the positions that have rules of their own. A loan without a rule becomes a watch marked `auto` in `position-alert-state.json`, for the forced sale alert only, and is dropped when it is closed.
+2. **Every `alerts.newLoanHours` (6)** all lenders on all networks are read, for one wallet in each run and only through the server inside the workflow, never through Render. It finds new lenders and the coins held. When a lender did not answer, the reading is repeated after an hour, and what was known about it stays.
+3. **Prices** of those coins come from DefiLlama (`server/coin-prices.ts`): now, and the middle of 168 hourly prices, refreshed with the same six hours. The questions name coins, never a wallet.
+
+What was found and what was told is in `wallet-guard.json` in the Google Drive data folder. Its messages have `type: "guard"` and a ready text. The workflow's log shows counts only.
+
+A lender that is only missing a price counts as read: every lender's answer says with `balanceDiscoveryComplete` whether all balances were found.
+
+### Limits of the whole wallet
+
 **Tell me when a limit is crossed or a position weakens** is one switch for the whole wallet on Alerts. It is checked after the daily History rebuild, and each crossing is told once ([how it works](../accounting/defimon-manifest.md#when-a-limit-is-crossed)).
 
 ## External five-minute scheduler

@@ -90,5 +90,5 @@ export async function readCurvance(client: ChainClient, wallet: Address, blockNu
       ],
     };
   }));
-  return { ...result, status: silent.size ? 'partial' : 'ok', message: silent.size ? `Curvance’s price sources give no price for ${[...silent].join(', ')} now.` : undefined, positions };
+  return { ...result, status: silent.size ? 'partial' : 'ok', balanceDiscoveryComplete: true, message: silent.size ? `Curvance’s price sources give no price for ${[...silent].join(', ')} now.` : undefined, positions };
 }

@@ -71,5 +71,5 @@ export async function readCTokenLender(client: ChainClient, wallet: Address, blo
     ],
   };
   const silent = assets.filter(a => a.priceUsd === null).map(a => a.symbol);
-  return { id: protocol, name, coverage: ctokenCoverage(lender), status: silent.length ? 'partial' : 'ok', message: silent.length ? `${name}’s price source gives no price for ${silent.join(', ')} now.` : undefined, positions: assets.some(a => a.supplied > 0 || a.borrowed > 0) ? [position] : [], ...(rewards === undefined ? {} : { rewards }) };
+  return { id: protocol, name, coverage: ctokenCoverage(lender), status: silent.length ? 'partial' : 'ok', balanceDiscoveryComplete: true, message: silent.length ? `${name}’s price source gives no price for ${silent.join(', ')} now.` : undefined, positions: assets.some(a => a.supplied > 0 || a.borrowed > 0) ? [position] : [], ...(rewards === undefined ? {} : { rewards }) };
 }

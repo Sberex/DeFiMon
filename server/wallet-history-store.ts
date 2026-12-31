@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { parsePositionAlertInput, type PositionAlertInput } from '../src/alert-rules.js';
 import { privateWalletsFromEnv } from './cookbook-store.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
+import parameters from '../config/config.json' with { type: 'json' };
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
 import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type CheckSource, type FirstSource, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
@@ -22,6 +23,7 @@ export interface WalletHistoryStore {
   saveHistorySchedule(address: string, input: HistoryScheduleInput): Promise<WalletHistoryResponse>;
   /** Turns the alert about crossed limits on or off. */
   saveLimitAlerts(address: string, enabled: boolean): Promise<WalletHistoryResponse>;
+  saveLoanAlerts(address: string, enabled: boolean): Promise<WalletHistoryResponse>;
   /** Records a completed snapshot without changing the user's preference. */
   recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
   /** Records an extra save from a person's Check wallet / Refresh, used to space those saves out. */
@@ -36,6 +38,8 @@ export interface WalletHistoryStore {
   /** Saves newly verified Rysk opening transactions, only for wallets with history on. */
   saveRyskOpenings?(address: string, openings: RyskOpening[]): Promise<void>;
 }
+/** Every message goes to one chat, so only a few wallets are watched as a whole. */
+export class TooManyWatched extends Error { constructor() { super(`Only ${parameters.alerts.mostWatchedWallets} wallets can be watched as a whole. Switch one off first.`); } }
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string> } = {}): WalletHistoryStore {
   // PRIVATE_WALLETS: a check never adds or marks them. What the owner sets on the page (alerts, prices, History) is still saved.
   const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
@@ -114,6 +118,12 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     return result(key);
   }
   const timestamp = () => { clock = Math.max(now(), clock + 1); return new Date(clock).toISOString(); };
+  const guarded = () => current!.wallets.filter(w => w.loanAlerts?.enabled).map(w => w.address);
+  const saveSwitch = (address: string, name: 'limitAlerts' | 'loanAlerts', enabled: boolean) => serial(() => update(address, old => {
+    if (!old) throw new Error('Check this wallet in Wallet overview first.');
+    if (name === 'loanAlerts' && enabled && !old.loanAlerts?.enabled && guarded().length >= parameters.alerts.mostWatchedWallets) throw new TooManyWatched();
+    return old[name]?.enabled === enabled ? old : { ...old, [name]: { enabled, updatedAt: timestamp() } };
+  }));
   return {
     readWallet: address => serial(() => update(address)),
     ryskOpenings: address => serial(async () => {
@@ -155,13 +165,11 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       return update(address, old => {
         const at = timestamp(), previous = old?.historySchedule;
         const historySchedule = { ...previous, enabled: parsed.enabled, intervalHours: parsed.intervalHours, enabledAt: parsed.enabled && !previous?.enabled ? at : previous?.enabledAt ?? at, updatedAt: at };
-        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, ...(old?.checkedFrom ? { checkedFrom: old.checkedFrom } : {}), manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule, ...(old?.ryskOpenings ? { ryskOpenings: old.ryskOpenings } : {}), ...(old?.limitAlerts ? { limitAlerts: old.limitAlerts } : {}) };
+        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, ...(old?.checkedFrom ? { checkedFrom: old.checkedFrom } : {}), manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule, ...(old?.ryskOpenings ? { ryskOpenings: old.ryskOpenings } : {}), ...(old?.limitAlerts ? { limitAlerts: old.limitAlerts } : {}), ...(old?.loanAlerts ? { loanAlerts: old.loanAlerts } : {}) };
       });
     }),
-    saveLimitAlerts: (address, enabled) => serial(() => update(address, old => {
-      if (!old) throw new Error('Check this wallet in Wallet overview first.');
-      return old.limitAlerts?.enabled === enabled ? old : { ...old, limitAlerts: { enabled, updatedAt: timestamp() } };
-    })),
+    saveLimitAlerts: (address, enabled) => saveSwitch(address, 'limitAlerts', enabled),
+    saveLoanAlerts: (address, enabled) => saveSwitch(address, 'loanAlerts', enabled),
     extendHistory: (address, historyFrom) => serial(() => update(address, old => {
       if (!old) throw new Error('Check this wallet in Wallet overview first.');
       const previous = old.historySchedule, earlier = !previous?.historyFrom || historyFrom < previous.historyFrom ? historyFrom : previous.historyFrom;

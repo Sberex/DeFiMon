@@ -23,7 +23,7 @@ import { discoveryModeResult, type DiscoveryQuery, type DiscoveryResult } from '
 import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strategies.js';
 import { peggedFamilies } from '../src/pegged-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery, type DiscoveryScope } from './market-discovery.js';
-import type { WalletHistoryStore } from './wallet-history-store.js';
+import { TooManyWatched, type WalletHistoryStore } from './wallet-history-store.js';
 import { AnswerError } from './address-answers.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import { recentTransactions, type RecentTransactions } from './tx-history/recent.js';
@@ -453,15 +453,18 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     catch { res.status(503).json({ error: 'Alert preferences could not be saved. Your selections are still available; press Save alerts to retry.' }); }
     finally { activeHistoryWrites--; }
   });
-  // One switch per wallet: a message when a limit is crossed or a position weakens (server/limit-alerts.ts).
-  app.post('/api/wallet-history/:address/limit-alerts', express.json({ limit: '1kb' }), async (req, res) => {
+  // Two switches per wallet: a message when a limit is crossed or a position weakens (server/limit-alerts.ts), and all its loans and coins watched every five minutes (server/wallet-guard.ts).
+  for (const [path, save] of [['limit-alerts', 'saveLimitAlerts'], ['loan-alerts', 'saveLoanAlerts']] as const) app.post(`/api/wallet-history/:address/${path}`, express.json({ limit: '1kb' }), async (req: express.Request<{ address: string }>, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length || !req.body || Object.keys(req.body).join() !== 'enabled' || typeof req.body.enabled !== 'boolean') { res.status(400).json({ error: 'The alert setting is invalid.' }); return; }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
     if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving is busy. Try again shortly.' }); return; }
     activeHistoryWrites++;
-    try { res.json(await history.saveLimitAlerts(getAddress(req.params.address), req.body.enabled)); }
-    catch { res.status(503).json({ error: 'The alert setting could not be saved. Try again.' }); }
+    try { res.json(await history[save](getAddress(req.params.address), req.body.enabled)); }
+    catch (error) {
+      if (error instanceof TooManyWatched) { res.status(409).json({ error: error.message }); return; }
+      res.status(503).json({ error: 'The alert setting could not be saved. Try again.' });
+    }
     finally { activeHistoryWrites--; }
   });
   // "Rebuild history daily" (History): only the preference is saved. Wallet snapshots are retired: the daily rebuild
