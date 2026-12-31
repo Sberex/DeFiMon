@@ -17,13 +17,13 @@ export function withoutPrivateWallets(file: CookbookFile, hidden: ReadonlySet<st
   return hidden.size && file.wallets.some(w => hidden.has(w.address.toLowerCase())) ? { ...file, wallets: file.wallets.filter(w => !hidden.has(w.address.toLowerCase())) } : file;
 }
 export const defaultCookbookPath = fileURLToPath(new URL('../analysis/cookbook.json', import.meta.url));
-export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; syncDelayMs?: number; privateWallets?: () => ReadonlySet<string> } = {}): CookbookStore {
+export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; syncDelayMs?: number; privateWallets?: () => ReadonlySet<string>; /** Puts today's risk labels on saved positions (server/cookbook-labels.ts). */ labels?: (file: CookbookFile) => CookbookFile } = {}): CookbookStore {
   // The shared Cookbook is ~1.3 MB and every upload counts against the Render plan's outbound bandwidth.
   // With a delay, changes are saved locally at once and uploaded together once the delay has passed.
   const syncDelayMs = Math.max(0, options.syncDelayMs ?? 0);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
-  const strip = (file: CookbookFile) => withoutPrivateWallets(file, hidden());
+  const strip = (file: CookbookFile) => (options.labels ?? (f => f))(withoutPrivateWallets(file, hidden()));
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? defaultCookbookPath, token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN);
   const repository = options.repository ?? 'Sberex/DeFiMon', branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;

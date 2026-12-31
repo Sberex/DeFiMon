@@ -15,7 +15,7 @@ import { roomOf } from '../../src/simple-view.js';
 import type { Asset, NetworkId, Position } from '../../src/types.js';
 import { ctokenProtocols } from '../deployments/ctoken-lenders.js';
 import { networks } from '../networks.js';
-import { applyPeggedRisk } from '../risk.js';
+import { relabelled } from '../risk-outlook.js';
 
 /** Eight digits hold any price or amount here and keep a list of 30 positions short. Unknown stays null. */
 export const short = (n: number | null | undefined) => typeof n === 'number' && Number.isFinite(n) ? Number(n.toPrecision(8)) : null;
@@ -117,8 +117,8 @@ export function bestPositions(file: CookbookFile, { minimumAprPercent = 0, limit
   // Highest APR first, so the first position of a market is its best.
   for (const entry of cookbookPositions(file, now)) {
     if (entry.netValueUsd < MINIMUM_USD || entry.apr * 100 < minimumAprPercent || network && entry.chain !== networkNames[network] || coin && !hasCoin(entry, coin)) continue;
-    // Older snapshots predate the peg-family field.
-    const details = positionDetails(entry.position.pegFamily ? entry.position : applyPeggedRisk(entry.position, portfolioNetwork(entry.chain)));
+    // The limits of the risk label can have changed since the position was saved.
+    const details = positionDetails(relabelled(entry.position, portfolioNetwork(entry.chain)));
     if (risk && !risk.some(r => r === details.risk)) continue;
     const key = marketKey(entry), expiry = expiryOf(entry), market = markets.get(key);
     if (expiry !== null && expiry <= now) expired.add(key);

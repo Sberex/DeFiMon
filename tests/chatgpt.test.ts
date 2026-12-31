@@ -11,6 +11,7 @@ import { WalletNameError } from '../server/ens.js';
 import { emptyCookbook, type CookbookFile, type CookbookPosition } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { applyPeggedRisk, riskLevel } from '../server/risk.js';
+import { riskLevelBands } from '../src/app-config.js';
 import { counted, limits, overview } from '../server/chatgpt/plugin.js';
 import { bestPositions, positionDetails } from '../server/chatgpt/positions.js';
 import { simpleView } from '../server/chatgpt/simple-view.js';
@@ -39,7 +40,8 @@ function pair(healthFactor: number, mixed = false): Position {
   };
 }
 
-test('MCP preserves the dashboard classification at full precision across both risk bands', () => {
+test('MCP preserves the dashboard classification at full precision across the risk bands', () => {
+  const { pegged, ether } = riskLevelBands;
   function check(position: Position) {
     return overview({ address, updatedAt, chain:'Ethereum', blockNumber:'1',
       protocols:[{id:'morpho',name:'Morpho',coverage:'',status:'ok',positions:[applyPeggedRisk(position,'ethereum')]}]
@@ -47,11 +49,11 @@ test('MCP preserves the dashboard classification at full precision across both r
   }
   expect(check(pair(1.05))).toMatchObject({
     riskLabel:'Lower risk',risk:'lower',pegFamily:'USD',riskBands:'pegged',
-    riskThresholds:{liquidatableAtOrBelow:1, highBelow:1.01, watchBelow:1.03},
+    riskThresholds:{liquidatableAtOrBelow:1, ...riskLevelBands.pegged},
     suppliedAssets:[{symbol:'sUSDe',collateral:true}],borrowedAssets:[{symbol:'USDC'}],
   });
   expect(check(pair(1.05,true))).toMatchObject({
-    riskLabel:'High risk',pegFamily:null,riskBands:'standard',riskThresholds:{highBelow:1.1, watchBelow:1.3},
+    riskLabel:'High risk',pegFamily:null,riskBands:'ether',riskThresholds:riskLevelBands.ether,
   });
   // Interest or past prices can make a label stricter. The thresholds then are those of this loan, with the reason beside them.
   expect(check({ ...pair(1.35,true), risk:'high', riskOutlook:{ raisedFrom:'lower', interestDays:900.7, limits:{highBelow:1.4,watchBelow:1.7}, past:{share:0.163,weeks:724,limits:{highBelow:1.4,watchBelow:1.7}} } })).toMatchObject({
@@ -59,9 +61,9 @@ test('MCP preserves the dashboard classification at full precision across both r
     whyRiskLabelIsStricter:'In 16% of the weeks of the last two years, prices moved so far that this loan would have been closed.',
   });
   expect(check(pair(1.05,true))).not.toHaveProperty('whyRiskLabelIsStricter');
-  expect([1,1.00999,1.01,1.02999,1.03].map(hf=>check(pair(hf)).risk))
+  expect([1,pegged.highBelow-1e-5,pegged.highBelow,pegged.watchBelow-1e-5,pegged.watchBelow].map(hf=>check(pair(hf)).risk))
     .toEqual(['liquidatable','high','watch','watch','lower']);
-  expect([1.09999,1.1,1.29999,1.3].map(hf=>check(pair(hf,true)).risk))
+  expect([ether.highBelow-1e-5,ether.highBelow,ether.watchBelow-1e-5,ether.watchBelow].map(hf=>check(pair(hf,true)).risk))
     .toEqual(['high','watch','watch','lower']);
   expect(check({...pair(1.05),healthFactor:null,risk:'unknown'})).toMatchObject({
     riskLabel:'Risk unavailable',riskBands:null,riskThresholds:null,pegFamily:null,
@@ -114,7 +116,7 @@ test('best positions show one row per market, without matured ones, and can be f
       scope('Ethereum', 'aave-v3', [saved('aave-main', 'Main', 0.35, [{ symbol:'WETH', address:weth }, usdcCoin], main)]) ] },
     { address:`0x${'1'.repeat(40)}`, scopes:[
       scope('Ethereum', 'morpho', [saved('m-1', 'Morpho · sUSDe / USDC', 0.5, [sUsde, usdcCoin])]),
-      scope('Ethereum', 'fluid', [saved('fluid-nft-2', 'Vault 9 · sUSDe / USDT · NFT 2', 0.45, [sUsde, usdtCoin], { marketAddress:'0xBBBB', healthFactor:1.02 })]),
+      scope('Ethereum', 'fluid', [saved('fluid-nft-2', 'Vault 9 · sUSDe / USDT · NFT 2', 0.45, [sUsde, usdtCoin], { marketAddress:'0xBBBB', healthFactor:riskLevelBands.pegged.highBelow })]),
       scope('Ethereum', 'aave-v3', [saved('aave-main', 'Main', 0.36, [pt(3, '2027-01-01T00:00:00Z'), usdcCoin], main)]),
       scope('Base', 'morpho', [saved('m-9', 'Morpho · USDC on Base', 0.2, [{ symbol:'WETH', address:'0x4200000000000000000000000000000000000006' }, { symbol:'USDC', address:'0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' }])]) ] } ] };
   const rows = (query: Parameters<typeof bestPositions>[1]) => bestPositions(file, query, now).positions.map(p => [p.market, Math.round(p.aprPercent)]);

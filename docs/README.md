@@ -83,6 +83,7 @@ This folder also holds the settings and scripts that the server and the tests us
 ## Risk
 
 - [Risk levels](risk/risk-levels.md): which health factor gets which label
+- [Risk limits from past prices](risk/risk-thresholds-study.md): how the limits of each kind of loan were measured
 - [Risk assessment](risk/risk-assessment.md): safety grades and the questions on the page
 - [Bad debt](risk/bad-debt.md): loans that are not counted, and deposits that borrowers can't pay back in full
 

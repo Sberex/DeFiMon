@@ -7,6 +7,7 @@ import type { FixedTerm } from './fixed-term';
 import type { DebtLimit } from './treasury-loan';
 import { forcedSaleCost, morphoPenalty, type ExchangeBand, type ForcedSaleRule } from './forced-sale';
 import type { RiskBands } from './app-config';
+import { limitsOf } from './risk-outlook';
 import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
 import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { BadDay, DayMoves, TradingDays } from './bad-day';
@@ -173,7 +174,7 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const yearly = (list: Asset[], amount: (a: Asset) => number, rate: (a: Asset) => number | null) => list.reduce<number | null>((s, a) => { const r = rate(a); return s === null || r === null ? null : s + amount(a) * a.priceUsd! * r; }, 0);
     out.push({
       id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
-      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), ...(position.riskOutlook ? { limits: position.riskOutlook.limits } : {}), ...(position.term ? { term: position.term } : {}), ...(position.debtLimit ? { debtLimit: position.debtLimit } : {}), ...(position.covered && position.covered.part !== null && position.covered.part < 1 ? { unpaid: { part: position.covered.part } } : {}), saleCost: saleCost(protocol.id, position), ...(position.forcedSale ? { saleRule: position.forcedSale } : {}), ...(position.debtUsd > 0 && position.exchangeBand ? { band: position.exchangeBand } : {}),
+      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), ...(position.riskBands || position.riskOutlook ? { limits: limitsOf(position) } : {}), ...(position.term ? { term: position.term } : {}), ...(position.debtLimit ? { debtLimit: position.debtLimit } : {}), ...(position.covered && position.covered.part !== null && position.covered.part < 1 ? { unpaid: { part: position.covered.part } } : {}), saleCost: saleCost(protocol.id, position), ...(position.forcedSale ? { saleRule: position.forcedSale } : {}), ...(position.debtUsd > 0 && position.exchangeBand ? { band: position.exchangeBand } : {}),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
       ...(position.debtUsd > 0 ? { monthRate: monthRate(priced.filter(a => a.borrowed > 0)), loans: priced.filter(a => a.borrowed > 0).map(a => ({ coin: a.symbol, coins: a.borrowed, price: a.priceUsd!, rate: a.borrowRate?.apr ?? null, model: a.loanRate ?? null })) } : {}),
     });

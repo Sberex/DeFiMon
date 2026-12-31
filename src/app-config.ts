@@ -11,8 +11,11 @@ const percentage = (value: unknown, key: keyof CookbookConfig): number => {
 
 /** Health-factor bands: below `highBelow` is High risk, below `watchBelow` is Watch; 1 or below is always Liquidatable. */
 export interface RiskBands { highBelow: number; watchBelow: number }
-export interface RiskLevelsConfig { standard: RiskBands; pegged: RiskBands }
-export const defaultRiskLevels: RiskLevelsConfig = { standard: { highBelow: 1.1, watchBelow: 1.3 }, pegged: { highBelow: 1.01, watchBelow: 1.03 } };
+/** The kinds of loans with limits of their own (docs/risk/risk-thresholds-study.md). `peggedCoins`: staked and wrapped forms of the coins in `alsoPegged`. `trading`: accounts on exchanges, by the price move that closes them. */
+export type RiskGroup = 'standard' | 'pegged' | 'peggedCoins' | 'currencies' | 'gold' | 'bitcoin' | 'ether' | 'bitcoinEther' | 'coinPairs' | 'trading';
+export type RiskLevelsConfig = Record<RiskGroup, RiskBands>;
+export const defaultRiskLevels: RiskLevelsConfig = { standard: { highBelow: 1.2, watchBelow: 1.5 }, pegged: { highBelow: 1.01, watchBelow: 1.02 }, peggedCoins: { highBelow: 1.01, watchBelow: 1.03 }, currencies: { highBelow: 1.02, watchBelow: 1.05 }, gold: { highBelow: 1.05, watchBelow: 1.12 },
+  bitcoin: { highBelow: 1.13, watchBelow: 1.35 }, ether: { highBelow: 1.18, watchBelow: 1.4 }, bitcoinEther: { highBelow: 1.1, watchBelow: 1.22 }, coinPairs: { highBelow: 1.15, watchBelow: 1.4 }, trading: { highBelow: 1.1, watchBelow: 1.3 } };
 function parseRiskLevels(value: unknown): RiskLevelsConfig {
   const levels = (value as { riskLevels?: unknown } | null)?.riskLevels;
   if (levels === undefined) return defaultRiskLevels;
@@ -24,7 +27,7 @@ function parseRiskLevels(value: unknown): RiskLevelsConfig {
     }
     return { highBelow: high, watchBelow: watch };
   };
-  return { standard: bands('standard'), pegged: bands('pegged') };
+  return Object.fromEntries((Object.keys(defaultRiskLevels) as RiskGroup[]).map(key => [key, bands(key)])) as RiskLevelsConfig;
 }
 
 /** Coins whose staked and wrapped forms get the pegged bands too, but only while past prices can make the label stricter (server/risk-outlook.ts). */
@@ -33,14 +36,25 @@ function parseAlsoPegged(value: unknown): string[] {
   if (!Array.isArray(coins) || coins.some(coin => typeof coin !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(coin))) throw new Error('config/config.json: riskLevels.alsoPegged must be a list of coin names, such as ["BNB"], as `_follows` in token-matches.json has them.');
   return coins as string[];
 }
+/** Which coins, with their staked and wrapped forms, belong to the groups `gold`, `bitcoin` and `ether`. */
+export type CoinGroups = Record<'gold' | 'bitcoin' | 'ether', string[]>;
+export const defaultCoinGroups: CoinGroups = { gold: ['GOLD'], bitcoin: ['BTC'], ether: ['ETH', 'BNB'] };
+function parseCoinGroups(value: unknown): CoinGroups {
+  const groups = (value as { riskLevels?: { coinGroups?: Record<string, unknown> } } | null)?.riskLevels?.coinGroups; if (groups === undefined) return defaultCoinGroups;
+  const seen = new Set<string>(), coins = (key: keyof CoinGroups) => {
+    const list = groups?.[key]; if (!Array.isArray(list) || list.some(coin => typeof coin !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(coin) || seen.has(coin))) throw new Error(`config/config.json: riskLevels.coinGroups.${key} must be a list of coin names, such as ["BTC"], and no coin can be in two groups.`);
+    for (const coin of list as string[]) seen.add(coin); return list as string[];
+  };
+  return { gold: coins('gold'), bitcoin: coins('bitcoin'), ether: coins('ether') };
+}
 
 /** When interest or past prices make a label stricter than the bands (src/risk-outlook.ts). */
-export interface RiskLimits { watchInterestDays: number; highPastWeeksPercent: number; watchPastWeeksPercent: number; pastDays: number; leastPastDays: number; pastSeconds: number }
-export const defaultRiskLimits: RiskLimits = { watchInterestDays: 30, highPastWeeksPercent: 10, watchPastWeeksPercent: 1, pastDays: 730, leastPastDays: 180, pastSeconds: 6 };
+export interface RiskLimits { watchInterestDays: number; highPastWeeksPercent: number; watchPastWeeksPercent: number; pastDays: number; leastPastDays: number; pastSeconds: number; /** Prices of one moment a day miss the lowest ones in between. */ betweenDaysPercent: number; dollarMovesPercent: number }
+export const defaultRiskLimits: RiskLimits = { watchInterestDays: 30, highPastWeeksPercent: 10, watchPastWeeksPercent: 1, pastDays: 730, leastPastDays: 180, pastSeconds: 6, betweenDaysPercent: 20, dollarMovesPercent: 10 };
 function parseRiskLimits(value: unknown): RiskLimits {
   const limits = (value as { riskLevels?: { stricter?: Record<string, unknown> } } | null)?.riskLevels?.stricter; if (limits === undefined) return defaultRiskLimits;
   const number = (key: keyof RiskLimits, most: number) => { const n = limits?.[key]; if (typeof n !== 'number' || !(n > 0 && n <= most)) throw new Error(`config/config.json: riskLevels.stricter.${key} must be a number above 0, up to ${most}.`); return n; };
-  const found = { watchInterestDays: number('watchInterestDays', 365), highPastWeeksPercent: number('highPastWeeksPercent', 100), watchPastWeeksPercent: number('watchPastWeeksPercent', 100), pastDays: number('pastDays', 1_825), leastPastDays: number('leastPastDays', 1_825), pastSeconds: number('pastSeconds', 60) };
+  const found = { watchInterestDays: number('watchInterestDays', 365), highPastWeeksPercent: number('highPastWeeksPercent', 100), watchPastWeeksPercent: number('watchPastWeeksPercent', 100), pastDays: number('pastDays', 1_825), leastPastDays: number('leastPastDays', 1_825), pastSeconds: number('pastSeconds', 60), betweenDaysPercent: number('betweenDaysPercent', 100), dollarMovesPercent: number('dollarMovesPercent', 100) };
   if (found.watchPastWeeksPercent > found.highPastWeeksPercent) throw new Error('config/config.json: riskLevels.stricter.watchPastWeeksPercent must be at or below highPastWeeksPercent.');
   return found;
 }
@@ -125,7 +139,7 @@ function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
   return { minimumPoolUsd: minimum };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; alsoPegged: string[]; riskLimits: RiskLimits; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; alsoPegged: string[]; coinGroups: CoinGroups; riskLimits: RiskLimits; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -135,7 +149,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liqu
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), alsoPegged: parseAlsoPegged(value), riskLimits: parseRiskLimits(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
+  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), alsoPegged: parseAlsoPegged(value), coinGroups: parseCoinGroups(value), riskLimits: parseRiskLimits(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -156,6 +170,7 @@ export const qualifiesForTestCases = (positionCount: number): boolean => positio
 
 export const riskLevelBands = appConfig.riskLevels;
 export const alsoPegged: ReadonlySet<string> = new Set(appConfig.alsoPegged);
+export const coinGroups = appConfig.coinGroups;
 
 /** Extra history saves from Check wallet / Refresh: at most one per this many minutes per wallet. */
 export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSaveMinimumIntervalMinutes;

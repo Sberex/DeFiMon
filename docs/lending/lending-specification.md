@@ -34,11 +34,11 @@ All of these were approved on 26 December 2026. The owner added that the value o
 | Which period does the yearly rate use? | **Two figures side by side:** at today's rates, and what the last 30 days paid | One moment's rate is not a forecast (rule 39). Pools and Yieldbasis already use two readings |
 | What is a fixed-rate claim or loan with an end date worth? | **The amount due, less the interest until that day.** The amount due and the date stand beside it | The interest is earned day by day at the rate that was locked in, as for a bond |
 | Can the label use more than the health factor? | **Past prices and interest can raise it, never lower it.** High risk from 1 in 10 past weeks or 7 days of interest, Watch closely from 1 in 100 weeks or 30 days | The same health factor is far more dangerous for a coin that moves a lot, and a loan at a very high rate runs into its limit by itself |
-| Do pegged and other loans keep limits of their own? | **Yes:** 1.01 and 1.03 where all coins follow the same price, 1.1 and 1.3 for all others | Pegged pairs almost never move to 1.03 |
+| Do pegged and other loans keep limits of their own? | **Yes:** 1.01 and 1.03 where all coins follow the same price, 1.1 and 1.3 for all others. Since 31 December 2026 each kind of loan has limits measured for it ([Risk levels](../risk/risk-levels.md)) | Pegged pairs almost never move to 1.03 |
 | Do staked BNB, HYPE and AVAX count as pegged to their own coin? | **Yes, and past prices can still raise the label.** Without 180 days of prices the usual limits stay | Most of them move as little as staked ETH ([figures](#staked-bnb-hype-and-avax)) |
 | Which lenders are added, and in which order? | **HyperLend, Venus and its family, Morpho Midnight,** then Cooler Loans and Curvance | By money, by how much of a reader exists, and by how many DeFiMon users could have a position there |
 
-Decisions from before that stay as they are: the bands of the health factor (1.1 and 1.3, or 1.01 and 1.03 for coins that follow the same price), the formula of Monthly NPL and APR, Merkl rewards inside the rates, and a Curve loan with the bands of Curve's own health.
+Decisions from before that stay as they are: the formula of Monthly NPL and APR, Merkl rewards inside the rates, and a Curve loan with the bands of Curve's own health.
 
 ## Nine families of lenders
 
@@ -189,6 +189,8 @@ The same health factor means a different danger for every coin. Two years of dai
 | SOL | 25.4% | 1.4% |
 | UNI | 34.2% | 2.8% |
 | AERO | 43.0% | 6.3% |
+
+This was measured with one price a day and the limits of that time, 1.1 and 1.3. A study with hourly prices followed on 31 December 2026 and gave each kind of loan its own limits ([Risk limits from past prices](../risk/risk-thresholds-study.md)). The questions below stay.
 
 The two limits fit BTC and ETH and are too mild for coins that move more. So the label now asks two more questions (rule 101). It becomes **High risk** when at least 1 in 10 past weeks, or 7 days of interest, would close the loan, and **Watch closely** from 1 in 100 weeks, or 30 days of interest. The bands themselves stay, and nothing gets a milder label.
 

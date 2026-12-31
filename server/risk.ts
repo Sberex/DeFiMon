@@ -1,8 +1,9 @@
 import type { Asset, NetworkId, Position, Risk } from '../src/types.js';
-import { alsoPegged, riskLevelBands, type RiskBands } from '../src/app-config.js';
+import { alsoPegged, coinGroups, riskLevelBands, type RiskBands } from '../src/app-config.js';
+import { usualBands, type LoanGroup } from '../src/risk-outlook.js';
 import { normalizeMarketToken } from './market-tokens.js';
-import { isFiatPeg, configuredTokenRegistry, evmChains, type RegistryToken, type TokenRegistry } from './token-registry.js';
-/** Standard bands by default; pegged positions pass `riskLevelBands.pegged` (config/config.json `riskLevels`). */
+import { isFiatPeg, configuredTokenRegistry, evmChains, type RegistryToken, type TokenPeg, type TokenRegistry } from './token-registry.js';
+/** Standard bands by default; other kinds of loans pass their own (config/config.json `riskLevels`). */
 export function riskLevel(debt: number, health: number | null, bands: RiskBands = riskLevelBands.standard): Risk {
   if (debt === 0) return 'no-debt';
   if (health === null || !Number.isFinite(health)) return 'unknown';
@@ -11,14 +12,13 @@ export function riskLevel(debt: number, health: number | null, bands: RiskBands 
   if (health < bands.watchBelow) return 'watch';
   return 'lower';
 }
-const familyOf = (token: RegistryToken | undefined): string | null => {
+/** The price a coin follows: a currency, or a coin such as BTC. `other` for a known coin with a price of its own, null for a coin that is not in the list. */
+const coinOf = (token: RegistryToken | undefined): string | null => {
   if (!token) return null;
   if (token.category === 'Stablecoin' || token.category === 'Savings stablecoin') {
     return token.peg ? (isFiatPeg(token.peg) ? token.peg : null) : 'USD';
   }
-  if (token.peg === 'ETH' || token.peg === 'Savings ETH') return 'ETH';
-  if (token.peg === 'BTC' || token.peg === 'Savings BTC') return 'BTC';
-  return token.follows && alsoPegged.has(token.follows) ? token.follows : null;
+  return token.peg?.replace(/^Savings /, '') ?? token.follows ?? 'other';
 };
 /** Every contract of a registry, built once: it holds thousands, and a list of saved positions asks for hundreds of positions at a time. */
 const contractIndexes = new WeakMap<TokenRegistry, Map<string, RegistryToken>>();
@@ -33,43 +33,62 @@ function contractIndex(registry: TokenRegistry): Map<string, RegistryToken> {
 }
 const networkByChainId = new Map(Object.entries(evmChains).map(([network, chain]) => [chain.chainId, network] as const));
 /**
- * A position is pegged when every supply asset (the pledged collateral when any is pledged) and every borrowed asset
- * belong to one peg family, by exact chain + contract in token-matches.json:
- * Stablecoin and Savings stablecoin use their configured currency, defaulting to USD; ETH = `_peg` ETH or Savings ETH; BTC = `_peg` BTC or Savings BTC;
- * BNB, HYPE and AVAX (`riskLevels.alsoPegged`) = `_follows` that coin.
- * A network's own coin (plain ETH in Fluid) counts as its wrapped form, as the lender does.
- * Pendle tokens inherit their registry underlying asset's class. Unconfigured or mixed assets are not pegged.
+ * What the coins of a loan follow: every supply asset (the pledged collateral when any is pledged) and every borrowed asset,
+ * by exact chain + contract in token-matches.json. Stablecoin and Savings stablecoin use their configured currency, defaulting to USD;
+ * other coins their `_peg` (Savings BTC = BTC) or `_follows`. A network's own coin (plain ETH in Fluid) counts as its wrapped form, as the lender does.
+ * Pendle tokens inherit their registry underlying asset's class. Null without both sides, or with a coin that is not in the list.
  */
-function positionPegFamily(assets: Asset[], network: NetworkId, registry: TokenRegistry = configuredTokenRegistry): string | null {
+function followed(assets: Asset[], network: NetworkId, registry: TokenRegistry = configuredTokenRegistry): { supplied: string[]; borrowed: string[] } | null {
   const index = contractIndex(registry);
-  const familyOfAsset = (asset: Asset) => {
+  const coinOfAsset = (asset: Asset) => {
     const underlying = asset.pendleReference?.underlyingAsset, underlyingNetwork = underlying && networkByChainId.get(underlying.chainId);
-    return familyOf(underlying ? (underlyingNetwork ? index.get(`${underlyingNetwork}:${underlying.address.toLowerCase()}`) : undefined) : index.get(`${network}:${normalizeMarketToken(asset.address, network)}`));
+    return coinOf(underlying ? (underlyingNetwork ? index.get(`${underlyingNetwork}:${underlying.address.toLowerCase()}`) : undefined) : index.get(`${network}:${normalizeMarketToken(asset.address, network)}`));
   };
   const positive = (n: number) => Number.isFinite(n) && n > 0;
   const pledged = assets.some(a => a.collateral && positive(a.supplied));
   const supplies = assets.filter(a => positive(a.supplied) && (!pledged || a.collateral)), borrows = assets.filter(a => positive(a.borrowed));
   if (!supplies.length || !borrows.length) return null;
-  const families = new Set([...supplies, ...borrows].map(familyOfAsset));
-  return families.size === 1 ? [...families][0] : null;
+  const [supplied, borrowed] = [supplies, borrows].map(side => side.map(coinOfAsset)) as [(string | null)[], (string | null)[]];
+  return [...supplied, ...borrowed].includes(null) ? null : { supplied: supplied as string[], borrowed: borrowed as string[] };
+}
+/** Always pegged; the coins of `riskLevels.alsoPegged` too, once their past prices are known. */
+const PEGGED = new Set(['USD', 'ETH', 'BTC']), isCurrency = (coin: string) => coin === 'USD' || isFiatPeg(coin as TokenPeg);
+function positionPegFamily(assets: Asset[], network: NetworkId, registry?: TokenRegistry): string | null {
+  const coins = followed(assets, network, registry), [family, ...others] = new Set(coins ? [...coins.supplied, ...coins.borrowed] : []);
+  return family && !others.length && (PEGGED.has(family) || isCurrency(family) || alsoPegged.has(family)) ? family : null;
+}
+const inGroup = (...groups: (keyof typeof coinGroups)[]) => (coin: string) => groups.some(group => coinGroups[group].includes(coin));
+/** The kind of a loan whose coins do not all follow the same price. The coin that moves most decides. Null: the standard limits. */
+export function loanGroup(assets: Asset[], network: NetworkId, registry?: TokenRegistry): LoanGroup | null {
+  const sides = followed(assets, network, registry); if (!sides) return null;
+  const coins = [...new Set([...sides.supplied, ...sides.borrowed])], gold = inGroup('gold'), large = inGroup('bitcoin', 'ether');
+  const moving = coins.filter(coin => !isCurrency(coin) && !gold(coin)), steady = moving.length < coins.length;
+  if (!moving.length) return coins.some(gold) ? coins.some(isCurrency) ? 'gold' : null : 'currencies';
+  if (moving.every(large)) return steady || moving.length === 1 ? moving.some(inGroup('ether')) ? 'ether' : 'bitcoin' : 'bitcoinEther';
+  return !steady && (sides.supplied.every(large) || sides.borrowed.every(large)) ? 'coinPairs' : null;
 }
 export function isPeggedPosition(assets: Asset[], network: NetworkId, registry?: TokenRegistry): boolean {
   return positionPegFamily(assets, network, registry) !== null;
 }
-type Labelled = Pick<Position, 'healthFactor' | 'risk' | 'notes' | 'closableAnyTime'>;
-/** The label from the tighter pegged bands, and why. */
-export function withPeggedBands<T extends Labelled>(position: T, why: string): T {
-  const { highBelow, watchBelow } = riskLevelBands.pegged;
+type Labelled = Pick<Position, 'healthFactor' | 'risk' | 'notes' | 'closableAnyTime' | 'pegFamily'>;
+const reasons: Record<Exclude<LoanGroup, 'pegged'>, string> = { currencies: 'Supplied and borrowed assets follow different currencies', gold: 'This loan is between gold and a currency', bitcoin: 'This loan depends on the price of Bitcoin', ether: 'This loan depends on the price of ETH or BNB',
+  bitcoinEther: 'This loan is between BTC, ETH or BNB, which often move together', coinPairs: 'This loan is between two coins that often move together' };
+/** The label from the limits of this kind of loan, and why. */
+function withBands<T extends Labelled>(position: T, riskBands: LoanGroup, why: string): T {
+  const bands = usualBands({ riskBands, pegFamily: position.pegFamily }), { highBelow, watchBelow } = bands;
   // A loan that its lender lets anybody close at any time stays liquidatable, whatever its bands say.
-  return { ...position, risk: position.closableAnyTime ? position.risk : riskLevel(1, position.healthFactor, riskLevelBands.pegged), riskBands: 'pegged' as const,
-    notes: [...position.notes, `${why}, so tighter risk levels apply: health factor 1 or below is liquidatable, below ${highBelow} high risk, below ${watchBelow} watch, otherwise lower risk.`] };
+  return { ...position, risk: position.closableAnyTime ? position.risk : riskLevel(1, position.healthFactor, bands), riskBands,
+    notes: [...position.notes, `${why}, so ${riskBands === 'pegged' ? 'tighter' : 'its own'} risk levels apply: health factor 1 or below is liquidatable, below ${highBelow} high risk, below ${watchBelow} watch, otherwise lower risk.`] };
 }
-/** Re-band a health-factor position with the tighter pegged thresholds. Native-model positions without a health factor keep their label.
- * Loans within BNB, HYPE or AVAX only get their family here. Their bands wait for past prices (server/risk-outlook.ts). */
-export function applyPeggedRisk<T extends Labelled & Pick<Position, 'assets' | 'debtLimit'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
+export const withPeggedBands = <T extends Labelled>(position: T, why: string): T => withBands(position, 'pegged', why);
+/** Re-band a health-factor position with the limits of its kind of loan. Native-model positions without a health factor keep their label.
+ * Loans within a coin of `riskLevels.alsoPegged` only get their family here. Their bands wait for past prices (server/risk-outlook.ts). */
+export function applyPeggedRisk<T extends Labelled & Pick<Position, 'assets' | 'debtLimit' | 'riskBands' | 'riskOutlook'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
+  // Done before. A second time would drop what past prices said about the label.
+  if (position.riskBands || position.riskOutlook) return position;
   if (position.risk === 'no-debt' || position.risk === 'unknown' || position.healthFactor === null || !Number.isFinite(position.healthFactor) || position.debtLimit) return position;
   const pegFamily = positionPegFamily(position.assets, network, registry);
-  if (!pegFamily) return position;
+  if (!pegFamily) { const group = loanGroup(position.assets, network, registry); return group ? withBands(position, group, reasons[group as Exclude<LoanGroup, 'pegged'>]) : position; }
   return alsoPegged.has(pegFamily) ? { ...position, pegFamily } : withPeggedBands({ ...position, pegFamily }, 'Supplied and borrowed assets are pegged to each other');
 }
 /** One asset's price moves; every other price and balance is fixed.

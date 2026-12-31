@@ -6,7 +6,7 @@ import { discoveryTargets } from '../server/market-discovery.js';
 import { expandTargets, largestVaults } from '../server/market-readers.js';
 import type { ChainClient } from '../server/rpc.js';
 import { configuredTokenRegistry } from '../server/token-registry.js';
-import { parseAppConfig, defaultMarketSearch } from '../src/app-config.js';
+import { parseAppConfig, defaultMarketSearch, riskLevelBands } from '../src/app-config.js';
 import type { ComparisonTarget, MarketAlternative, MarketSearch } from '../src/market-comparison.js';
 import { linesThrough, type LoanRateModel } from '../src/loan-rate.js';
 import type { DiscoveryMarket, DiscoveryResult } from '../src/market-discovery.js';
@@ -93,10 +93,11 @@ test('better rates never turns an unknown into a number', async () => {
 });
 
 test('a step is tested on the largest loan, or on the one that is named', () => {
+  const { highBelow, watchBelow } = riskLevelBands.standard;
   const reading = loansOf(wallet([position('one', 20_000), position('three')])), result = tryStep(reading, { step: 'borrow', amountUsd: 30_000 });
   expect(result).toMatchObject({ possible: true, loan: { loanId: 'Ethereum:three', borrowedUsd: 40_000, healthFactor: 2 }, chosen: expect.stringContaining('largest'), testedFallPercent: 20, otherLoans: [{ loanId: 'Ethereum:one' }],
-    // 80,000 ÷ 70,000 after the step, and 100,000 × 80% ÷ 1.3 − 40,000 fits.
-    ifYouDont: { healthFactor: 2, riskLabel: 'Lower risk', forcedSale: false }, ifYouDo: { riskLabel: 'Watch closely', forcedSale: true }, lowerRisk: { startsAtHealthFactor: 1.3, mostAmountToStayThereUsd: 21_538.462 } });
+    // 80,000 ÷ 70,000 after the step, and 100,000 × 80% ÷ the limit − 40,000 fits.
+    ifYouDont: { healthFactor: 2, riskLabel: 'Lower risk', forcedSale: false }, ifYouDo: { riskLabel: 8 / 7 < highBelow ? 'High risk' : 'Watch closely', forcedSale: true }, lowerRisk: { startsAtHealthFactor: watchBelow, mostAmountToStayThereUsd: expect.closeTo(80_000 / watchBelow - 40_000, 2) } });
   const done = result as unknown as { ifYouDo: { healthFactor: number }; summary: string }; expect(done.ifYouDo.healthFactor).toBeCloseTo(8 / 7, 9); expect(done.summary).toContain('a 20% fall would lead to a forced sale');
   expect(tryStep(reading, { step: 'repay', amountUsd: 5_000, loan: 'Ethereum:one', fallPercent: 50 })).toMatchObject({ loan: { loanId: 'Ethereum:one' }, testedFallPercent: 50, lowerRisk: { leastAmountToReachItUsd: 0 } });
   const refused = tryStep(reading, { step: 'borrow', amountUsd: 60_000 }); expect(refused).toMatchObject({ possible: false, whyNot: expect.stringContaining('refuse') }); expect(refused).not.toHaveProperty('ifYouDo');
