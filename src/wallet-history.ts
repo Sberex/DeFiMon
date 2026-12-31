@@ -65,7 +65,7 @@ export function parseManualPriceInput(value: unknown): ManualPriceInput {
   const fail = () => { throw new Error('Provide a valid network, protocol, position ID and collateral contract prices in USD (zero or greater).'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const v = value as Record<string, unknown>;
-  if (!only(v, ['network', 'protocol', 'positionId', 'pricesUsd']) || !isNetworkId(v.network) || typeof v.protocol !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(v.protocol) || typeof v.positionId !== 'string' || !v.positionId.trim() || v.positionId.length > 512 || /[\x00-\x1f]/.test(v.positionId) || !v.pricesUsd || typeof v.pricesUsd !== 'object' || Array.isArray(v.pricesUsd)) return fail();
+  if (!only(v, ['network', 'protocol', 'positionId', 'pricesUsd']) || !isNetworkId(v.network) || typeof v.protocol !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.protocol) || typeof v.positionId !== 'string' || !v.positionId.trim() || v.positionId.length > 512 || /[\x00-\x1f]/.test(v.positionId) || !v.pricesUsd || typeof v.pricesUsd !== 'object' || Array.isArray(v.pricesUsd)) return fail();
   const entries = Object.entries(v.pricesUsd);
   if (!entries.length || entries.length > 64) return fail();
   const pricesUsd: Record<string, number> = {};

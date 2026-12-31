@@ -9,8 +9,11 @@ import { rayApr } from './rates.js';
 import { accruedMorphoMarket, createMorphoRates } from './morpho-rates.js';
 import { morphoCoreAbi } from './abis/morpho.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
+import { midnightContracts } from './deployments/midnight.js';
 import { aaveLiquidity, compoundLiquidity, liquidityQuote, liquidityTokenAbi, remaining, tokenMetadata, v4Liquidity } from './market-liquidity.js';
 import { fluidMarketLiquidity } from './fluid-market-liquidity.js';
+import { createFluidLoanRates } from './loan-rate-models.js';
+import { normalizeMarketToken } from './market-tokens.js';
 import { vaultResolverAbi } from './abis/fluid.js';
 import { fluidLegacyLendingRatesAbi } from './abis/fluid-rates.js';
 import { createEulerReader } from './euler.js';
@@ -24,14 +27,19 @@ import { readCTokenLender } from './adapters/ctokens.js';
 import { readCTokens } from './ctokens.js';
 import { ctokenLender } from './deployments/ctoken-lenders.js';
 import { listaDeployments } from './deployments/lista.js';
-export interface LiquidityWatch { address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string }
-export interface LiquidityReading { market: string; marketAddress: string; label: string; token: string; symbol: string; decimals: number; rawAmount: string; note: string; borrowApr?: number | null }
-export interface LiquidityObservation { watch: LiquidityWatch; checkedAt: string; blockNumber: string; status: 'ok' | 'error' | 'inactive' | 'unsupported'; readings: LiquidityReading[]; message?: string }
+/**
+ * Free money: what can be borrowed from the market of a loan, or taken out of the market of a deposit, right now. A borrowing cap limits
+ * the first and not the second, so a deposit is read without it.
+ */
+export interface FreeMoneyWatch { address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string }
+export interface FreeMoneyReading { market: string; marketAddress: string; label: string; token: string; symbol: string; decimals: number; rawAmount: string; note: string; borrowApr?: number | null;
+  /** What the wallet has here, in whole coins: its deposit, or its loan. Null when not known. */ side: 'lent' | 'borrowed'; own: number | null }
+export interface FreeMoneyObservation { watch: FreeMoneyWatch; checkedAt: string; blockNumber: string; status: 'ok' | 'error' | 'inactive' | 'unsupported'; readings: FreeMoneyReading[]; message?: string }
 const abi = parseAbi([
  'function getPool() view returns(address)', 'function getPoolDataProvider() view returns(address)',
  'function getConfiguration(address) view returns((uint256 data))',
  'function getReserveData(address) view returns(uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint40)',
- 'function asset() view returns(address)', 'function balanceOf(address) view returns(uint256)',
+ 'function asset() view returns(address)', 'function balanceOf(address) view returns(uint256)', 'function convertToAssets(uint256) view returns(uint256)', 'function midnight() view returns(address)', 'function getAssetLiquidity(uint256) view returns(uint256)',
  'function withdrawQueueLength() view returns(uint256)', 'function withdrawQueue(uint256) view returns(bytes32)',
  'function adaptersLength() view returns(uint256)', 'function adapters(uint256) view returns(address)',
  'function parentVault() view returns(address)', 'function realAssets() view returns(uint256)', 'function morphoVaultV1() view returns(address)',
@@ -41,14 +49,24 @@ const abi = parseAbi([
 ]);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const address = (value: string): Address => { if (!/^0x[\da-f]{40}$/i.test(value)) throw Error('Invalid market address'); return value as Address; };
-const activeAssets = (p: Position) => p.assets.filter(a => p.assets.some(a => a.borrowed > 0) ? a.borrowed > 0 : a.supplied > 0);
-function quote(market: string, marketAddress: string, label: string, q: MarketLiquidity | null, borrowApr: number | null = null): LiquidityReading {
+const owes = (p: Position) => p.assets.some(a => a.borrowed > 0), activeAssets = (p: Position) => p.assets.filter(a => owes(p) ? a.borrowed > 0 : a.supplied > 0);
+const least = (a: bigint, b: bigint) => a < b ? a : b, inCoins = (raw: bigint, decimals: number) => Number(raw) / 10 ** decimals;
+const NOT_BORROWED = 'Coins in this market that nobody has borrowed. Lenders can take them out now.';
+type Own = Pick<FreeMoneyReading, 'side' | 'own'>;
+function quote(market: string, marketAddress: string, label: string, q: MarketLiquidity | null, borrowApr: number | null, own: Own): FreeMoneyReading {
   if (!q || q.rawAmount === undefined || q.decimals === undefined) throw Error('Unavailable exact liquidity');
-  return { market: market.toLowerCase(), marketAddress: marketAddress.toLowerCase(), label, token: q.token.toLowerCase(), symbol: q.symbol, decimals: q.decimals, rawAmount: q.rawAmount, note: q.note, borrowApr: borrowApr !== null && Number.isFinite(borrowApr) ? borrowApr : null };
+  return { market: market.toLowerCase(), marketAddress: marketAddress.toLowerCase(), label, token: q.token.toLowerCase(), symbol: q.symbol, decimals: q.decimals, rawAmount: q.rawAmount, note: q.note, borrowApr: borrowApr !== null && Number.isFinite(borrowApr) ? borrowApr : null, ...own };
 }
-export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainClient = n => makeClient(n, process.env[`${n.toUpperCase()}_RPC_URL`] || (n === 'ethereum' ? 'https://eth.drpc.org' : undefined)), now = Date.now) {
+export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient = n => makeClient(n, process.env[`${n.toUpperCase()}_RPC_URL`] || (n === 'ethereum' ? 'https://eth.drpc.org' : undefined)), now = Date.now) {
   const snapshots = new Map<NetworkId, Promise<{ client: ChainClient; block: bigint }>>();
-  const marketReads = new Map<string, Promise<LiquidityReading>>();
+  const marketReads = new Map<string, Promise<{ reading: Omit<FreeMoneyReading, keyof Own>; state: Awaited<ReturnType<typeof accruedMorphoMarket>>['state'] }>>();
+  /** Shares in coins, as Morpho counts them. */
+  const supplied = (shares: bigint, m: { totalSupplyAssets: bigint; totalSupplyShares: bigint }) => shares * (m.totalSupplyAssets + 1n) / (m.totalSupplyShares + 1_000_000n), borrowed = (shares: bigint, m: { totalBorrowAssets: bigint; totalBorrowShares: bigint }) => shares * (m.totalBorrowAssets + 1n) / (m.totalBorrowShares + 1_000_000n);
+  /** A deposit that is held as shares of a vault. */
+  async function held(client: ChainClient, block: bigint, vault: Address, wallet: Address) {
+    const shares = await client.readContract({ address: vault, abi, functionName: 'balanceOf', args: [wallet], blockNumber: block });
+    return shares === 0n ? 0n : client.readContract({ address: vault, abi, functionName: 'convertToAssets', args: [shares], blockNumber: block });
+  }
   function snapshot(network: NetworkId) {
     if (!snapshots.has(network)) snapshots.set(network, (async () => { const client = clientFor(network); if (await client.getChainId() !== networks[network].id) throw Error('Wrong network'); return { client, block: await client.getBlockNumber() }; })());
     return snapshots.get(network)!;
@@ -66,16 +84,20 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         } catch { collateral = 'Unknown collateral'; }
       }
       const interest = await createMorphoRates(client, block, core).market(params, state);
-      return quote(id, core, `${collateral} / ${info.symbol}`, liquidityQuote(state.totalSupplyAssets - state.totalBorrowAssets, info.decimals, info.symbol, params.loanToken, 'Accrued market loan assets supplied minus borrowed; excludes collateral TVL.'), interest.borrowRate.apr);
+      const { side: _side, own: _own, ...reading } = quote(id, core, `${collateral} / ${info.symbol}`, liquidityQuote(state.totalSupplyAssets - state.totalBorrowAssets, info.decimals, info.symbol, params.loanToken, NOT_BORROWED), interest.borrowRate.apr, { side: 'lent', own: null });
+      return { reading, state };
     })());
     return marketReads.get(key)!;
   }
-  async function vaultMarkets(client: ChainClient, network: NetworkId, block: bigint, core: Address, vault: Address, depth = 0): Promise<LiquidityReading[]> {
+  /** Loans of Morpho Midnight end on a fixed day, so nothing of them can be taken out before. */
+  const lendsUntilADate = async (client: ChainClient, network: NetworkId, block: bigint, adapter: Address) => {
+    try { return same(await client.readContract({ address: adapter, abi, functionName: 'midnight', blockNumber: block }), midnightContracts[network] ?? ''); } catch { return false; }
+  };
+  /** What a vault could pay out now: its idle coins, and from each market no more than it lent there and no more than is free there. */
+  async function vaultFree(client: ChainClient, network: NetworkId, block: bigint, core: Address, vault: Address, depth = 0): Promise<{ token: Address; raw: bigint }> {
     if (depth > 3) throw Error('Nested vault limit');
-    const token = await client.readContract({ address: vault, abi, functionName: 'asset', blockNumber: block });
-    const metadata = await tokenMetadata(client, token, block);
-    const idle = await client.readContract({ address: token, abi, functionName: 'balanceOf', args: [vault], blockNumber: block });
-    const out = [quote(`${vault}:idle`, vault, 'Vault idle liquidity', liquidityQuote(idle, metadata.decimals, metadata.symbol, token, 'Idle underlying cash in this vault, tracked separately from its allocated markets.'))];
+    const token = await client.readContract({ address: vault, abi, functionName: 'asset', blockNumber: block }), lentTo = new Map<Hex, bigint>();
+    let raw = await client.readContract({ address: token, abi, functionName: 'balanceOf', args: [vault], blockNumber: block });
     let length: bigint | undefined;
     try { length = await client.readContract({ address: vault, abi, functionName: 'withdrawQueueLength', blockNumber: block }); } catch { /* Try V2 adapter allocations. */ }
     if (length !== undefined) {
@@ -83,8 +105,8 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
       if (!same(actual, core) || length > 64n) throw Error('Vault identity unavailable');
       for (let i = 0n; i < length; i++) {
         const id = await client.readContract({ address: vault, abi, functionName: 'withdrawQueue', args: [i], blockNumber: block });
-        const allocation = await client.readContract({ address: core, abi: morphoCoreAbi, functionName: 'position', args: [id, vault], blockNumber: block });
-        if (allocation.supplyShares > 0n) { const q = await morpho(client, network, block, core, id); if (!same(q.token, token)) throw Error('Wrong vault asset'); out.push(q); }
+        const { supplyShares } = await client.readContract({ address: core, abi: morphoCoreAbi, functionName: 'position', args: [id, vault], blockNumber: block });
+        if (supplyShares > 0n) lentTo.set(id, supplied(supplyShares, (await morpho(client, network, block, core, id)).state));
       }
     } else {
       const count = await client.readContract({ address: vault, abi, functionName: 'adaptersLength', blockNumber: block });
@@ -95,21 +117,23 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         if (!same(parent, vault)) throw Error('Wrong adapter'); if (BigInt(assets) === 0n) continue;
         let nested: Address | undefined;
         try { nested = await client.readContract({ address: adapter, abi, functionName: 'morphoVaultV1', blockNumber: block }); } catch { /* Direct-market adapter. */ }
-        if (nested) { const nestedQuotes = await vaultMarkets(client, network, block, core, nested, depth + 1); if (nestedQuotes.some(q => !same(q.token, token))) throw Error('Wrong nested asset'); out.push(...nestedQuotes); }
+        if (nested) { const inner = await vaultFree(client, network, block, core, nested, depth + 1); if (!same(inner.token, token)) throw Error('Wrong nested asset'); raw += least(BigInt(assets), inner.raw); }
+        else if (await lendsUntilADate(client, network, block, adapter)) continue;
         else {
           const [actual, asset, n] = await Promise.all([
             client.readContract({ address: adapter, abi, functionName: 'morpho', blockNumber: block }), client.readContract({ address: adapter, abi, functionName: 'asset', blockNumber: block }), client.readContract({ address: adapter, abi, functionName: 'marketIdsLength', blockNumber: block }),
           ]);
           if (!same(actual, core) || !same(asset, token) || n > 64n) throw Error('Unsupported adapter');
-          for (let j = 0n; j < n; j++) { const id = await client.readContract({ address: adapter, abi, functionName: 'marketIds', args: [j], blockNumber: block }); const allocated = await client.readContract({ address: adapter, abi, functionName: 'expectedSupplyAssets', args: [id], blockNumber: block }); if (allocated === 0n) continue; const q = await morpho(client, network, block, core, id); if (!same(q.token, token)) throw Error('Wrong market asset'); out.push(q); }
+          for (let j = 0n; j < n; j++) { const id = await client.readContract({ address: adapter, abi, functionName: 'marketIds', args: [j], blockNumber: block }), allocated = await client.readContract({ address: adapter, abi, functionName: 'expectedSupplyAssets', args: [id], blockNumber: block }); if (allocated > 0n) lentTo.set(id, (lentTo.get(id) ?? 0n) + allocated); }
         }
       }
     }
-    return out;
+    for (const [id, amount] of lentTo) { const { reading } = await morpho(client, network, block, core, id); if (!same(reading.token, token)) throw Error('Wrong vault asset'); raw += least(amount, BigInt(reading.rawAmount)); }
+    return { token, raw };
   }
-  return async function read(watch: LiquidityWatch): Promise<LiquidityObservation> {
+  return async function read(watch: FreeMoneyWatch): Promise<FreeMoneyObservation> {
     const checkedAt = new Date(now()).toISOString(); let block = 0n;
-    const result = (status: LiquidityObservation['status'], readings: LiquidityReading[] = [], message?: string): LiquidityObservation => { if (status === 'ok' && !readings.length) { status = 'error'; message = 'No verified liquidity readings; the last successful reading is retained.'; } return { watch, checkedAt, blockNumber: String(block), status, readings: [...new Map(readings.map(q => [`${q.market}:${q.token}`, q])).values()], ...(message ? { message } : {}) }; };
+    const result = (status: FreeMoneyObservation['status'], readings: FreeMoneyReading[] = [], message?: string): FreeMoneyObservation => { if (status === 'ok' && !readings.length) { status = 'error'; message = 'No verified liquidity readings; the last successful reading is retained.'; } return { watch, checkedAt, blockNumber: String(block), status, readings: [...new Map(readings.map(q => [`${q.market}:${q.token}`, q])).values()], ...(message ? { message } : {}) }; };
     if (!networks[watch.network].protocolIds.includes(watch.protocol)) return result('unsupported', [], 'This protocol has no supported deployment on this network.');
     try {
       const s = await snapshot(watch.network), client = s.client; block = s.block;
@@ -121,22 +145,25 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         if (!core) throw Error('Unsupported core');
         const p = await client.readContract({ address: core, abi: morphoCoreAbi, functionName: 'position', args: [direct[1] as Hex, wallet], blockNumber: block });
         if (p.supplyShares === 0n && p.borrowShares === 0n && p.collateral === 0n) return result('inactive');
-        return result('ok', [await morpho(client, network, block, core, direct[1] as Hex)]);
+        const { reading, state } = await morpho(client, network, block, core, direct[1] as Hex), lent = p.supplyShares > 0n && p.borrowShares === 0n, raw = lent ? supplied(p.supplyShares, state) : p.borrowShares > 0n ? borrowed(p.borrowShares, state) : null;
+        return result('ok', [{ ...reading, side: lent ? 'lent' : 'borrowed', own: raw === null ? null : inCoins(raw, reading.decimals) }]);
       }
       const lidoVault = watch.protocol === 'lido-lend' ? id.match(/^lido-lend-vault-(0x[\da-f]{40})$/i) : null;
       if (lidoVault) {
         // Lido Lend's WETH vault lends into its one pinned market: that market's liquidity is what the vault can pay out.
         if (network !== 'ethereum' || !same(lidoVault[1]!, LIDO_LEND.vault)) throw Error('Unknown Lido Lend vault');
-        if (await client.readContract({ address: LIDO_LEND.vault, abi, functionName: 'balanceOf', args: [wallet], blockNumber: block }) === 0n) return result('inactive');
-        return result('ok', [await morpho(client, network, block, LIDO_LEND.core, LIDO_LEND.id)]);
+        const own = await held(client, block, LIDO_LEND.vault, wallet); if (own === 0n) return result('inactive');
+        const { reading } = await morpho(client, network, block, LIDO_LEND.core, LIDO_LEND.id);
+        return result('ok', [{ ...reading, side: 'lent', own: inCoins(own, reading.decimals) }]);
       }
       const vault = id.match(/^(?:morpho|lista)-vault-(0x[\da-f]{40})$/i) ?? (watch.protocol === 'spark' ? id.match(/^spark-vault-(0x[\da-f]{40})$/i) : null);
       if (vault) {
-        const v = address(vault[1]); if (await client.readContract({ address: v, abi, functionName: 'balanceOf', args: [wallet], blockNumber: block }) === 0n) return result('inactive');
+        const v = address(vault[1]), own = await held(client, block, v, wallet); if (own === 0n) return result('inactive');
         const core = watch.protocol === 'lista' ? listaDeployments[network]?.core : networks[network].morphoBlue;
         if (!core) throw Error('Unsupported core');
         if (watch.protocol === 'spark' && id.startsWith('spark-vault-')) return result('unsupported', [], 'This savings vault has no supported borrowing-liquidity metric.');
-        return result('ok', await vaultMarkets(client, network, block, core, v));
+        const { token, raw } = await vaultFree(client, network, block, core, v), [m, shares] = await Promise.all([tokenMetadata(client, token, block), tokenMetadata(client, v, block)]);
+        return result('ok', [quote(v, v, `${shares.symbol} vault`, liquidityQuote(raw, m.decimals, m.symbol, token, 'Coins that this vault could pay out now.'), null, { side: 'lent', own: inCoins(own, m.decimals) })]);
       }
       const aave = aavePoolOf(network, id);
       if (aave?.protocol === watch.protocol) {
@@ -145,8 +172,8 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         const readings = await Promise.all(activeAssets(p).map(async a => {
           const token = address(a.address), metadata = await tokenMetadata(client, token, block);
           const [config, state] = await Promise.all([client.readContract({ address: pool, abi, functionName: 'getConfiguration', args: [token], blockNumber: block }), client.readContract({ address: data, abi, functionName: 'getReserveData', args: [token], blockNumber: block })]);
-          const enabled = (config.data & (1n << 56n)) !== 0n && (config.data & (1n << 58n)) !== 0n && (config.data & ((1n << 57n) | (1n << 60n))) === 0n;
-          return quote(pool, pool, p.label, enabled ? await aaveLiquidity(client, data, pool, token, config.data, metadata.decimals, state[3] + state[4], block, !copy?.legacyEMode) : liquidityQuote(0n, metadata.decimals, metadata.symbol, token, 'Borrowing is disabled, paused or frozen for this reserve.'), typeof state[6] === 'bigint' ? rayApr(state[6]) : null);
+          const lent = !owes(p), enabled = lent ? (config.data & (1n << 56n)) !== 0n && (config.data & (1n << 60n)) === 0n : (config.data & (1n << 56n)) !== 0n && (config.data & (1n << 58n)) !== 0n && (config.data & ((1n << 57n) | (1n << 60n))) === 0n;
+          return quote(pool, pool, p.label, enabled ? await aaveLiquidity(client, data, pool, token, lent ? config.data & ~(((1n << 36n) - 1n) << 80n) : config.data, metadata.decimals, state[3] + state[4], block, !copy?.legacyEMode) : liquidityQuote(0n, metadata.decimals, metadata.symbol, token, lent ? 'This reserve is paused.' : 'Borrowing is disabled, paused or frozen for this reserve.'), typeof state[6] === 'bigint' ? rayApr(state[6]) : null, { side: lent ? 'lent' : 'borrowed', own: lent ? a.supplied : a.borrowed });
         }));
         return result('ok', readings);
       }
@@ -154,13 +181,13 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
       if (ctokens) {
         if (id !== `${watch.protocol}-main`) throw Error('Unknown position');
         const p = (await readCTokenLender(client, wallet, block, network, watch.protocol)).positions[0]; if (!p) return result('inactive');
-        const owes = p.assets.some(a => a.borrowed > 0), used = activeAssets(p).flatMap(a => (a.ctokens ?? []).filter(m => owes ? m.borrowed > 0 : m.supplied > 0).map(m => address(m.market)));
+        const debt = owes(p), mine = activeAssets(p).flatMap(a => (a.ctokens ?? []).filter(m => debt ? m.borrowed > 0 : m.supplied > 0)), used = mine.map(m => address(m.market));
         // Venus's own dollar coin is not lent from a market.
         if (!used.length) return result('unsupported', [], 'This loan does not come from a market with lenders.');
         const { markets } = await readCTokens(client, ctokens, used, block);
         return result('ok', markets.map(m => {
-          const room = m.caps.borrow === null ? m.cash : [m.cash, remaining(m.caps.borrow, m.borrowed)].reduce((a, b) => a < b ? a : b), free = !owes ? m.cash : m.open.borrow ? room : 0n;
-          return quote(m.market, m.market, p.label, liquidityQuote(free, m.decimals, m.symbol, m.token, !owes ? 'Coins in this market that lenders can take back now.' : m.open.borrow ? 'Coins in this market that nobody has borrowed, limited by its borrow cap.' : 'Borrowing is closed in this market.'), m.borrowApr);
+          const room = m.caps.borrow === null ? m.cash : [m.cash, remaining(m.caps.borrow, m.borrowed)].reduce((a, b) => a < b ? a : b), free = !debt ? m.cash : m.open.borrow ? room : 0n, own = mine.find(x => same(x.market, m.market));
+          return quote(m.market, m.market, p.label, liquidityQuote(free, m.decimals, m.symbol, m.token, !debt ? 'Coins in this market that lenders can take back now.' : m.open.borrow ? 'Coins in this market that nobody has borrowed, limited by its borrow cap.' : 'Borrowing is closed in this market.'), m.borrowApr, { side: debt ? 'borrowed' : 'lent', own: own ? debt ? own.borrowed : own.supplied : null });
         }));
       }
       if (watch.protocol === 'curve-llamalend') {
@@ -172,30 +199,37 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         const owned = await reader.ownership(market, wallet);
         if (match[1] === 'loan' ? !owned.loan : owned.shares + owned.staked === 0n) return result('inactive');
         const q = await reader.quote(market);
-        return result('ok', [quote(market.controller, market.controller, q.label, q.liquidity, q.borrowRate.apr)]);
+        const lent = match[1] !== 'loan', own = lent ? inCoins(await client.readContract({ address: market.vault, abi, functionName: 'convertToAssets', args: [owned.shares + owned.staked], blockNumber: block }), q.loan.decimals) : null;
+        return result('ok', [quote(market.controller, market.controller, q.label, q.liquidity, q.borrowRate.apr, { side: lent ? 'lent' : 'borrowed', own })]);
       }
       if (watch.protocol === 'compound') {
         const portfolio = await readCompound(client, wallet, block, network), p = portfolio.positions.find(p => same(p.id, id)); if (!p) { if (portfolio.status !== 'ok') throw Error('Incomplete positions'); return result('inactive'); }
         const market = address(p.marketAddress ?? p.id); const base = await client.readContract({ address: market, abi: parseAbi(['function baseToken() view returns(address)']), functionName: 'baseToken', blockNumber: block });
-        return result('ok', [quote(market, market, p.label, await compoundLiquidity(client, market, base, block), p.assets.find(a => same(a.address, base))?.borrowRate?.apr ?? null)]);
+        const coin = p.assets.find(a => same(a.address, base)), lent = !owes(p) && !!coin && coin.supplied > 0;
+        return result('ok', [quote(market, market, p.label, await compoundLiquidity(client, market, base, block), coin?.borrowRate?.apr ?? null, { side: lent ? 'lent' : 'borrowed', own: coin ? lent ? coin.supplied : coin.borrowed : null })]);
       }
       if (watch.protocol === 'euler') {
         const portfolio = await readEuler(client, wallet, block, network), p = portfolio.positions.find(p => same(p.id, id)); if (!p) { if (portfolio.status !== 'ok') throw Error('Incomplete positions'); return result('inactive'); }
-        const reader = createEulerReader(client, network, block), vaults = p.assets.some(a => a.borrowed > 0) ? [p.marketAddress!] : p.receiptTokens ?? [p.marketAddress!];
-        return result('ok', await Promise.all(vaults.map(async v => { const liquidity = await reader.liquidity(address(v)), interest = await reader.interest(address(v)); return quote(v, v, p.label, liquidity, interest.borrowRate.apr); })));
+        const reader = createEulerReader(client, network, block), debt = owes(p), vaults = debt ? [p.marketAddress!] : p.receiptTokens ?? [p.marketAddress!], mine = p.assets.flatMap(a => a.eulerVaults ?? []);
+        return result('ok', await Promise.all(vaults.map(async v => {
+          const [info, interest] = await Promise.all([reader.vault(address(v)), reader.interest(address(v))]), own = mine.find(x => same(x.address, v));
+          const free = debt ? await reader.liquidity(address(v)) : interest.cash === null ? null : liquidityQuote(interest.cash, info.decimals, info.symbol, info.asset, NOT_BORROWED);
+          return quote(v, v, p.label, free, interest.borrowRate.apr, { side: debt ? 'borrowed' : 'lent', own: own ? debt ? own.borrowed : own.supplied : null });
+        })));
       }
       if (watch.protocol === 'aave-v4' && networks[network].protocolIds.includes('aave-v4')) {
         const deployment = aaveV4Deployment(network);
         const market = address(id.replace(/^aave-v4-/, ''));
         const p = (await readAaveV4(client, wallet, block, { spokes: deployment.spokes.filter(s => same(s.address, market)), tokenizations: deployment.tokenizations.filter(s => same(s.address, market)) })).positions.find(p => same(p.id, id)); if (!p) return result('inactive');
-        const readings: LiquidityReading[] = [];
+        const readings: FreeMoneyReading[] = [];
         for (const a of activeAssets(p)) for (const r of a.v4Reserves ?? []) {
           if (a.borrowed > 0 ? r.borrowed <= 0 : r.supplied <= 0) continue;
-          if (deployment.tokenizations.some(s => same(s.address, market))) {
-            const raw = await client.readContract({ address: address(r.hub), abi: parseAbi(['function getAssetLiquidity(uint256) view returns(uint256)']), functionName: 'getAssetLiquidity', args: [BigInt(r.assetId)], blockNumber: block });
+          const apr = a.v4Reserves?.length === 1 ? a.borrowRate?.apr ?? null : null, own: Own = owes(p) ? { side: 'borrowed', own: r.borrowed } : { side: 'lent', own: r.supplied };
+          if (!owes(p)) {
+            const raw = await client.readContract({ address: address(r.hub), abi, functionName: 'getAssetLiquidity', args: [BigInt(r.assetId)], blockNumber: block });
             const m = await tokenMetadata(client, address(a.address), block);
-            readings.push(quote(`${r.hub}:${r.assetId}`, r.hub, p.label, liquidityQuote(raw, m.decimals, m.symbol, a.address, 'Hub liquidity backing the tokenized deposit; personal withdrawal and access limits can apply.'), a.v4Reserves?.length === 1 ? a.borrowRate?.apr ?? null : null));
-          } else readings.push(quote(`${market}:${r.hub}:${r.assetId}`, market, p.label, await v4Liquidity(client, address(r.hub), BigInt(r.assetId), market, address(a.address), block), a.v4Reserves?.length === 1 ? a.borrowRate?.apr ?? null : null));
+            readings.push(quote(`${r.hub}:${r.assetId}`, r.hub, p.label, liquidityQuote(raw, m.decimals, m.symbol, a.address, 'Coins of this hub that nobody has borrowed.'), apr, own));
+          } else readings.push(quote(`${market}:${r.hub}:${r.assetId}`, market, p.label, await v4Liquidity(client, address(r.hub), BigInt(r.assetId), market, address(a.address), block), apr, own));
         }
         return result('ok', readings);
       }
@@ -204,18 +238,27 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         if (nft) {
           const [p, v] = await client.readContract({ address: networks[network].fluid.vault, abi: vaultResolverAbi, functionName: 'positionByNftId', args: [BigInt(nft[1])], blockNumber: block });
           if (!same(p.owner, wallet) || p.supply === 0n && p.borrow === 0n) return result('inactive');
+          if (p.borrow === 0n) {
+            // A deposit without a loan: what is free of the coins that the vault lends out.
+            const c = v.constantVariables, pools = createFluidLoanRates(client, network, block), coins = [c.supplyToken.token0, ...(v.isSmartCol ? [c.supplyToken.token1] : [])].map(t => address(normalizeMarketToken(t, network)));
+            return result('ok', await Promise.all(coins.map(async token => {
+              const [pool, m] = await Promise.all([pools.pool(token), tokenMetadata(client, token, block)]); if (!pool) throw Error('Fluid pool unavailable');
+              const free = BigInt(Math.floor(Math.max(0, pool.supplied - pool.borrowed) * 1e6)) * 10n ** BigInt(m.decimals) / 1_000_000n;
+              return quote(`${v.vault}:${token}`, v.vault, `Fluid Vault ${c.vaultId}`, liquidityQuote(free, m.decimals, m.symbol, token, NOT_BORROWED), null, { side: 'lent', own: v.isSmartCol ? null : inCoins(p.supply, m.decimals) });
+            })));
+          }
           const readings = await fluidMarketLiquidity(client, network, block, v); if (readings.size !== (v.isSmartDebt ? 2 : 1)) throw Error('Incomplete Fluid liquidity');
-          return result('ok', [...readings.values()].map(q => quote(v.vault, v.vault, `Fluid Vault ${v.constantVariables.vaultId}`, q, !v.isSmartDebt && typeof v.exchangePricesAndRates?.borrowRateVault === 'bigint' ? Number(v.exchangePricesAndRates.borrowRateVault) / 10000 : null)));
+          return result('ok', [...readings.values()].map(q => quote(v.vault, v.vault, `Fluid Vault ${v.constantVariables.vaultId}`, q, !v.isSmartDebt && typeof v.exchangePricesAndRates?.borrowRateVault === 'bigint' ? Number(v.exchangePricesAndRates.borrowRateVault) / 10000 : null, { side: 'borrowed', own: v.isSmartDebt ? null : inCoins(p.borrow, q.decimals!) })));
         }
         const lending = id.match(/^fluid-lending-(0x[\da-f]{40})$/i);
         if (lending) {
-          const v = address(lending[1]); if (await client.readContract({ address: v, abi, functionName: 'balanceOf', args: [wallet], blockNumber: block }) === 0n) return result('inactive');
+          const v = address(lending[1]), own = await held(client, block, v, wallet); if (own === 0n) return result('inactive');
           const response = await client.call({ to: networks[network].fluid.lending, data: encodeFunctionData({ abi: fluidLegacyLendingRatesAbi, functionName: 'getFTokenDetails', args: [v] }), blockNumber: block });
           if (!response.data) throw Error('Missing fToken state');
           const d = decodeFunctionResult({ abi: fluidLegacyLendingRatesAbi, functionName: 'getFTokenDetails', data: response.data });
           if (encodeFunctionResult({ abi: fluidLegacyLendingRatesAbi, functionName: 'getFTokenDetails', result: d }).toLowerCase() !== response.data.toLowerCase()) throw Error('Unverified fToken layout');
           const metadata = await tokenMetadata(client, d.asset, block);
-          return result('ok', [quote(v, v, 'Fluid lending market', liquidityQuote(d.liquidityUserSupplyData.withdrawable, metadata.decimals, metadata.symbol, d.asset, 'Liquidity withdrawable by this fToken market under Fluid limits.'))]);
+          return result('ok', [quote(v, v, 'Fluid lending market', liquidityQuote(d.liquidityUserSupplyData.withdrawable, metadata.decimals, metadata.symbol, d.asset, 'Coins that this market can pay out now under Fluid’s limits.'), null, { side: 'lent', own: inCoins(own, metadata.decimals) })]);
         }
       }
       return result('unsupported', [], 'No verified liquidity reader exists for this position type.');

@@ -13,16 +13,30 @@ export interface AlertRules {
 }
 export interface PositionAlertInput { network: keyof typeof networkNames; protocol: string; positionId: string; rules: AlertRules }
 export interface PositionAlerts extends PositionAlertInput { updatedAt: string }
+/** What a position is watched for now. */
+export interface PresentRules { forcedSale: boolean; /** "A loan costs more than it earns": the yearly percent under which the average of 24 hours is told, 0 or your own. Null when it is off. */ costsBelowPercent: number | null; freeMoney: boolean }
+/**
+ * Until 31 December 2026 there were two switches for what a loan costs and three for the free money of its market. The saved format stayed,
+ * so every saved choice counts on: "borrow APR above supply APR" is a level of 0, and any of the three market switches means free money.
+ */
+export function presentRules(r: AlertRules): PresentRules {
+  const own = r.positionAprBelow.enabled ? r.positionAprBelow.thresholdPercent : null;
+  return { forcedSale: r.healthFactorBelow.enabled, costsBelowPercent: r.borrowAprAboveSupplyApr ? Math.max(0, own ?? 0) : own, freeMoney: r.newLiquidityAdded || r.liquidityWithdrawn || r.utilizationAbove.enabled };
+}
+/** The saved format of the present rules. `percent` is kept when the switch is off. */
+export const rulesToSave = (r: { forcedSale: boolean; costs: { enabled: boolean; percent: number | null }; freeMoney: boolean }): AlertRules => ({ ...defaultAlertRules(), healthFactorBelow: { enabled: r.forcedSale, threshold: SAVED_THRESHOLD }, positionAprBelow: { enabled: r.costs.enabled, thresholdPercent: r.costs.percent }, newLiquidityAdded: r.freeMoney, liquidityWithdrawn: r.freeMoney });
 /** Saved rules still carry the one health factor of the older alert. Each loan's own High risk limit counts now (server/position-alert-tracker.ts). */
 const SAVED_THRESHOLD = 1.01;
 export const alertScopeKey = (v: Pick<PositionAlertInput, 'network' | 'protocol' | 'positionId'>) => JSON.stringify([v.network, v.protocol, v.positionId.toLowerCase()]);
+/** One position of one wallet, the same in every alert file. */
+export const watchKey = (w: Pick<PositionAlertInput, 'network' | 'protocol' | 'positionId'> & { address: string }) => `${w.address.toLowerCase()}:${alertScopeKey(w)}`;
 export const defaultAlertRules = (): AlertRules => ({ borrowAprAboveSupplyApr: false, newLiquidityAdded: false, liquidityWithdrawn: false, utilizationAbove: { enabled: false, thresholdPercent: null }, healthFactorBelow: { enabled: false, threshold: SAVED_THRESHOLD }, positionAprBelow: { enabled: false, thresholdPercent: null } });
 const threshold = (v: unknown) => typeof v === 'number' && v > 1 && v < 2;
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const keys = (v: Record<string, unknown>, allowed: string[]) => Object.keys(v).every(k => allowed.includes(k));
 export function parsePositionAlertInput(value: unknown): PositionAlertInput {
   const fail = () => { throw new Error('Choose valid alert rules. Utilization must be 0–100%; enabled percentage rules need a finite threshold.'); };
-  if (!object(value) || !keys(value, ['network', 'protocol', 'positionId', 'rules']) || !isNetworkId(value.network) || typeof value.protocol !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(value.protocol) || typeof value.positionId !== 'string' || !value.positionId.trim() || value.positionId.length > 512 || /[\x00-\x1f]/.test(value.positionId) || !object(value.rules)) return fail();
+  if (!object(value) || !keys(value, ['network', 'protocol', 'positionId', 'rules']) || !isNetworkId(value.network) || typeof value.protocol !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(value.protocol) || typeof value.positionId !== 'string' || !value.positionId.trim() || value.positionId.length > 512 || /[\x00-\x1f]/.test(value.positionId) || !object(value.rules)) return fail();
   const r = value.rules;
   if (value.protocol === 'rysk') {
     if (!/^(ethereum|hyperevm):0x[a-f0-9]{40}:[1-9][0-9]{0,76}:0x[a-f0-9]{40}$/.test(value.positionId) ||
@@ -50,8 +64,8 @@ export function retainedAlertPositions(portfolio: Portfolio, alerts: PositionAle
   const active = new Set(alertPositions(portfolio).map(entry => alertScopeKey({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id })));
   const seen = new Set<string>();
   return alerts.flatMap(saved => {
-    const rules = saved.rules, key = alertScopeKey(saved);
-    if (active.has(key) || seen.has(key) || !(rules.borrowAprAboveSupplyApr || rules.newLiquidityAdded || rules.liquidityWithdrawn || rules.utilizationAbove.enabled || rules.healthFactorBelow.enabled || rules.positionAprBelow.enabled)) return [];
+    const rules = presentRules(saved.rules), key = alertScopeKey(saved);
+    if (active.has(key) || seen.has(key) || !(rules.forcedSale || rules.costsBelowPercent !== null || rules.freeMoney)) return [];
     seen.add(key);
     const chain = networkNames[saved.network];
     const protocol = portfolio.protocols.find(p => p.id === saved.protocol && portfolioNetwork(p.chain ?? portfolio.chain) === saved.network);

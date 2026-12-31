@@ -35,7 +35,7 @@ import { GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileNa
 import { firstHistoryStart, historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
-import { parsePositionAlertInput } from '../src/alert-rules.js';
+import { parsePositionAlertInput, presentRules } from '../src/alert-rules.js';
 import { marketAlertsSupported } from '../src/alert-support.js';
 import type { TestCasesStore } from './test-cases.js';
 import { privateWalletsFromEnv, type CookbookStore } from './cookbook-store.js';
@@ -46,7 +46,7 @@ import express from 'express';
 import { WalletNameError, resolveWalletName, type NameResolver } from './ens.js';
 import { apiCors } from './cors.js';
 import { securityHeaders } from './security-headers.js';
-import { walletMonitorState } from '../src/liquidity-monitor-status.js';
+import { walletMonitorState } from '../src/monitor-status.js';
 import { searchMarkets } from './market-search.js';
 import { createRecentSearches } from './recent-searches.js';
 import { exitService, parseExitQueries, type ExitQuery } from './exits.js';
@@ -163,11 +163,12 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   // Alerts page: monitor status for one wallet. Only the tracker's run times and this wallet's own watches are returned.
   const monitorCache = new Map<string, { until: number; body: unknown }>();
+  const MONITOR_FILES: Record<string, string> = { positions: 'position-alert-state.json', 'free-money': 'free-money-state.json' };
   app.get('/api/monitor-status/:kind/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const kind = req.params.kind;
-    if (!['liquidity', 'utilization'].includes(kind) || !validHistoryWallet(req.params.address) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(400).json({ error: 'Choose a monitor and a valid wallet address.' }); return; }
-    const name = `${kind}-alert-state.json`, cached = monitorCache.get(name);
+    const name = Object.hasOwn(MONITOR_FILES, req.params.kind) ? MONITOR_FILES[req.params.kind] : null;
+    if (!name || !validHistoryWallet(req.params.address) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(400).json({ error: 'Choose a monitor and a valid wallet address.' }); return; }
+    const cached = monitorCache.get(name);
     try {
       let state = cached && cached.until > Date.now() ? cached.body : undefined;
       if (state === undefined) {
@@ -443,8 +444,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       input = parsePositionAlertInput(req.body);
       if (input.protocol === 'rysk' && input.positionId.split(':')[1] !== req.params.address.toLowerCase()) throw new Error();
     } catch { res.status(400).json({ error: 'Provide a valid position and alert rules. Utilization must be 0–100%; enabled percentage rules require a threshold.' }); return; }
-    if (!marketAlertsSupported(input.network, input.protocol, input.positionId) && (input.rules.newLiquidityAdded || input.rules.liquidityWithdrawn || input.rules.utilizationAbove.enabled)) {
-      res.status(400).json({ error: 'Market liquidity and utilization alerts are not available for this position: DeFiMon has no verified reading of its market.' }); return;
+    if (!marketAlertsSupported(input.network, input.protocol, input.positionId) && presentRules(input.rules).freeMoney) {
+      res.status(400).json({ error: 'The alert about free money is not available for this position: DeFiMon has no verified reading of its market.' }); return;
     }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
     if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving preferences is busy. Press Save alerts again shortly.' }); return; }

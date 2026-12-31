@@ -123,7 +123,7 @@ const keep = (file: WalletGuardFile, next: GuardWallet): WalletGuardFile => ({ .
 
 /** Loans that this reading found without a rule of their own. The remains of a loan, under `losses.minimumUsd`, are left out. */
 export function loansFound(portfolio: Portfolio, network: NetworkId, on: { address: string; since: string }, known: ReadonlySet<string>, keyOf: (w: PositionWatch) => string): PositionWatch[] {
-  return portfolio.protocols.filter(p => !p.chain || p.chain === networkNames[network]).flatMap(p => p.positions.filter(x => x.assets.some(a => a.borrowed > 0) && !(finite(x.debtUsd) && x.debtUsd < LOSSES.minimumUsd)).map((x): PositionWatch => ({ address: on.address, network, protocol: p.id, positionId: x.id, ruleUpdatedAt: on.since, borrowAprAboveSupplyApr: false, healthFactorBelow: true, positionAprBelowPercent: null, auto: true })))
+  return portfolio.protocols.filter(p => !p.chain || p.chain === networkNames[network]).flatMap(p => p.positions.filter(x => x.assets.some(a => a.borrowed > 0) && !(finite(x.debtUsd) && x.debtUsd < LOSSES.minimumUsd)).map((x): PositionWatch => ({ address: on.address, network, protocol: p.id, positionId: x.id, ruleUpdatedAt: on.since, healthFactorBelow: true, positionAprBelowPercent: null, auto: true })))
     .filter(w => !known.has(keyOf(w)));
 }
 

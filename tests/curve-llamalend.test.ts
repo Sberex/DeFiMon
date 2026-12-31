@@ -9,8 +9,7 @@ import {
 } from '../server/market-curve-llamalend';
 import { CURVE_FACTORIES } from '../server/deployments/curve-llamalend';
 import { positionLinks } from '../src/position-links';
-import { createLiquidityAlertReader } from '../server/liquidity-alert-reader';
-import { createUtilizationAlertReader } from '../server/utilization-alert-reader';
+import { createFreeMoneyReader } from '../server/free-money-reader';
 const addr = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address;
 const vault = addr(1),
   controller = addr(2),
@@ -352,7 +351,7 @@ it('uses full controller and vault addresses in market links', async () => {
   expect(links[0].address).toBe(vault);
   expect(links[0].url).toBe(`https://www.curve.finance/lend/ethereum/markets/${controller}/vault`);
 });
-it('verifies ownership for liquidity and utilization alerts at the pinned block', async () => {
+it('verifies ownership for the alert about free money at the pinned block', async () => {
   const { client } = fixture(1, { loan: true });
   const watch = {
     address: wallet,
@@ -361,14 +360,11 @@ it('verifies ownership for liquidity and utilization alerts at the pinned block'
     positionId: `curve-loan-${controller}`,
     ruleUpdatedAt: '2026-11-26T00:00:00Z',
   };
-  const liquidity = await createLiquidityAlertReader(() => client)(watch);
+  const liquidity = await createFreeMoneyReader(() => client)(watch);
   expect(liquidity.status).toBe('ok');
   expect(liquidity.readings[0].rawAmount).toBe(String(400n * E));
-  const utilization = await createUtilizationAlertReader(() => client)(
-    watch as any,
-  );
-  expect(utilization.status).toBe('ok');
-  expect(utilization.readings[0].utilizationPercent).toBe(60);
+  // A Curve loan is priced by its bands, so its size is not compared with the free money.
+  expect(liquidity.readings[0]).toMatchObject({ side: 'borrowed', own: null });
 });
 
 it('returns actual Curve contracts when discovery leaves the borrowed asset unrestricted',async()=>{

@@ -42,8 +42,8 @@ Replace `YOUR_DEDICATED_GITHUB_TOKEN` with your token. Keep the token in the hea
 ## 3. Test and activate
 
 1. Run **Test run** in cron-job.org. GitHub normally returns **204 No Content** when it accepts a dispatch; an empty response body is expected.
-2. Check [DeFiMon monitoring runs](https://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml). The run appears as `workflow_dispatch`. Open it and confirm both the liquidity and utilization steps pass.
-3. Check `analysis/liquidity-alert-state.json` and `analysis/utilization-alert-state.json`. For metrics with enabled watches, `lastRunEvent` becomes `external_scheduler` and `lastExternalRunAt` advances. `lastScheduledRunAt` continues to mean GitHub's native cron only.
+2. Check [DeFiMon monitoring runs](https://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml). The run appears as `workflow_dispatch`. Open it and confirm that the checks and the delivery step pass.
+3. Check `position-alert-state.json` and `free-money-state.json` in the [data folder](../operations/data-files.md). For alerts that are turned on, `lastRunEvent` becomes `external_scheduler` and `lastExternalRunAt` advances. `lastScheduledRunAt` continues to mean GitHub's native cron only.
 4. Save/enable the cron job, then verify **at least two unattended runs about five minutes apart**. One Test run confirms dispatch compatibility, not a working recurring schedule.
 5. In **Wallet overview → Alerts**, each enabled metric displays its latest external-triggered check. It warns if neither GitHub cron nor an external-triggered check has been recorded for 15 minutes, or if an enabled position could not be checked.
 
@@ -56,8 +56,8 @@ The same trigger also starts the [paper options worker](../options/README.md#run
 Existing files are unchanged:
 
 - `analysis/wallet-history.json`: saved alert preferences.
-- `analysis/liquidity-alert-state.json` and `analysis/utilization-alert-state.json`: baselines and heartbeat metadata.
-- `analysis/liquidity-alert-notifications.json` and `analysis/utilization-alert-notifications.json`: alert notifications.
+- `analysis/position-alert-state.json` and `analysis/free-money-state.json`: what was read last and when each kind of run was.
+- `analysis/position-alert-notifications.json` and `analysis/free-money-notifications.json`: the messages.
 
 GitHub's native cron remains enabled as a fallback. Workflow concurrency serializes native and external executions. Baselines and deterministic notification IDs avoid duplicate notifications from overlapping triggers. A 204 response means GitHub accepted the trigger, not that the tracker finished successfully; use the Actions result and JSON timestamps to verify completion.
 
