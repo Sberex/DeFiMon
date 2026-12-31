@@ -1,0 +1,101 @@
+# Signing in with a wallet
+
+**Status: built** (31 December 2026). The owner of a wallet proves with one signature that it is theirs. That opens the private parts of
+this wallet: the saved [answers about payments](../history/address-questions.md), and the choice who can see its History and Alerts.
+
+## Who can see what
+
+| Part | Nobody chose anything | The owner chose "Only me" |
+|---|---|---|
+| Positions, risk, rewards, Recommendations | Everyone | Everyone: it is public on the chain |
+| History and Alerts, with everything that can be set there | Everyone | The signed-in owner |
+| The history summary in Simple view, Claude and ChatGPT | Everyone | Simple view: the signed-in owner. Claude and ChatGPT: nobody |
+| "My answers", changing an answer, "Only me" itself | The signed-in owner | The signed-in owner |
+
+- Signing in changes nothing by itself. Only the choice "Only me" closes the two pages, and "Everyone" opens them again.
+- Our own jobs (the daily rebuild, the alerts) go on for a closed wallet. They may read, but not answer questions or change the choice.
+- Claude and ChatGPT can't sign in. For a closed wallet they say "The owner of this wallet keeps its history private."
+
+## Which wallets work
+
+Every wallet that shows itself to the page (EIP-6963, or the older `window.ethereum`) and signs with one private key: MetaMask, Rabby,
+Coinbase Wallet, Trust Wallet, OKX, Phantom, Brave and others, also with a Ledger or Trezor behind them. There is no list in the code.
+
+On a phone the wallet's own browser opens the page. A phone without one gets a link to MetaMask's browser, and that link carries no wallet address.
+
+Not yet: Safe and other contract wallets, passkey accounts (Base), and QR codes through WalletConnect. The last one shows addresses to an outside
+service, so the project's owner has to approve it first.
+
+## The text that is signed
+
+Sign-In with Ethereum ([ERC-4361](https://eips.ethereum.org/EIPS/eip-4361)), signed with `personal_sign`. It is not a transaction.
+
+```
+app.sberex.com wants you to sign in with your Ethereum account:
+0x5cA1ab1e…beef
+
+Sign in to DeFiMon to see your private pages. This proves that the wallet is yours. It is not a transaction and costs nothing.
+
+URI: https://app.sberex.com
+Version: 1
+Chain ID: 1
+Nonce: (20 letters and digits)
+Issued At: …
+Expiration Time: (5 minutes later)
+```
+
+A wallet compares the name in the text with the site that asks. People can sign in on app.sberex.com only (and on a server on one's own computer).
+
+## How it works
+
+1. The page makes a pair of keys in the browser (ECDSA P-256, Web Crypto). The private one can't be read or copied by any code, also not ours.
+2. `POST /api/auth/challenge` gets the address, the network number and the public key. The server returns the text and a sealed copy of its details.
+3. The wallet signs the text. `POST /api/auth/session` gets the signature, the sealed copy, and the browser key's signature under it. The server
+   writes the text again from the sealed copy, finds the address that signed it, and compares.
+4. The server returns a sealed session for that wallet and that browser key. It is good for 7 days. A browser can hold 10 wallets.
+5. Each private request carries the session (`Authorization: DeFiMon …`) and a fresh signature of the browser key under the method, the path, the
+   time and the session (`X-DeFiMon-Proof`). It is good for 2 minutes. A copied session is worth nothing without the key.
+
+**No cookies, no database.** Safari blocks cookies between app.sberex.com and the server on onrender.com. The server restarts often and has no
+database, so everything it needs is in the sealed texts. It seals them with keys derived (HKDF-SHA256) from `GDRIVE_REFRESH_TOKEN`, which Render has
+already, so there is nothing to set up. A changed token ends every sign-in. `SIGN_IN_SECRET` is only for a server without Google Drive. Without
+either, nobody can sign in and the private parts stay closed.
+
+**The choice** stands in `<wallet>-access.json` in the private Drive folder "DeFiMon wallet history months": who can see the pages, and the time of the
+last "Sign out everywhere", which ends every older session. The server reads it at most once a minute. When it can't be read, the private parts answer
+503 and stay closed.
+
+**Every route is listed.** `ROUTES` in `server/wallet-access.ts` names a level for each route with a wallet in its path. One that is missing is refused,
+and a test compares the list with the server's routes.
+
+| Route | What it does |
+|---|---|
+| `POST /api/auth/challenge`, `POST /api/auth/session` | Signing in. 20 requests a minute for one visitor |
+| `GET /api/wallet-history/<wallet>/access` | Who can see the pages, for the owner |
+| `POST /api/wallet-history/<wallet>/access` | `{ visibleTo: "owner" \| "everyone" }` or `{ signOutEverywhere: true }` |
+| `GET /api/wallet-history/<wallet>/answers` | The saved answers, for the owner |
+| `POST /api/wallet-history/<wallet>/answers/change` | Changes one of them, for the owner |
+
+A refusal is 401 when nobody is signed in and 403 when it is another wallet.
+
+## What it does not protect
+
+- **Money on the chain is public.** "Only me" hides what DeFiMon worked out and saved, not the wallet.
+- **Bad code in an open page** (a harmful browser extension, for example) can't copy the key, but it can use it while the page is open and sign requests
+  ahead of time. "Sign out everywhere" ends the session such requests need.
+- **Whoever has the wallet's key** is the owner to DeFiMon.
+- **Answers from before** were given without signing in. "My answers" marks them, so that the owner can check them.
+
+## Where the code is
+
+| Part | File |
+|---|---|
+| The text, the checks, the sealed session, the key for our own jobs | `server/sign-in.ts` |
+| Levels, the choice, the guard in front of every route | `server/wallet-access.ts`, `server/app.ts` |
+| Signing in and signed requests in the browser | `src/sign-in.ts` |
+| The button, the wallet window, "Only me", the closed page | `src/SignIn.tsx` |
+| "My answers" | `src/MyAnswers.tsx`, `server/address-answers.ts` |
+| Times and limits | `config/config.json`, group `signIn` |
+| Tests | `tests/wallet-sign-in.test.ts`, `e2e/wallet-sign-in.spec.ts` (with a key made for the test) |
+
+A new private request in the page must go through `walletFetch` (`src/sign-in.ts`), otherwise its owner is taken for a visitor.

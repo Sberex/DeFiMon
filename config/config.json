@@ -935,6 +935,21 @@
     "// answerSavesAtOnce": "Saved answers about addresses, and drafts of them",
     "answerSavesAtOnce": 4
   },
+  "// signIn": "Signing in with a wallet, which opens the private parts of that wallet",
+  "signIn": {
+    "// challengeMinutes": "The text to sign is good for this long",
+    "challengeMinutes": 5,
+    "// sessionDays": "A sign-in lasts this long on that browser",
+    "sessionDays": 7,
+    "// walletsAtOnce": "Wallets one browser can be signed in with",
+    "walletsAtOnce": 10,
+    "// triesPerMinute": "Sign-in tries of one visitor a minute",
+    "triesPerMinute": 10,
+    "// requestSeconds": "A signed private request is good for this long",
+    "requestSeconds": 120,
+    "// accessCacheSeconds": "\"Only me\" and \"Sign out everywhere\" reach every page after at most this long",
+    "accessCacheSeconds": 60
+  },
   "// testCases": "Wallets kept as test cases",
   "testCases": {
     "// minimumPositions": "A wallet is added when it has at least this many positions of one kind",

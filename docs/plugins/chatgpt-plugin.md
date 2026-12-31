@@ -108,7 +108,7 @@ Filters work on single positions before they are grouped, so a market shows its 
 | Field | Content |
 | --- | --- |
 | youHave | Net value, and what could not be read |
-| whyItChanged | Status `ready`, `none` (no history started) or `error` (not read), and the lines that explain the change |
+| whyItChanged | Status `ready`, `none` (no history started), `private` (the owner chose "Only me") or `error` (not read), and the lines that explain the change |
 | earnedSoFar | Earned, costs and what is kept over the history, or null without one |
 | earningAtTodaysRates | Monthly income and costs at today's rates. `ofWhichRewardsUsd` is the part that Merkl pays, for loans, coins, pools and shares of exchanges |
 | whatCouldGoWrong | Up to three dangers with the possible loss, why, and what would help. They can overlap |
@@ -124,7 +124,7 @@ The history may take 10 seconds, the exit check 5 to 20 (less when the wallet it
 - Keep unknown amounts separate from zero. When coverage is partial, display known subtotals and the affected networks. Inspect per-network timestamps and block numbers before comparing with Wallet overview.
 - The backend assumes one trusted proxy hop. Verify forwarding headers and enforce shared quotas at ingress before public access. Per process the endpoint reads two wallets at a time (the same wallet is read once for everyone who asks), five reward lookups and 20 safety grades or saved positions, each with their own room, so a slow wallet never blocks the other questions. Four step tests and two market searches (better rates, or where to lend or borrow) run at a time; a market search also counts in the website's limit of two. A wallet read is stopped after 75 seconds and the parts that are left are reported as not checked. An answer goes out after 55 seconds at the latest: when the wallet is not read by then, it says so, and the finished answer is kept three minutes for the next question. The same holds for the three tools about loans and markets. `get_portfolio` returns a `warning` when whole networks, protocols or position values could not be read, because its totals leave them out. The endpoint also allows 60 POSTs per IP per minute four portfolio calls per IP per minute, and eight calls per IP per minute of the three tools about loans and markets together. Verify costs and timeouts with a large wallet. ChatGPT may share outbound IPs.
 - Serve only the MCP route on a dedicated public plugin domain. Verify the sandbox UI in ChatGPT, confirm the app.sberex.com widget origin and complete privacy, support, financial policy and review requirements. This version has no directory listing.
-- `simpleView` includes the page's summary of a wallet's rebuilt history (up to 12 months), by the owner's decision of 23 December 2026. A wallet address alone authenticates nobody, so anyone can read that summary, as on the website. Add ownership checks before exposing more of stored History, such as the ledger.
+- `simpleView` includes the page's summary of a wallet's rebuilt history (up to 12 months), by the owner's decision of 23 December 2026. Anyone can read that summary, as on the website, until the wallet's owner [signs in](../operations/wallet-sign-in.md) on the website and chooses "Only me". The plugin can't sign in, so it then says only that the history is private. Never add more of stored History, such as the ledger or the saved answers.
 
 [OpenAI plugin quickstart](https://developers.openai.com/plugins/build/app-quickstart/) · [Submission guide](https://developers.openai.com/plugins/deploy/submission/)
 

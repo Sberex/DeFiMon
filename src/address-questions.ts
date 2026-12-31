@@ -2,7 +2,7 @@ import type { StatementLine } from './manifest';
 import type { HistoryPlace } from './networks';
 /**
  * Monthly questions: who is behind each address (docs/history/address-questions.md). The rebuild finds them, the History page asks
- * them, and the answers go to the wallet's private file, which no page and no reply of the server ever shows again. An
+ * them, and the answers go to the wallet's private file, which only its signed-in owner sees again, under "My answers". An
  * answer only chooses the line a payment stands on. All these lines are External capital or Not classified, so no answer
  * can create income.
  */
@@ -43,7 +43,9 @@ export interface QuestionsFile {
   version: 1; address: string; generatedAt: string; /** The time of the answers this rebuild used. */ answersAt: string | null;
   /** How many of `questions`, from the first, are asked this month. */ now: number;
   questions: AddressQuestion[]; left: LeftOver[]; money: QuestionMoney;
+  /** Payments that have an answer already, so that their owner can see and change it. Without the answers themselves. */ answered?: AnsweredPayments[];
 }
+export interface AnsweredPayments { key: string; direction: Direction; name: string | null; payments: QuestionPayment[] }
 /** All money from and to people and exchanges in the history, both ways added up, and what of it nobody has explained. */
 export interface QuestionMoney { total: number; notExplained: number }
 /** What the page gets: open questions only, and never an answer. */
@@ -60,6 +62,17 @@ export interface AnswerDraft { questions: { question: string; parts: { direction
 export interface DraftReply extends AnswerDraft { savedAt: string }
 /** What the page sends: the draft, and the time of the one it began with, so that a newer one is not overwritten. No questions deletes it. */
 export interface DraftInput extends AnswerDraft { basedOn: string | null }
+/** What the signed-in owner sees under "My answers": one entry for each person or exchange and direction. */
+export interface MyAnswer {
+  key: string; direction: Direction; name: string | null; addresses: string[]; usd: number;
+  /** The answer that later payments get too, or null when each payment has only its own. */ answer: AnswerId | null;
+  payments: (QuestionPayment & { answer: AnswerId })[];
+  /** Answered payments whose amounts are not known here before the next rebuild. */ unlisted: number;
+  savedAt: string; /** False when somebody who had not signed in gave one of these answers. */ signedIn: boolean;
+}
+export interface MyAnswers { address: string; /** The time of the newest answer or change. */ updatedAt: string | null; /** History does not use them all yet. */ waiting: boolean; answers: MyAnswer[] }
+/** One changed answer. `basedOn` is the `updatedAt` the page began with, so that a newer change is not overwritten. */
+export interface ChangeInput { basedOn: string; key: string; direction: Direction; answer: AnswerId; except?: { payment: string; answer: AnswerId }[] }
 /** What the saved report says about the questions: counts by month, never who or what. */
 export interface QuestionsSummary {
   answersAt: string | null; now: number; later: number; notExplained: number; /** Payments too small for a question of their own, when together they are worth one. */ small?: number;

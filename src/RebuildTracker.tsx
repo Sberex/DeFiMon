@@ -1,6 +1,6 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import { useEffect, useRef, useState } from 'react';
-import { apiUrl } from './api';
+import { walletFetch } from './sign-in';
 import { placeNames } from './networks';
 import { isRebuildActive, REBUILD_WATCH_MS, parseRebuildProgress, type RebuildProgress } from './wallet-months';
 
@@ -32,7 +32,7 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
   }, [address]);
   useEffect(() => {
     const controller = new AbortController();
-    fetch(apiUrl(`/api/wallet-history/${address}/progress`), { signal: controller.signal, cache: 'no-store' })
+    walletFetch(address, `/api/wallet-history/${address}/progress`, { signal: controller.signal, cache: 'no-store' })
       .then(async r => r.ok ? parseRebuildProgress(await r.json()) : null)
       .then(p => {
         if (controller.signal.aborted || !p || p.address.toLowerCase() !== address.toLowerCase()) return;

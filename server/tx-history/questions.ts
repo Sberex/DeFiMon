@@ -1,5 +1,5 @@
 import config from '../../config/config.json' with { type: 'json' };
-import { answerLine, type AddressQuestion, type AnswerId, type Direction, type LeftOver, type QuestionPayment, type QuestionsFile, type QuestionsSummary } from '../../src/address-questions.js';
+import { answerLine, type AddressQuestion, type AnswerId, type AnsweredPayments, type Direction, type LeftOver, type QuestionPayment, type QuestionsFile, type QuestionsSummary } from '../../src/address-questions.js';
 import type { StatementLine } from '../../src/manifest.js';
 import type { HistoryPlace } from '../../src/networks.js';
 import type { SavedAnswer, WalletAnswers } from '../address-answers.js';
@@ -105,7 +105,13 @@ export function sortMoney(input: QuestionInput): Sorted {
   const questions = open.map(q => question(input, q.key, q.kind, q.payments)), months: Record<string, number> = {};
   for (const q of open.slice(0, now)) for (const m of new Set(q.payments.map(p => monthOf(p.row.time)))) months[m] = (months[m] ?? 0) + 1;
   const unclear = [...waiting, ...known.filter(p => lines.get(p.row)?.startsWith('unexplained'))], notExplained = round(sum(unclear)), answersAt = input.answers?.updatedAt ?? null;
-  return { lines, file: { version: 1, address: input.address.toLowerCase(), generatedAt: input.generatedAt, answersAt, now, questions, left, money: { total: round(sum(payments)), notExplained } }, summary: { answersAt, now, later: open.length - now, notExplained, months, ...(sum(left) >= limit ? { small: left.reduce((n, l) => n + l.payments.length, 0) } : {}) } };
+  return { lines, file: { version: 1, address: input.address.toLowerCase(), generatedAt: input.generatedAt, answersAt, now, questions, left, money: { total: round(sum(payments)), notExplained }, answered: answeredOf(input, known) }, summary: { answersAt, now, later: open.length - now, notExplained, months, ...(sum(left) >= limit ? { small: left.reduce((n, l) => n + l.payments.length, 0) } : {}) } };
+}
+/** Every payment with an answer, by who sent or got it. Only the wallet's signed-in owner gets this list ("My answers"). */
+function answeredOf(input: QuestionInput, known: Payment[]): AnsweredPayments[] {
+  const groups = new Map<string, AnsweredPayments>();
+  for (const p of known) { const id = `${p.key}|${p.direction}`, group = groups.get(id) ?? { key: p.key, direction: p.direction, name: p.name, payments: [] }; group.payments.push(shown(input, p)); groups.set(id, group); }
+  return [...groups.values()];
 }
 const shown = (input: QuestionInput, p: Payment): QuestionPayment => ({ id: p.id, time: new Date(p.row.time * 1000).toISOString(), network: p.row.network, hash: p.row.hash, usd: round(p.usd), coins: coinsOf(input, p.row), ...(p.address ? { address: p.address } : {}) });
 function question(input: QuestionInput, key: string, kind: AddressQuestion['kind'], list: Payment[]): AddressQuestion {

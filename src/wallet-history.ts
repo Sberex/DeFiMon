@@ -36,7 +36,12 @@ export interface SavedWallet { address: string; lastCheckedAt: string; firstSeen
 export interface WalletHistoryFile { version: 1; wallets: SavedWallet[] }
 export interface WalletHistoryResponse {
   wallet: SavedWallet | null;
+  /** The owner chose "Only me" and this is what a visitor gets, or the choice could not be read right now. */ closed?: true | 'unknown';
   persistence: { mode: 'drive' | 'github' | 'local'; synced: boolean; message?: string };
+}
+/** What a visitor gets when the wallet's owner chose "Only me", or when that is not known: no alerts and no History settings. */
+export function forVisitor(saved: WalletHistoryResponse, closed: true | 'unknown' = true): WalletHistoryResponse {
+  if (!saved.wallet) return { ...saved, closed }; const { alerts: _a, limitAlerts: _l, loanAlerts: _o, historySchedule: _h, ...wallet } = saved.wallet; return { ...saved, wallet, closed };
 }
 const validAddress = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-f]{40}$/i.test(v) && !/^0x0{40}$/i.test(v);
 const iso = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;

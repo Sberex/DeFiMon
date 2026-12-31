@@ -43,11 +43,12 @@ async function pendleBases(portfolio: Portfolio, read: SimpleViewReaders['pendle
   const found = read ? await Promise.all(networkOrder.filter(n => chains.has(networkNames[n])).map(async n => [n, await within(read(n), PENDLE_WAIT_MS)] as const)) : [];
   return new Map(found.flatMap(([n, map]) => [...(map ?? [])].map(([token, base]) => [`${networkNames[n]}:${token}`, base] as const)));
 }
-type History = { state: 'ready'; past: Past } | { state: 'none' | 'error' };
+/** What `monthsFor` gives when the wallet's owner keeps the history to themselves (server/wallet-access.ts). */ export const PRIVATE_HISTORY = 'private';
+type History = { state: 'ready'; past: Past } | { state: 'none' | 'error' | 'private' };
 /** No history and a history that could not be read are told apart: the first is an answer, the second is not. */
 async function historyOf(address: string, read: SimpleViewReaders['monthsFor']): Promise<History> {
   if (!read) return { state: 'error' };
-  const found = await within(Promise.resolve().then(async (): Promise<History> => { const body = await read(address), p = body ? past(parseWalletMonths(body)) : null; return p ? { state: 'ready', past: p } : { state: 'none' }; }), HISTORY_WAIT_MS);
+  const found = await within(Promise.resolve().then(async (): Promise<History> => { const body = await read(address); if (body === PRIVATE_HISTORY) return { state: 'private' }; const p = body ? past(parseWalletMonths(body)) : null; return p ? { state: 'ready', past: p } : { state: 'none' }; }), HISTORY_WAIT_MS);
   return found ?? { state: 'error' };
 }
 /** Coin and market names are written by strangers, so no sentence that holds one may grow without a limit. */
@@ -66,7 +67,7 @@ export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<t
     whyItChanged: p ? {
       status: 'ready', from: p.from, to: p.to, valueAtStartUsd: p.opening, valueAtEndUsd: p.closing, summary: sentences(change(p) + '.', leftOut(p), roughStart(p), sinceHistory(p, netValue)),
       lines: p.why.map(l => ({ name: l.name, usd: l.usd, exactTerm: l.term, note: l.note ?? null })),
-    } : { status: history.state, summary: history.state === 'none' ? 'There is no history of this wallet yet. It can be started on the History page of DeFiMon.' : 'The history could not be read right now.' },
+    } : { status: history.state, summary: history.state === 'private' ? 'The owner of this wallet keeps its history private.' : history.state === 'none' ? 'There is no history of this wallet yet. It can be started on the History page of DeFiMon.' : 'The history could not be read right now.' },
     earnedSoFar: p ? { from: p.from, to: p.to, earnedUsd: p.earned, paidInCostsUsd: p.costs, youKeepUsd: p.keep, ofWhichRewardsUsd: p.rewards, aYearAtThisPaceUsd: p.aYear, note: sentences(yearText(p, s && !exchanges.length ? s.usual.value : null), notInEarned(p, exchanges)) } : null,
     earningAtTodaysRates: earning ? {
       earnsAMonthUsd: earning.earnedUsd, costsAMonthUsd: earning.paidUsd, youKeepAMonthUsd: earning.nplUsd, ofWhichRewardsUsd: monthlyMerkl(portfolio),

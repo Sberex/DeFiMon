@@ -22,7 +22,6 @@ export function apiUrl(path: string) {
   return `${apiBase()}${path}`;
 }
 /** Public JSON data files (wallet history, Cookbook, alerts, Telegram receipts) served by the API from Google Drive. */
-export function monitorStatusUrl(kind: 'positions' | 'free-money', address: string) { return liveApiMissing ? '#' : `${apiBase()}/api/monitor-status/${kind}/${address}`; }
 /**
  * Cookbook source. The public site (GitHub Pages) downloads analysis/cookbook.json straight from GitHub, so
  * Cookbook page views do not use the Render API's monthly bandwidth. Local and test servers use /api/cookbook.

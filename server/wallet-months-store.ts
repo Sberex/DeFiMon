@@ -1,15 +1,17 @@
 import { createDriveClient, driveCredentials, type DriveCredentials } from './google-drive.js';
-import { parseQuestions, questionsName, type DraftReply, type QuestionsReply } from '../src/address-questions.js';
-import { AnswerError, addAnswers, answersName, openQuestions, parseAnswers, type WalletAnswers } from './address-answers.js';
+import { parseQuestions, questionsName, type DraftReply, type MyAnswers, type QuestionsReply } from '../src/address-questions.js';
+import { AnswerError, addAnswers, answersName, changeAnswer, myAnswers, openQuestions, parseAnswers, type WalletAnswers } from './address-answers.js';
 import { draftName, newDraft, openDraft, parseDraft, type DraftFile } from './answer-draft.js';
+import { accessName, parseAccess, type AccessStore, type WalletAccess } from './wallet-access.js';
 import { UNSUPPORTED_PROTOCOLS_FILE, parseUnsupportedProtocols, type UnsupportedProtocolsFile } from '../src/unsupported-protocols.js';
 import { WALLET_MONTHS_FOLDER, parseRebuildProgress, parseWalletMonths, walletLedgerName, walletMonthsName, walletProgressName, type RebuildProgress, type WalletLedgerFile, type WalletMonthsReport } from '../src/wallet-months.js';
 /**
  * History → Months: the per-wallet report rebuilt from transactions, in the owner's Google Drive
  * (folder "DeFiMon wallet history months"). Written only by scripts/rebuild-wallet-history.ts (GitHub Actions),
- * read by the API. The API writes only the wallet's private answers and the draft of unfinished ones (docs/history/address-questions.md).
+ * read by the API. The API writes only the wallet's private answers, the draft of unfinished ones (docs/history/address-questions.md)
+ * and who may see the wallet's private parts (server/wallet-access.ts).
  */
-export interface WalletMonthsStore {
+export interface WalletMonthsStore extends AccessStore {
   months(address: string): Promise<WalletMonthsReport | null>;
   ledger(address: string): Promise<WalletLedgerFile | null>;
   /** Live progress of the wallet's latest rebuild (History's tracker). */
@@ -17,7 +19,11 @@ export interface WalletMonthsStore {
   /** The open questions about addresses, or null when there are none yet. Never an answer. */
   questions?(address: string): Promise<QuestionsReply | null>;
   /** Saves the owner's answers. Throws an AnswerError when they don't fit, and any other error when nothing was saved. */
-  answer?(address: string, input: unknown): Promise</** When the draft that is left was saved. */ string | null>;
+  answer?(address: string, input: unknown, signedIn?: boolean): Promise</** When the draft that is left was saved. */ string | null>;
+  /** The saved answers, for the signed-in owner only. */
+  myAnswers?(address: string): Promise<MyAnswers>;
+  /** Replaces one saved answer. Throws like `answer`. */
+  changeAnswer?(address: string, input: unknown): Promise<void>;
   /** The unfinished draft, or null. */
   draft?(address: string): Promise<DraftReply | null>;
   /** Saves or deletes the draft and returns the time it was saved, or null once there is none. Throws like `answer`. */
@@ -56,15 +62,34 @@ export function createWalletMonthsStore(drive: Drive): WalletMonthsStore {
         await writeDraft(address, kept?.id, next); return next?.savedAt ?? null;
       });
     },
-    answer(address, input) {
+    answer(address, input, signedIn) {
       return inTurn(async () => {
         const file = await questionsOf(address); if (!file) throw new AnswerError('There are no open questions for this wallet.', 409);
-        const before = await saved(address), next = addAnswers(file, before?.answers ?? null, input, new Date()), body = `${JSON.stringify(next)}\n`, now = await drive.find(answersName(address));
+        const before = await saved(address), next = addAnswers(file, before?.answers ?? null, input, new Date(), signedIn), body = `${JSON.stringify(next)}\n`, now = await drive.find(answersName(address));
         if ((now?.version ?? null) !== (before?.version ?? null)) throw new AnswerError('Somebody answered at the same moment. Load the page again.', 409);
         if (!drive.update || !drive.upload) throw new Error('This store is read only');
         if (now) await drive.update(now.id, body); else await drive.upload(answersName(address), body);
         // What was answered now leaves the draft. The answers are saved, so a failure here is no error: an answered question is never shown again anyway.
         try { const kept = await draftOf(address); const open = openDraft(file, next, kept?.draft ?? null); if (kept) await writeDraft(address, kept.id, open).catch(() => undefined); return open?.savedAt ?? null; } catch { return null; }
+      });
+    },
+    async myAnswers(address) { const [file, answers] = await Promise.all([questionsOf(address), saved(address)]); return myAnswers(address, file, answers?.answers ?? null); },
+    changeAnswer(address, input) {
+      return inTurn(async () => {
+        const [file, before] = await Promise.all([questionsOf(address), saved(address)]), next = changeAnswer(file, before?.answers ?? null, input, new Date()), now = await drive.find(answersName(address));
+        if (!now || now.version !== before?.version) throw new AnswerError('The answers were changed at the same moment. Load the page again.', 409);
+        if (!drive.update) throw new Error('This store is read only');
+        await drive.update(now.id, `${JSON.stringify(next)}\n`);
+      });
+    },
+    async access(address) { const body = await read(accessName(address)); return body ? parseAccess(body) : null; },
+    saveAccess(address, change) {
+      return inTurn(async () => {
+        if (!drive.update || !drive.upload) throw new Error('This store is read only');
+        const file = await drive.find(accessName(address)), before = file && parseAccess(JSON.parse(await drive.download(file.id)));
+        const next: WalletAccess = { version: 1, address, visibleTo: null, signedOutAt: null, ...before, ...change, updatedAt: new Date().toISOString() }, body = `${JSON.stringify(next)}\n`;
+        if (file) await drive.update(file.id, body); else await drive.upload(accessName(address), body);
+        return next;
       });
     },
     async months(address) { const body = await read(walletMonthsName(address)); return body ? parseWalletMonths(body) : null; },

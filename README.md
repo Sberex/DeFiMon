@@ -2,7 +2,7 @@
 
 [app.sberex.com](https://app.sberex.com) shows what a public wallet has in DeFi, what it earns, and how close its loans are to liquidation. It covers lending, liquidity pools, options, trading exchanges and rewards on Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM, Robinhood Chain, Polygon and Optimism.
 
-DeFiMon only reads: no wallet connection, no signature. The one exception is the separate [Morpho vault page](docs/lending/morpho-vault-actions.md). What can't be read is shown as unknown, never as zero. Figures are estimates, not financial advice.
+DeFiMon only reads: no wallet connection, no signature. The two exceptions are the separate [Morpho vault page](docs/lending/morpho-vault-actions.md) and [signing in with a wallet](docs/operations/wallet-sign-in.md), which opens an owner's private pages with one signed text and never with a transaction. What can't be read is shown as unknown, never as zero. Figures are estimates, not financial advice.
 
 ## Run it
 

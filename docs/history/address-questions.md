@@ -37,7 +37,7 @@ The trials covered 3 to 19 months. A history of many years has more to ask about
    went to one of them, the loss still counts.
 6. **"I don't know" is a good answer.** The money stays under Not explained yet. Nothing is guessed.
 7. **No answer can create income.** Answers only move money between the lines below. They can't set a price or prove that an app still owes money.
-8. **Ask once.** An answer covers past and future payments. Once saved, it can't be seen or changed. A new question appears only for a new
+8. **Ask once.** An answer covers past and future payments. Once saved, only the signed-in owner can see or change it. A new question appears only for a new
    address, a payment that stands out, or money that starts to flow the other way.
 
 | Answer | Money that came in | Money that went out |
@@ -83,7 +83,7 @@ still missed a large payment of another kind.
 1. **One at a time: check, then save.** The page asks one question, such as "Question 2 of 28". Money that came in and money that
    went out are two questions, also for the same name; those two are checked and saved together. The answers are shown once more, where they can
    be changed, and are saved. Then the owner goes on with the next question or stops. The check screen also shows how much money is unexplained before
-   and after. After saving, they can't be seen or changed, and the screen says so first.
+   and after. After saving, only the owner can see or change them, after [signing in](../operations/wallet-sign-in.md), and the screen says so first.
 2. **Save and finish later.** The button keeps everything chosen so far as a draft, also a question that is only half answered. Next time the page
    offers "Continue my answers" and shows the choices again. A draft changes nothing in History. A question leaves it once its answer is saved
    for good, and "Delete the draft" deletes the file. "One answer for everyone left" is not part of a draft, because new questions may have come since.
@@ -93,13 +93,17 @@ still missed a large payment of another kind.
    runs there too, so it never prints an answer.
 5. **Applied by the rebuild.** One rebuild starts when the owner stops or has answered everything, not after each answer, and every later rebuild reads the file too. If it can't start, or the owner just closes the page, the next daily one
    applies the answers. If it fails, the last good History stays and says that answers are waiting.
-6. **Only the effect is visible.** History shows the new totals and which months changed. No page or server reply returns a saved answer, and the
-   transaction list doesn't say who is behind an address.
+6. **Others see only the effect.** History shows the new totals and which months changed. No page or server reply returns a saved answer to anyone
+   but the signed-in owner, and the transaction list doesn't say who is behind an address.
+7. **"My answers"** stands on History once the owner has signed in. It lists every answer, largest first, with its payments. An answer can be changed
+   as a whole or for single payments. A change replaces the old answer, uses up none of the three questions of a month, and waits for "Correct my history now"
+   or the next daily rebuild. An answer that somebody gave without signing in is marked, so that the owner can check it.
 
-Four limits remain, because DeFiMon has no login:
+Four limits remain for a wallet whose owner did not sign in and choose "Only me":
 
 - **Totals are public.** Anyone who enters the wallet address sees them and can guess some answers.
-- **Anyone can answer.** DeFiMon asks "Is this your wallet?" but can't check it, so a stranger could answer first, and that answer would stay.
+- **Anyone can answer.** DeFiMon asks "Is this your wallet?" but checks it only for a signed-in owner, so a stranger could answer first. The owner sees that
+  answer under "My answers" and can change it.
 - **A draft is not secret.** Anyone who enters the wallet address can open, change or delete it until it is finished. The page says so beside the button.
 - **DeFiMon keeps private information.** The [privacy page](https://sberex.github.io/DeFiMon/privacy.html) says what is saved and how a person can
   have it deleted.
@@ -112,10 +116,11 @@ Four limits remain, because DeFiMon has no login:
 | Which exchange an address belongs to | `server/exchange-tags.ts`, `config/exchanges.json` |
 | A customer's deposit address at an exchange | `server/tx-history/deposit-addresses.ts` |
 | Sorting every payment and finding the questions | `server/tx-history/questions.ts` |
-| Checking and adding answers, and leaving out what was answered | `server/address-answers.ts` |
+| Checking, adding and changing answers, and leaving out what was answered | `server/address-answers.ts` |
 | Checking a draft and what of it is still open | `server/answer-draft.ts` |
 | Reading the open questions and saving the answers | `server/wallet-months-store.ts`, `server/app.ts` |
 | The questions on History | `src/AddressQuestions.tsx` |
+| "My answers" on History | `src/MyAnswers.tsx` |
 | Tests | `tests/address-questions.test.ts`, `e2e/address-questions.spec.ts` |
 
 **Limits** stand in `config/config.json` under `manifest.questions`: 3 a month, $500, 1% of the period's largest net value (at least $1), 95%, and
@@ -141,8 +146,8 @@ seven together. Money sent to one is the loss line `copied-address`, with its ow
 
 | File | Written by | Holds |
 |---|---|---|
-| `<wallet>-questions.json` | the rebuild, after the report | Every open question, largest first, and how many of them are asked this month |
-| `<wallet>-answers.json` | the server, when the owner saves | The answers. An answer is added and never replaced |
+| `<wallet>-questions.json` | the rebuild, after the report | Every open question, largest first, how many of them are asked this month, and the payments behind the saved answers |
+| `<wallet>-answers.json` | the server, when the owner saves | The answers. Only the signed-in owner can replace one |
 | `<wallet>-draft.json` | the server, with "Save and finish later" | Choices that are not final. The rebuild never reads it |
 
 `GET /api/wallet-history/<wallet>/questions` gives the open questions, less those answered since the rebuild, and says whether answers are waiting for
@@ -150,6 +155,10 @@ one. `POST /api/wallet-history/<wallet>/answers` checks every question and payme
 another question follows. It answers
 `{ saved, rebuild, requestedAt }`. An answered question is refused (409), and if Drive doesn't answer nothing is saved (503). The report itself
 carries only counts (`questions`): how many are open in each month, and which months the newest answers changed.
+
+`GET /api/wallet-history/<wallet>/answers` returns the saved answers with their payments, and `POST /api/wallet-history/<wallet>/answers/change` replaces one:
+`{ basedOn, key, direction, answer, except }`, where `basedOn` is the `updatedAt` the page began with (409 when the answers changed since). Both are for the
+signed-in owner only. A payment answered after the last rebuild has no amount yet; the reply only counts it (`unlisted`).
 
 `GET /api/wallet-history/<wallet>/draft` returns the draft. `/questions` only says when it was saved. `POST` on the same address saves
 `{ basedOn, questions }`, where `basedOn` is the time of the draft the page began with. If another window saved a newer one, it is refused (409). An

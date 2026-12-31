@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { apiUrl } from './api';
+import { walletFetch } from './sign-in';
 import { REBUILD_STARTED_EVENT } from './RebuildTracker';
 import { MAX_HISTORY_MONTHS, firstHistoryStart, historyStart, oneMonthEarlier, earliestAddedMonth, type HistorySchedule } from './history-schedule';
 import { parseWalletHistory, type WalletHistoryResponse } from './wallet-history';
@@ -30,7 +30,7 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
     if (!address || !available || requesting || extending || busy) return;
     setRequesting(true); setError(''); setMessage('');
     try {
-      const response = await fetch(apiUrl(`/api/wallet-history/${address}/rebuild`), { method: 'POST' });
+      const response = await walletFetch(address, `/api/wallet-history/${address}/rebuild`, { method: 'POST' });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.rebuild !== 'started') throw new Error(result.error);
       watch(result.requestedAt);
@@ -43,7 +43,7 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
     if (!address || !available || extending || earlier === null) return;
     setExtending(true); setError(''); setMessage('');
     try {
-      const response = await fetch(apiUrl(`/api/wallet-history/${address}/extend-history`), { method: 'POST' });
+      const response = await walletFetch(address, `/api/wallet-history/${address}/extend-history`, { method: 'POST' });
       const result = await response.json().catch(() => ({})) as WalletHistoryResponse & { error?: string; historyFrom?: string; rebuild?: string; requestedAt?: number };
       if (!response.ok || !result.wallet) throw new Error(result.error);
       result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0];
@@ -62,7 +62,7 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
     if (!address || !available || !enabled || stopping || extending) return;
     setStopping(true); setError(''); setMessage('');
     try {
-      const response = await fetch(apiUrl(`/api/wallet-history/${address}/history-schedule`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false, intervalHours: 24 }) });
+      const response = await walletFetch(address, `/api/wallet-history/${address}/history-schedule`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false, intervalHours: 24 }) });
       const result: WalletHistoryResponse & { error?: string } = await response.json().catch(() => ({}));
       if (!response.ok || !result.wallet || result.wallet.address.toLowerCase() !== address.toLowerCase()) throw new Error(result.error);
       result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0];

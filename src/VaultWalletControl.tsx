@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {Address} from 'viem';
 import type {VaultWalletProvider} from './vault-wallet';
 export interface WalletChoice {provider:VaultWalletProvider;info:{uuid:string;name:string;icon?:string}}
-function WalletIcon({choice}:{choice:WalletChoice|null}){
+export function WalletIcon({choice}:{choice:WalletChoice|null}){
  const icon=choice?.info.icon;
  const [failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[icon]);

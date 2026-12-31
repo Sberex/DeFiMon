@@ -123,6 +123,7 @@ This folder also holds the settings and scripts that the server and the tests us
 - [Deployment](operations/deployment.md): GitHub Pages, Render, custom domain
 - [Settings](operations/settings.md): every group in `config.json`
 - [Data files](operations/data-files.md): what is saved in Google Drive and on GitHub
+- [Signing in with a wallet](operations/wallet-sign-in.md): how owners open their private pages, "Only me"
 - [Privacy, security and analytics](operations/privacy-and-security.md)
 
 ## Research
