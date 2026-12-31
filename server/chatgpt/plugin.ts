@@ -185,8 +185,8 @@ export { limits };
 /** Finds the wallet behind a name first. The answer then names both, so the user can see whose wallet was read. */
 async function forWallet(readers: Readers, asked: string, read: (owner: Address) => Promise<Answer>): Promise<Answer> {
   const answer = async (owner: Address): Promise<Answer> => {
-    try { if (await readers.isSecret?.(owner)) return error('This wallet is private. Its owner can see it on app.sberex.com after signing in.'); }
-    catch { return error('DeFiMon could not check who may see this wallet. Try again in a few minutes.'); }
+    try { if (await readers.isSecret?.(owner)) return error('DeFiMon can’t show this wallet here. Sign in with it on app.sberex.com to see it.'); }
+    catch { return error('This wallet could not be read right now. Try again in a few minutes.'); }
     return read(owner);
   };
   if (isAccount(asked)) return answer(getAddress(asked));

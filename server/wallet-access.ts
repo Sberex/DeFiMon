@@ -1,6 +1,6 @@
 import type express from 'express';
 import config from '../config/config.json' with { type: 'json' };
-import { PRIVATE_WALLET } from '../src/site.js';
+import { SIGN_IN_FIRST } from '../src/site.js';
 import { privateWalletsFromEnv } from './cookbook-store.js';
 import { SignInError, type Session, type SignIn } from './sign-in.js';
 /**
@@ -59,6 +59,7 @@ export function createGate(signIn: SignIn, store: AccessStore | null, now: () =>
     const file = await store.saveAccess(address.toLowerCase(), change); cache.set(address.toLowerCase(), { until: now() + keep, value: Promise.resolve(file) }); return file;
   }
   const other = (session: Session | null, address: string) => !!session && session.address.toLowerCase() !== address.toLowerCase();
+  const unread = () => new SignInError('This wallet could not be read right now. Try again in a few minutes.', 503, 'unknown');
   const unknown = (reads: boolean) => new SignInError(`DeFiMon could not check who may see this page.${reads ? '' : ' Nothing was changed.'} Try again in a few minutes.`, 503, 'unknown');
   return {
     access, save, isSecret,
@@ -66,8 +67,8 @@ export function createGate(signIn: SignIn, store: AccessStore | null, now: () =>
     async locked(address: string) { return isSecret(address) && locked(address, await access(address)); },
     /** For a wallet that is named outside the path, such as the one connected on the vault page. */
     async checkSecret(req: express.Request, address: string) {
-      if (!isSecret(address)) return; let file: WalletAccess | null; try { file = await access(address); } catch { throw unknown(req.method === 'GET'); }
-      const session = signIn.who(req); if (locked(address, file) && !opens(session, address, file)) throw new SignInError(PRIVATE_WALLET, other(session, address) ? 403 : 401, 'secret');
+      if (!isSecret(address)) return; let file: WalletAccess | null; try { file = await access(address); } catch { throw unread(); }
+      const session = signIn.who(req); if (locked(address, file) && !opens(session, address, file)) throw new SignInError(SIGN_IN_FIRST, other(session, address) ? 403 : 401, 'sign-in');
     },
     /** Whether the wallet's own owner sent this request. */
     async isOwner(req: express.Request, address: string) { const s = signIn.who(req); return !!s && opens(s, address, await access(address)); },
@@ -80,18 +81,18 @@ export function createGate(signIn: SignIn, store: AccessStore | null, now: () =>
     async check(req: express.Request, address: string, route: string) {
       const level = Object.hasOwn(ROUTES, route) ? ROUTES[route]! : null, secret = isSecret(address); if (level === 'page' && !secret) return;
       const reads = req.method === 'GET' || req.method === 'HEAD'; if (level !== 'owner' && level && reads && signIn.isJob(req)) return;
-      let file: WalletAccess | null; try { file = await access(address); } catch { throw unknown(reads); }
+      let file: WalletAccess | null; try { file = await access(address); } catch { throw level === 'page' ? unread() : unknown(reads); }
       const session = signIn.who(req);
       if (opens(session, address, file)) {
         // The first sign-in locks the wallet. When that can't be saved, the next request tries again.
         if (secret && !file?.firstSignIn) await save(address, { firstSignIn: new Date(now()).toISOString() }).catch(() => console.warn('A private wallet could not be locked yet.'));
         return;
       }
-      if (locked(address, file)) throw new SignInError(PRIVATE_WALLET, other(session, address) ? 403 : 401, 'secret');
+      if (locked(address, file)) throw new SignInError(SIGN_IN_FIRST, other(session, address) ? 403 : 401, 'sign-in');
       if (level === 'page' || (level === 'private' && file?.visibleTo !== 'owner')) return;
       if (level === 'owner' && !signIn.enabled) throw new SignInError('Signing in is not set up on this server. Private parts stay closed.', 503, 'off');
       const status = other(session, address) ? 403 : 401;
-      if (level === 'owner') throw new SignInError(status === 403 ? 'You are signed in with another wallet.' : 'Sign in with this wallet to see this.', status, 'sign-in');
+      if (level === 'owner') throw new SignInError(status === 403 ? 'You are signed in with another wallet.' : SIGN_IN_FIRST, status, 'sign-in');
       throw new SignInError('The owner of this wallet keeps this page private.', status, 'private');
     },
   };

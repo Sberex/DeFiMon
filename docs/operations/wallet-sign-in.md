@@ -21,12 +21,14 @@ this wallet: the saved [answers about payments](../history/address-questions.md)
 A wallet in `PRIVATE_WALLETS` (a setting on Render, never in Git) goes further. After its owner has signed in for the first time, DeFiMon shows
 nothing about it to anyone else:
 
-- Every route with this wallet, also positions and rewards, answers "This wallet is private. Sign in with it to see it." The Morpho vault page does
-  too when this wallet is connected there.
+- Every route with this wallet, also positions and rewards, answers "Sign in with this wallet to see this." The Morpho vault page does too when
+  this wallet is connected there.
+- **Nothing says that the wallet is private** (owner's rule, 31 December 2026): no text, error code or label, on the website, in the server's answers
+  or in the plugins. The words are the same as for any private part that needs a sign-in.
 - Its ENS name answers the same, without the address (`/api/ens/:name`). The owner may type the name, sign in and see the wallet. ENS itself is
   public: anyone can look up there which address a name points to.
-- Claude and ChatGPT say "This wallet is private. Its owner can see it on app.sberex.com after signing in." They can't sign in, so they say nothing
-  more to the owner either.
+- Claude and ChatGPT say "DeFiMon can’t show this wallet here. Sign in with it on app.sberex.com to see it." They can't sign in, so they say
+  nothing more to the owner either.
 - Lists leave it out, also before the first sign-in: borrowers in Leveraged strategies, the `/protocols` page, [Cookbook](../markets/cookbook.md) and test cases.
 - When the owner signs out, everything about the wallet leaves the page. "Everyone" does not open such a wallet.
 
