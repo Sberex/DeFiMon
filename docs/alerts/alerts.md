@@ -1,6 +1,6 @@
 # Alerts
 
-What can be watched, how it is checked every five minutes, and how the message reaches Telegram. Setting up the trigger: [external scheduler](external-alert-scheduler.md).
+What can be watched, how it is checked every five minutes, and how the message reaches Telegram. What each alert means and when it is sent: [the six Telegram alerts](telegram-alerts.md). Setting up the trigger: [external scheduler](external-alert-scheduler.md).
 
 With the `GDRIVE_*` settings, every `analysis/…` file named here is in the private [Google Drive folder](../operations/data-files.md). What is said about GitHub commits holds for a setup without Google Drive.
 
@@ -66,7 +66,7 @@ One switch per loan, two messages. Both go by the limits that give the loan its 
 - The message says how far the collateral can still fall against the loan, and what brings the loan back to Lower risk: the dollars to pay back, `debt × (1 − health factor ÷ Lower risk limit)`, or to add as collateral, `collateral × (Lower risk limit ÷ health factor − 1)`. Neither is said when an end date or a limit for the debt closes the loan.
 - A loan within one coin such as BNB or HYPE gets its closer limits only with past prices. While those are missing, only the closest limits (1.01) count, so a gap in the prices sends no false message.
 
-Until 31 December 2026 this was one message below health factor 1.01 for every loan. Tested on 2,961 forced sales of loans whose coins move against each other (Morpho, January 2024 to December 2026, one price an hour), it came at least an hour before the sale in 36% of them, and a day before in 11%, with 3 to 4 messages a year for each loan. The two messages came an hour before in 91% and a day before in 85%. They are about 10 a year for each loan: 5 against BTC, 8 against ETH, 53 against HYPE, whose loans are often kept close to the limit. About one in eight is followed by a sale within seven days. For pegged loans the limit stays 1.01 and little changes (an hour before in 43% of 128 sales): when a pegged coin breaks, it often breaks at once. Past sales are no forecast.
+Until 31 December 2026 this was one message below health factor 1.01 for every loan. [Why the limits changed](telegram-alerts.md#1-a-forced-sale-is-near).
 
 **Tell me when a limit is crossed or a position weakens** is one switch for the whole wallet on Alerts. It is checked after the daily History rebuild, and each crossing is told once ([how it works](../accounting/defimon-manifest.md#when-a-limit-is-crossed)).
 
