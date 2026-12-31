@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { linesThrough, type LoanRateModel } from '../src/loan-rate.js';
 import type { Piece } from '../src/losses.js';
+import { riskLevelBands } from '../src/app-config.js';
 import { afterStep, amountAtLowerRisk, bridgeRisk, planStep, poolAnswer, safeHealth, stepAnswer, steppable, swapRisk, testStep, usualFall, type StepKind } from '../src/planned-step.js';
+/** Where Lower risk starts for these loans. */
+const LOWER = riskLevelBands.standard.watchBelow;
 // The Manifest's example: $100,000 of collateral, $70,000 owed, the lender counts 90% and a buyer gets 5% in a forced sale.
 const coin = (symbol: string, usd: number, limit = 0) => ({ coin: symbol, issuer: null, backing: null, moves: 'ETH' as const, symbol, usd, limit });
 /** A million USDC, 80% lent out at 5%. Past 90% the rate climbs to 45%. */
@@ -55,7 +58,7 @@ describe('a planned step is tested twice', () => {
     expect(planStep(loan({ healthFactor: 0.99 }), 'add', 10, 0.1).refused).toBeNull();
   });
   it('uses the tighter bands for coins with the same peg, and only offers loans it can test', () => {
-    expect(safeHealth(loan())).toBe(1.3); expect(safeHealth(loan({ pegged: true }))).toBe(1.03);
+    expect(safeHealth(loan())).toBe(LOWER); expect(safeHealth(loan({ pegged: true }))).toBe(riskLevelBands.pegged.watchBelow); expect(safeHealth(loan({ limits: { highBelow: 1.05, watchBelow: 1.12 } }))).toBe(1.12);
     expect(testStep(loan({ healthFactor: 1.05, pegged: true }), 0, 1).risk).toBe('lower'); expect(testStep(loan({ healthFactor: 1.05 }), 0, 1).risk).toBe('high');
     expect(steppable(loan())).toBe(true); expect(steppable(loan({ healthFactor: null }))).toBe(false); expect(steppable(loan({ debt: 0 }))).toBe(false); expect(steppable(loan({ coins: [coin('WETH', 1)] }))).toBe(false);
   });
@@ -63,9 +66,9 @@ describe('a planned step is tested twice', () => {
 describe('how much fits', () => {
   it('the amount for Lower risk ends exactly at its health factor', () => {
     const roomy = loan({ debt: 50_000, own: 50_000, healthFactor: 90 / 50 });
-    for (const kind of ['borrow', 'loop', 'take'] as StepKind[]) { const most = amountAtLowerRisk(roomy, kind)!; expect(most).toBeGreaterThan(0); expect(afterStep(roomy, kind, most).healthFactor, kind).toBeCloseTo(1.3, 9); }
-    // 70,000 − 90,000 ÷ 1.3, and 1.3 × 70,000 ÷ 90% − 100,000.
-    expect(amountAtLowerRisk(loan(), 'repay')).toBeCloseTo(70_000 - 90_000 / 1.3, 6); expect(amountAtLowerRisk(loan(), 'add')).toBeCloseTo(1.3 * 70_000 / 0.9 - 100_000, 6);
+    for (const kind of ['borrow', 'loop', 'take'] as StepKind[]) { const most = amountAtLowerRisk(roomy, kind)!; expect(most).toBeGreaterThan(0); expect(afterStep(roomy, kind, most).healthFactor, kind).toBeCloseTo(LOWER, 9); }
+    // 70,000 − 90,000 ÷ the limit, and the limit × 70,000 ÷ 90% − 100,000.
+    expect(amountAtLowerRisk(loan(), 'repay')).toBeCloseTo(70_000 - 90_000 / LOWER, 6); expect(amountAtLowerRisk(loan(), 'add')).toBeCloseTo(LOWER * 70_000 / 0.9 - 100_000, 6);
   });
   it('is nothing on the wrong side, and unknown without a health factor', () => {
     expect((['borrow', 'loop', 'take'] as StepKind[]).map(k => amountAtLowerRisk(loan(), k))).toEqual([0, 0, 0]);

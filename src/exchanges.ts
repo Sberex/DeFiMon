@@ -101,7 +101,7 @@ export interface Rooms extends Room { pools: Room[]; nearest: number | null; /**
 /** The bands of the health factor: a fall of 1 − 1/1.1 = 9.1% is what a health factor of 1.1 allows. */
 export function roomRisk(room: number | null): Risk {
   if (room === null) return 'unknown'; if (room <= 0) return 'liquidatable';
-  const { highBelow, watchBelow } = riskLevelBands.standard; return room < 1 - 1 / highBelow ? 'high' : room < 1 - 1 / watchBelow ? 'watch' : 'lower';
+  const { highBelow, watchBelow } = riskLevelBands.trading; return room < 1 - 1 / highBelow ? 'high' : room < 1 - 1 / watchBelow ? 'watch' : 'lower';
 }
 /** The same formula as Lighter's own price of a forced close: E + N·x = M·(1 + x). */
 export function roomOf(p: MarginPool): Room {

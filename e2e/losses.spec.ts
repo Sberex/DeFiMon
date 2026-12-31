@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 // Measured again every month: the expected figures follow the file.
 const rates = JSON.parse(readFileSync('config/risk-rates.json', 'utf8')), btcFall = rates.badMonth.fallPercent.BTC, broken = rates.coinBreak.other;
+const lowerFrom: number = JSON.parse(readFileSync('config/config.json', 'utf8')).riskLevels.standard.watchBelow;
 const address = '0x5ca1ab1e0000000000000000000000000000beef', usd3 = '0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc', usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', wbtc = '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599';
 const asset = (symbol: string, token: string, supplied: number, borrowed: number, limit: number | null, apr: number) => ({ symbol, address: token, supplied, borrowed, priceUsd: 1, collateral: supplied > 0, liquidationThreshold: limit, liquidationPriceUsd: null, ...(borrowed ? { borrowRate: { apr, note: '' } } : { supplyRate: { apr, note: '' } }) });
 /** 80% lent out. Past 90% the rate climbs to 40%. */
@@ -38,7 +39,8 @@ for (const width of [1440, 390]) test(`A planned step is tested with and without
   // 40,000 of WBTC at 80% against 20,000, then 30,000: a 20% fall is close to the limit, a 30% fall is over it.
   await expect(rows.nth(0)).toContainText('1.600'); await expect(rows.nth(0)).toContainText('1.067'); await expect(rows.nth(1)).toContainText('37.5%'); await expect(rows.nth(1)).toContainText('6.3%');
   await expect(answer).toContainText('After this step, a 20% fall would lead to a forced sale. With a 20% fall you would lose $1,500 more in this loan.');
-  await expect(rows.nth(3)).toContainText('$10,308');
+  // What to repay after the 20% fall until the loan is Lower risk again: that limit follows config.json.
+  await expect(rows.nth(3)).toContainText(`$${Math.round(30_000 - 40_000 * 0.8 * 0.8 / lowerFrom).toLocaleString('en-US')}`);
   await field('Borrow').fill('15000'); await expect(answer).toContainText('The lender would refuse this'); await expect(rows).toHaveCount(0);
   await field('Borrow').fill(''); await expect(answer).toContainText('Enter an amount');
   await field('What you plan').selectOption('Repay part of the loan'); await field('Repay').fill('20000'); await expect(answer).toContainText('there is no loan left');

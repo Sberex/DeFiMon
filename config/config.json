@@ -2,24 +2,89 @@
   "//": "Settings of DeFiMon. Each line that starts with // explains the setting below it. Change the numbers, not the names. The settings are in 8 categories, each under a line with =====. Token entries belong in token-matches.json. Full guide: docs/operations/settings.md",
 
   "// ===== 1. RISK AND WARNINGS =====": "How risk is judged, and when you are warned",
-  "// riskLevels": "Risk labels by health factor. At 1 or below a loan can always be liquidated",
+  "// riskLevels": "Risk labels by health factor, for each kind of loan. At 1 or below a loan can always be liquidated. High risk starts where about 1 in 10 past weeks would have closed such a loan, Watch closely where 1 in 100 would have. How the numbers were found: docs/risk/risk-thresholds-study.md",
   "riskLevels": {
-    "// standard": "Ordinary loans",
+    "// standard": "All loans that fit no other kind: other coins, and coins DeFiMon does not know. The past prices of each coin can make these limits stricter",
     "standard": {
       "// highBelow": "High risk below this health factor",
-      "highBelow": 1.1,
+      "highBelow": 1.2,
       "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
-      "watchBelow": 1.3
+      "watchBelow": 1.5
     },
-    "// pegged": "Loans where all coins follow the same price (dollar, ETH or BTC)",
+    "// pegged": "Loans where all coins follow the same price: dollar, ETH, BTC, or the same other currency",
     "pegged": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.01,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.02
+    },
+    "// peggedCoins": "Loans within one coin of the list alsoPegged, such as slisBNB against WBNB",
+    "peggedCoins": {
       "// highBelow": "High risk below this health factor",
       "highBelow": 1.01,
       "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
       "watchBelow": 1.03
     },
-    "// alsoPegged": "Staked and wrapped forms of these coins (`_follows` in token-matches.json) get the pegged limits too, but only while past prices of all coins of the loan are known, because these can make the label stricter",
-    "alsoPegged": ["BNB", "HYPE", "AVAX"],
+    "// alsoPegged": "Staked and wrapped forms of these coins (`_peg` or `_follows` in token-matches.json) get the limits of peggedCoins, but only while past prices of all coins of the loan are known, because these can make the label stricter",
+    "alsoPegged": ["BNB", "HYPE", "AVAX", "SOL", "POL", "MON", "LINK", "GOLD"],
+    "// currencies": "Loans between two currencies, such as euro coins against dollar coins",
+    "currencies": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.02,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.05
+    },
+    "// gold": "Gold coins against a currency",
+    "gold": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.05,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.12
+    },
+    "// bitcoin": "BTC and coins that stand for it, against a currency or gold",
+    "bitcoin": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.13,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.35
+    },
+    "// ether": "ETH and BNB with their staked forms, against a currency or gold",
+    "ether": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.18,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.4
+    },
+    "// bitcoinEther": "BTC, ETH and BNB against each other. They often move together",
+    "bitcoinEther": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.1,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.22
+    },
+    "// coinPairs": "Any other known coin against BTC, ETH or BNB",
+    "coinPairs": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.15,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.4
+    },
+    "// coinGroups": "Which coins, with their staked and wrapped forms, belong to the kinds gold, bitcoin and ether. The names are those of `_peg` in token-matches.json",
+    "coinGroups": {
+      "// gold": "Gold",
+      "gold": ["GOLD"],
+      "// bitcoin": "Bitcoin",
+      "bitcoin": ["BTC"],
+      "// ether": "Coins that move about as much as ETH",
+      "ether": ["ETH", "BNB"]
+    },
+    "// trading": "Trading accounts on exchanges. A health factor of 1.1 stands for a price move of 9.1% that closes the trades, 1.3 for 23.1%",
+    "trading": {
+      "// highBelow": "High risk below this health factor",
+      "highBelow": 1.1,
+      "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
+      "watchBelow": 1.3
+    },
     "// curve": "Curve LlamaLend, which has its own health in percent instead of a health factor",
     "curve": {
       "// highBelowPercent": "High risk below this health",
@@ -40,7 +105,11 @@
       "// leastPastDays": "A coin with fewer days of prices says nothing about the label",
       "leastPastDays": 180,
       "// pastSeconds": "A wallet check waits no longer than this for past prices. Late ones count at the next check",
-      "pastSeconds": 6
+      "pastSeconds": 6,
+      "// betweenDaysPercent": "Past prices are read once a day and miss the worst hours in between. Each measured price move counts this much more. Measured with hourly prices: 19% to 25%",
+      "betweenDaysPercent": 20,
+      "// dollarMovesPercent": "A dollar coin that fell by at least this much in 1 of 100 past weeks counts with its own prices and not as steady (apyUSD, sUSDat)",
+      "dollarMovesPercent": 10
     }
   },
   "// losses": "\"What could I lose?\"",

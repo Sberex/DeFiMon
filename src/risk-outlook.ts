@@ -1,5 +1,5 @@
 import { dateRisk, dateText } from './fixed-term';
-import { riskLevelBands, riskLimits, type RiskBands } from './app-config';
+import { alsoPegged, riskLevelBands, riskLimits, type RiskBands, type RiskGroup } from './app-config';
 import config from '../config/config.json' with { type: 'json' };
 import type { Asset, Position, Risk } from './types';
 /**
@@ -20,11 +20,14 @@ const finite = (n: number | null | undefined): n is number => typeof n === 'numb
 export const pledged = (a: Asset) => a.collateral ? a.collateralSupplied ?? a.supplied : 0;
 /** No price closes a loan with a limit for its debt, so only the days until interest reaches that limit count. */
 const NO_BANDS: RiskBands = { highBelow: 1, watchBelow: 1 };
-export const usualBands = (p: Pick<Position, 'riskBands' | 'debtLimit'>): RiskBands => p.debtLimit ? NO_BANDS : p.riskBands === 'pegged' ? riskLevelBands.pegged : riskLevelBands.standard;
+/** Every kind of loan that has limits of its own. The staked coins of `alsoPegged` are `pegged` too, and `pegFamily` tells them apart. */
+export type LoanGroup = Exclude<RiskGroup, 'standard' | 'trading' | 'peggedCoins'>;
+type Kind = Pick<Position, 'riskBands' | 'debtLimit' | 'pegFamily'>;
+export const usualBands = (p: Kind): RiskBands => p.debtLimit ? NO_BANDS : riskLevelBands[p.riskBands === 'pegged' && p.pegFamily && alsoPegged.has(p.pegFamily) ? 'peggedCoins' : p.riskBands ?? 'standard'];
 /** Where the labels of this loan start. */
-export const limitsOf = (p: Pick<Position, 'riskBands' | 'riskOutlook' | 'debtLimit'>): RiskBands => p.riskOutlook?.limits ?? usualBands(p);
+export const limitsOf = (p: Kind & Pick<Position, 'riskOutlook'>): RiskBands => p.riskOutlook?.limits ?? usualBands(p);
 /** Where the labels of this loan start, in words. */
-export const limitsText = (p: Pick<Position, 'riskBands' | 'riskOutlook' | 'debtLimit'>) => p.debtLimit
+export const limitsText = (p: Kind & Pick<Position, 'riskOutlook'>) => p.debtLimit
   ? `For this loan the days count and not the health factor: Watch closely starts at ${riskLimits.watchInterestDays} days, High risk at ${REACT_DAYS} days.`
   : `For this loan, High risk starts below health factor ${limitsOf(p).highBelow.toFixed(3)} and Watch closely below ${limitsOf(p).watchBelow.toFixed(3)}. Past prices are no forecast.`;
 
@@ -49,6 +52,8 @@ export function interestGap(assets: Asset[]): number | undefined {
 
 /** `weight`: this coin's part of the collateral (with the lender's limit) or of the debt. `prices`: by day number, or null for a coin that stays with the dollar. */
 export interface PastCoin { weight: number; prices: ReadonlyMap<number, number> | null }
+/** Prices of one moment a day miss the lowest ones in between, so each fall counts this much more. */
+const BETWEEN_DAYS = 1 + riskLimits.betweenDaysPercent / 100;
 /** For each past week, the health factor that a loan with these coins needed at its start to stay open. The largest first. */
 export function neededHealth(collateral: PastCoin[], debt: PastCoin[]): number[] {
   const moving = [...collateral, ...debt].flatMap(c => c.prices ? [c.prices] : []);
@@ -67,12 +72,12 @@ export function neededHealth(collateral: PastCoin[], debt: PastCoin[]): number[]
       if (Number.isFinite(ratio)) { known++; lowest = Math.min(lowest, ratio); }
     }
     // One missing day says little about a week, more of them say too much.
-    if (known >= REACT_DAYS - 1) needed.push(1 / lowest);
+    if (known >= REACT_DAYS - 1) needed.push(1 + (1 / lowest - 1) * BETWEEN_DAYS);
   }
   return needed.sort((a, b) => b - a);
 }
 /** The strictest of the usual bands, interest and past prices. Null when nothing is known about either. */
-export function riskOutlook(p: Pick<Position, 'assets' | 'healthFactor' | 'riskBands' | 'risk' | 'term' | 'debtLimit'>, needed: number[]): RiskOutlook | null {
+export function riskOutlook(p: Kind & Pick<Position, 'assets' | 'healthFactor' | 'risk' | 'term'>, needed: number[]): RiskOutlook | null {
   const health = p.healthFactor, bands = usualBands(p), gap = p.term ? undefined : p.debtLimit ? p.debtLimit.apr ?? undefined : interestGap(p.assets), known = needed.length >= riskLimits.leastPastDays;
   if (!finite(health) || health <= 1 || gap === undefined && !known) return null;
   /** With interest alone, a loan with this health factor is closed after so many days. */
