@@ -47,13 +47,18 @@ export function appOf({ info }: WalletChoice): WalletApp | undefined {
   const rdns = info.rdns?.toLowerCase(), name = info.name.trim().toLowerCase();
   return walletApps.find(app => rdns ? rdns === app.rdns || rdns.startsWith(`${app.rdns}.`) : name === app.name.toLowerCase());
 }
+/** The installed wallets, those of the list first and in its order. The browser gives them in the order in which they happened to load. */
+export function listedFirst(choices: readonly WalletChoice[]): WalletChoice[] {
+  const place = (c: WalletChoice) => { const app = appOf(c); return app ? walletApps.indexOf(app) : walletApps.length; };
+  return [...choices].sort((a, b) => place(a) - place(b));
+}
 /**
  * The wallet behind a provider that gives no name, as in the browsers of some phone apps. Many wallets call themselves MetaMask as well,
  * so that sites made for MetaMask work, and therefore MetaMask is asked last.
  */
 export function unnamedWallet(provider: VaultWalletProvider): WalletChoice {
   const set = provider as unknown as Record<string, unknown>, app = [...walletApps.slice(1), walletApps[0]!].find(a => a.flags.some(flag => set[flag] === true));
-  return { provider, info: app ? { uuid: 'injected', name: app.name, rdns: app.rdns, icon: walletLogo(app.id) } : { uuid: 'injected', name: 'Browser wallet' } };
+  return { provider, info: app ? { uuid: 'injected', name: app.name, rdns: app.rdns } : { uuid: 'injected', name: 'Browser wallet' } };
 }
 /** A phone has no wallet in its browser: each wallet's app has a browser of its own. An iPad calls itself a Mac. */
 export const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

@@ -90,12 +90,15 @@ test('Max preserves the exact Base WETH wallet balance when deposits are closed 
 });
 test('wallet chooser deduplicates installed providers, connects only after selection and disconnects without restoring stale account events',async({page})=>{
  await setup(page);
- await page.evaluate(()=>{const w=window as any,original=w.ethereum;w.providers={};for(const [uuid,name] of [['metamask','MetaMask'],['keplr','Keplr']]){const provider={...original};w.providers[uuid]=provider;for(let i=0;i<2;i++)window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{provider,info:{uuid,name,icon:'data:image/svg+xml;base64,PHN2Zy8+'}}}));}});
+ await page.evaluate(()=>{const w=window as any,original=w.ethereum;w.providers={};const svg='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>');for(const [uuid,name,icon] of [['keplr','Keplr',`\n${svg}`],['phantom','Phantom',`data:image/png;base64,${'A'.repeat(70000)}`],['metamask','MetaMask','data:image/png;base64,AAAA'],['new','New wallet','https://example.com/picture.png']]){const provider={...original};w.providers[uuid!]=provider;for(let i=0;i<2;i++)window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{provider,info:{uuid,name,icon}}}));}});
  expect(await page.evaluate(()=>(window as any).walletRequests)).toEqual([]);
  await expect(page.getByRole('button',{name:'Connect MetaMask',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});
- await expect(dialog).toBeVisible();await expect(dialog.locator('.vault-wallet-option')).toHaveCount(2);await expect(dialog.getByText('Installed',{exact:true})).toHaveCount(2);await expect(dialog.getByRole('button',{name:'Connect Browser wallet',exact:true})).toHaveCount(0);
+ await expect(dialog).toBeVisible();await expect(dialog.locator('.vault-wallet-option')).toHaveCount(4);await expect(dialog.getByText('Installed',{exact:true})).toHaveCount(4);await expect(dialog.getByRole('button',{name:'Connect Browser wallet',exact:true})).toHaveCount(0);
+ // Wallets of our list come first. A picture that is too large or broken is replaced by our logo, and one on another website is never loaded.
+ const rows=dialog.locator('.vault-wallet-option');await expect(rows).toHaveText([/MetaMask/,/Phantom/,/Keplr/,/New wallet/]);
+ await expect(rows.nth(0).locator('img')).toHaveAttribute('src',/wallet-logos\/metamask\.webp$/);await expect(rows.nth(1).locator('img')).toHaveAttribute('src',/wallet-logos\/phantom\.webp$/);await expect(rows.nth(2).locator('img')).toHaveAttribute('src',/^data:image\/svg\+xml,/);await expect(rows.nth(3).locator('.vault-wallet-icon')).toHaveText('N');
  await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();expect(await page.evaluate(()=>(window as any).walletRequests)).toEqual([]);
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect MetaMask',exact:true}).click();
  const accountButton=page.getByRole('button',{name:/Wallet account/});await expect(accountButton).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);
