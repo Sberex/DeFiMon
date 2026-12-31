@@ -15,7 +15,7 @@ import { DEFAULT_API_ORIGINS, apiOrigins } from './api-origin.js';
 import { firstGoodReading } from './first-good-reading.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
- * Checks saved "Borrow APR higher than supply APR", "Health factor is lower than 1.01" and
+ * Checks saved "Borrow APR higher than supply APR", "A forced sale is near" and
  * "Position total APR is lower than X%" rules. Each wallet/network is read through a DeFiMon server: the workflow runs
  * one on GitHub's machine, so the check uses no Render traffic, and asks the live one only when that fails
  * (the same check and numbers as the website, with matched Merkl reward APRs), using initiator=monitor so
@@ -64,7 +64,7 @@ try {
   const errors = observations.filter(o => o.status === 'error');
   // The workflow's log is public: wallets, positions and figures are printed only by a dry run.
   console.log(JSON.stringify({ mode: publish ? 'publish' : 'dry-run', checkedAt: runAt, ...summary, successful: observations.filter(o => o.status === 'ok').length, inactive: observations.filter(o => o.status === 'inactive').length, ...(publish ? publicChecks(observations) : { errors: errors.map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, message: o.message })), observations: observations.filter(o => o.status === 'ok').map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, metrics: o.metrics })), newNotifications: next.notifications.notifications.slice(notifications.notifications.length) }) }, null, 2));
-  if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, `### Position alerts (borrow APR, health factor, position APR)\n\nChecked ${watches.length} saved positions: ${observations.filter(o => o.status === 'ok').length} successful, ${errors.length} unavailable, ${summary.added} new notifications.\n`, { flag: 'a' });
+  if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, `### Position alerts (borrow APR, forced sale, position APR)\n\nChecked ${watches.length} saved positions: ${observations.filter(o => o.status === 'ok').length} successful, ${errors.length} unavailable, ${summary.added} new notifications.\n`, { flag: 'a' });
   if (errors.length) process.exitCode = 1;
 } catch (error) {
   console.error(`Position alert tracking failed (${error instanceof Error ? error.message.slice(0, 120) : 'error'}). Existing results and notifications were not replaced. Credentials are never printed.`);

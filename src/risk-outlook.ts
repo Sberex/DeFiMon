@@ -26,6 +26,8 @@ type Kind = Pick<Position, 'riskBands' | 'debtLimit' | 'pegFamily'>;
 export const usualBands = (p: Kind): RiskBands => p.debtLimit ? NO_BANDS : riskLevelBands[p.riskBands === 'pegged' && p.pegFamily && alsoPegged.has(p.pegFamily) ? 'peggedCoins' : p.riskBands ?? 'standard'];
 /** Where the labels of this loan start. */
 export const limitsOf = (p: Kind & Pick<Position, 'riskOutlook'>): RiskBands => p.riskOutlook?.limits ?? usualBands(p);
+/** The health factor under which the urgent Telegram message is sent: part of the way from the High risk limit to a forced sale at 1. */
+export const urgentBelow = (highBelow: number) => 1 + (highBelow - 1) * (1 - config.alerts.urgentPartPercent / 100);
 /** Where the labels of this loan start, in words. */
 export const limitsText = (p: Kind & Pick<Position, 'riskOutlook'>) => p.debtLimit
   ? `For this loan the days count and not the health factor: Watch closely starts at ${riskLimits.watchInterestDays} days, High risk at ${REACT_DAYS} days.`

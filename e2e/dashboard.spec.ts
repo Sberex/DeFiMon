@@ -2529,7 +2529,7 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await form.getByRole('checkbox', { name: 'Liquidity is withdrawn from the market' }).check();
   await form.getByRole('checkbox', { name: 'Utilization ratio higher than' }).check();
   await form.getByLabel('Utilization threshold (%)').fill('90');
-  await form.getByRole('checkbox', { name: 'Health factor is lower than 1.01' }).check();
+  await form.getByRole('checkbox', { name: 'A forced sale is near' }).check();
   await form.getByRole('checkbox', { name: 'Position total APR is lower than' }).check();
   await form.getByLabel('Position APR threshold (%)').fill('-1.5');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
