@@ -757,7 +757,11 @@
     "// longestWaitSeconds": "Longest pause a provider can ask for between two questions",
     "longestWaitSeconds": 10,
     "// blockedSeconds": "A provider that keeps asking for very long pauses is not asked for this long",
-    "blockedSeconds": 20
+    "blockedSeconds": 20,
+    "// compressFromBytes": "Questions to a node are compressed from this size, to save Render traffic. Shorter ones gain nothing",
+    "compressFromBytes": 1000,
+    "// compressAgainMinutes": "A node that refused a compressed question gets full-size ones for this long",
+    "compressAgainMinutes": 60
   },
   "// morpho": "Morpho's data service",
   "morpho": {
