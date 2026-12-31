@@ -1,6 +1,7 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import { nodeSettings } from '../src/app-config.js';
 import type { NetworkId } from '../src/types.js';
+import { sendSmall } from './compress.js';
 /**
  * Who is asked for blockchain data, in this order (owner's rule, 24 December 2026): the configured Alchemy key, the backup
  * Alchemy key (BACKUP_RPC), then free public nodes. The next one is asked only when the one before can't answer.
@@ -64,7 +65,7 @@ export const nodeInUse = (url: string | undefined): 'main' | 'backup' | 'public'
 const refused = () => new Response(JSON.stringify({ error: 'This Alchemy key can not be used now.' }), { status: 402, headers: { 'Content-Type': 'application/json' } });
 type Fetch = typeof fetch;
 /** Fetch that notices when Alchemy closes a key: its month is used up, or it is not valid (for this network). */
-export async function askNode(input: Parameters<Fetch>[0], init?: RequestInit, fetcher: Fetch = fetch): Promise<Response> {
+export async function askNode(input: Parameters<Fetch>[0], init?: RequestInit, fetcher: Fetch = sendSmall): Promise<Response> {
   const url = String(input instanceof Request ? input.url : input);
   if (!keyOf(url)) return fetcher(input, init);
   if (rests(url)) return refused();

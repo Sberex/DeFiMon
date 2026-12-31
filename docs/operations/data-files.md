@@ -18,6 +18,7 @@ With `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` set (
   - the public site downloads it straight from `raw.githubusercontent.com` (revalidated by ETag), and `GET /api/data/cookbook.json` redirects there. The Cookbook page therefore shows new wallet checks after up to ~15 minutes;
   - if the GitHub file is missing, the sync step (and the server's first save) copies the Drive version back to GitHub. The old Drive copy is kept as a backup.
 - All Drive data files are uploaded as compact JSON (no indentation).
+- **Questions to blockchain nodes are most of the traffic** (13 of 13.4 GB in December 2026; a check of all networks sent about 8 MB). Since then they are compressed for the nodes that accept it (`server/compress.ts`). A listed node that refuses gets the same question uncompressed. `compression` in `GET /api/health` shows which nodes accepted or refused since the last start.
 
 ## Wallet checks and manual prices
 

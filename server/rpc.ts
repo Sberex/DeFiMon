@@ -2,6 +2,7 @@ import parameters from '../config/config.json' with { type: 'json' };
 import { createPublicClient, defineChain, http, type ccipRequest } from 'viem';
 import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm, optimism, polygon, robinhood } from 'viem/chains';
 import type { RateNetworkId } from '../src/types.js';
+import { sendSmall } from './compress.js';
 import { networks } from './networks.js';
 import { askInTurn, askNode, nodesFor } from './nodes.js';
 import { withRpcSlot } from './rpc-limit.js';
@@ -34,7 +35,7 @@ export async function capRetryAfter(input: Parameters<typeof fetch>[0], init?: P
   const key = String(input instanceof Request ? input.url : input), now = Date.now(), state = throttled.get(key);
   if (state && state.until > now)
     return new Response(JSON.stringify({ error: 'Provider is rate limiting this server.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '0' } });
-  const response = await fetch(input, init);
+  const response = await sendSmall(input, init);
   const value = response.headers.get('Retry-After');
   if (value === null) return response;
   const seconds = /^\d+$/.test(value.trim()) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
