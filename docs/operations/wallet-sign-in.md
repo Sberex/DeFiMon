@@ -23,6 +23,8 @@ nothing about it to anyone else:
 
 - Every route with this wallet, also positions and rewards, answers "This wallet is private. Sign in with it to see it." The Morpho vault page does
   too when this wallet is connected there.
+- Its ENS name answers the same, without the address (`/api/ens/:name`). The owner may type the name, sign in and see the wallet. ENS itself is
+  public: anyone can look up there which address a name points to.
 - Claude and ChatGPT say "This wallet is private. Its owner can see it on app.sberex.com after signing in." They can't sign in, so they say nothing
   more to the owner either.
 - Lists leave it out, also before the first sign-in: borrowers in Leveraged strategies, the `/protocols` page, [Cookbook](../markets/cookbook.md) and test cases.

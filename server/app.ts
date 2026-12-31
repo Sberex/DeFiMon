@@ -46,7 +46,7 @@ import { applyMerklApr } from '../src/merkl-rates.js';
 import express from 'express';
 import { WalletNameError, resolveWalletName, type NameResolver } from './ens.js';
 import { apiCors } from './cors.js';
-import { createSignIn, JOB_HEADER, sendSignInError, signInRouter, type SignIn } from './sign-in.js';
+import { createSignIn, JOB_HEADER, sendSignInError, SignInError, signInRouter, type SignIn } from './sign-in.js';
 import { createGate, isVisibleTo } from './wallet-access.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/monitor-status.js';
@@ -243,8 +243,10 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // The website turns a wallet name into its address here first; every other route takes addresses only.
   app.get('/api/ens/:name', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    try { const found = await resolveName(req.params.name); seen(req, found.address); res.json(found); }
+    // The name of a private wallet does not lead anyone but its owner to the address.
+    try { const found = await resolveName(req.params.name); seen(req, found.address); await gate.checkSecret(req, found.address); res.json(found); }
     catch (error) {
+      if (error instanceof SignInError) { sendSignInError(res, error); return; }
       const known = error instanceof WalletNameError ? error : null;
       res.status(known?.kind === 'invalid' ? 400 : known?.kind === 'unknown' ? 404 : 503).json({ error: known?.message ?? 'Wallet names could not be looked up. Enter the wallet address.' });
     }
