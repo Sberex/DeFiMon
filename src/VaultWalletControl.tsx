@@ -2,12 +2,14 @@ import {useEffect,useRef,useState,type RefObject} from 'react';
 import type {Address} from 'viem';
 import type {VaultWalletProvider} from './vault-wallet';
 import {WalletList} from './WalletList';
+import {appOf,walletLogo} from './wallet-apps';
 export interface WalletChoice {provider:VaultWalletProvider;info:{uuid:string;name:string;icon?:string;/** The wallet's own name for itself, such as io.metamask. */rdns?:string}}
+/** The picture the wallet sends of itself, else the logo we have of it, else its first letter. A page never loads a picture from an address the wallet names. */
 export function WalletIcon({choice}:{choice:WalletChoice|null}){
- const icon=choice?.info.icon;
- const [failed,setFailed]=useState(false);
- useEffect(()=>setFailed(false),[icon]);
- return <span className="vault-wallet-icon" aria-hidden="true">{!failed&&icon&&(/^data:image\/(?:svg\+xml|png|webp|jpeg);/i.test(icon)&&icon.length<=65536||icon.startsWith(`${import.meta.env.BASE_URL}wallet-logos/`))?<img src={icon} alt="" onError={()=>setFailed(true)}/>:choice?.info.name.slice(0,1)??'◈'}</span>;
+ const sent=choice?.info.icon?.trim()??'',app=choice?appOf(choice):undefined;
+ const icons=[/^data:image\/(?:svg\+xml|png|webp|jpeg|gif)[;,]/i.test(sent)&&sent.length<=65536?sent:'',app?walletLogo(app.id):''].filter(Boolean);
+ const [failed,setFailed]=useState<string[]>([]),icon=icons.find(i=>!failed.includes(i));
+ return <span className="vault-wallet-icon" aria-hidden="true">{icon?<img key={icon} src={icon} alt="" onError={()=>setFailed(old=>[...old,icon])}/>:choice?.info.name.slice(0,1)??'◈'}</span>;
 }
 export function VaultWalletControl({choices,account,wallet,chain,explorer,disabled,pending,onConnect,onCancel,onDisconnect,page,opener}:{choices:WalletChoice[];account:Address|null;wallet:WalletChoice|null;chain:string;explorer:string;disabled:boolean;pending:boolean;onConnect:(choice:WalletChoice)=>Promise<boolean>;onCancel:()=>void;onDisconnect:()=>void;/** This page, to open in a wallet's app. */page:string;/** Opens the window from another button on the page. */opener:RefObject<(()=>void)|null>}){
  const dialog=useRef<HTMLDialogElement>(null),attempt=useRef(0);

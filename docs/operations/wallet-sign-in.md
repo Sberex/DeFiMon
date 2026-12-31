@@ -48,7 +48,7 @@ Trezor behind it. No list decides which one may connect. The same window serves 
 
 | Where | What the window shows |
 | --- | --- |
-| Computer, with wallets | Each one with its own name and logo. "Use another wallet" opens the others |
+| Computer, with wallets | Each one with its own name and logo, the 18 below first, then any other, such as Keplr. "Use another wallet" opens the rest |
 | Computer, without one | Where to get MetaMask, Rabby, Coinbase Wallet, OKX Wallet, Phantom, Trust Wallet, Brave Wallet, Rainbow, Zerion, Binance Wallet, and under "More wallets" Bitget, Bybit, Core, Enkrypt, Frame, OneKey, Talisman, TokenPocket |
 | Phone browser | "Open" for MetaMask, Rabby, Coinbase Wallet, OKX Wallet and Phantom: the page opens in that app's own browser. For every other app: "Copy the link" |
 | A wallet app's own browser | That wallet, by name also when it does not announce itself |
@@ -113,8 +113,8 @@ and a test compares the list with the server's routes.
 | `GET /api/wallet-history/<wallet>/answers` | The saved answers, for the owner |
 | `POST /api/wallet-history/<wallet>/answers/change` | Changes one of them, for the owner |
 
-A refusal is 401 when nobody is signed in and 403 when it is another wallet. Its `code` says why: `sign-in`, `private` ("Only me"), `secret` (a private
-wallet) or `unknown` (503, the choice could not be read).
+A refusal is 401 when nobody is signed in and 403 when it is another wallet. Its `code` says why: `sign-in`, `private` ("Only me")
+or `unknown` (503, the choice could not be read). A private wallet answers `sign-in`, like any request that needs one.
 
 ## What it does not protect
 

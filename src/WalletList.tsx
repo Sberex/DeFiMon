@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { appOf, onPhone, SHOWN_FIRST, walletApps, walletLogo, type WalletApp } from './wallet-apps';
+import { appOf, listedFirst, onPhone, SHOWN_FIRST, walletApps, walletLogo, type WalletApp } from './wallet-apps';
 import { WalletIcon, type WalletChoice } from './VaultWalletControl';
 import './styles/wallet-list.css';
 
@@ -14,7 +14,7 @@ const GetWallet = ({ app }: { app: WalletApp }) => <a className="wallet-app" hre
  */
 export function WalletList({ choices, verb, onChoose, page, copy = page }: { choices: WalletChoice[]; verb: string; onChoose: (choice: WalletChoice) => void; page: string; copy?: string }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null), found = new Set(choices.map(c => appOf(c)?.id)), others = walletApps.filter(app => !found.has(app.id));
-  const installed = choices.length > 0 && <div className="vault-wallet-options">{choices.map(c => <button key={c.info.uuid} type="button" className="vault-wallet-option" aria-label={`${verb} ${c.info.name}`} onClick={() => onChoose(c)}><WalletIcon choice={c} /><span>{c.info.name}</span><small>Installed</small><span aria-hidden="true">›</span></button>)}</div>;
+  const installed = choices.length > 0 && <div className="vault-wallet-options">{listedFirst(choices).map(c => <button key={c.info.uuid} type="button" className="vault-wallet-option" aria-label={`${verb} ${c.info.name}`} onClick={() => onChoose(c)}><WalletIcon choice={c} /><span>{c.info.name}</span><small>Installed</small><span aria-hidden="true">›</span></button>)}</div>;
   if (onPhone()) {
     if (installed) return installed; // The page is open in a wallet's app already.
     return <div className="wallet-apps"><h3>Open this page in your wallet app</h3><p>A wallet app has a browser of its own. This page finds the wallet there.</p>

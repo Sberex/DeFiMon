@@ -6,7 +6,7 @@ import { networkNames } from '../src/networks.js';
 import { SITE } from '../src/site.js';
 import type { NetworkId } from '../src/types.js';
 import { changeWalletNetwork, walletNetworks, type VaultWalletProvider } from '../src/vault-wallet.js';
-import { appOf, unnamedWallet, walletApps } from '../src/wallet-apps.js';
+import { appOf, listedFirst, unnamedWallet, walletApps } from '../src/wallet-apps.js';
 
 const vault = '0x60f410c7D3783Dba1C5e840346A86adE8bAA086F', page = `${SITE}${vaultPageHref('base', vault)}`;
 const provider = (flags: Record<string, unknown> = {}) => ({ request: async () => null, ...flags }) as unknown as VaultWalletProvider;
@@ -30,6 +30,10 @@ describe('the wallets of the specification', () => {
     expect([find('MetaMask', 'io.metamask'), find('MetaMask', 'io.metamask.mobile'), find('Rabby Wallet'), find('OKX Wallet', 'com.okex.wallet')]).toEqual(['metamask', 'metamask', 'rabby', 'okx']);
     // Another wallet may call itself MetaMask. Its own name counts.
     expect([find('MetaMask', 'com.example.copy'), find('A new wallet', 'com.example'), find('A new wallet')]).toEqual([undefined, undefined, undefined]);
+  });
+  it('stand before other installed wallets, which keep their order', () => {
+    const installed = [['Keplr', 'app.keplr'], ['Phantom', 'app.phantom'], ['MetaMask', 'io.metamask'], ['Cosmostation Wallet', 'io.cosmostation'], ['TronLink', 'org.tronlink.www']];
+    expect(listedFirst(installed.map(([name, rdns]) => ({ provider: provider(), info: { uuid: rdns!, name: name!, rdns } }))).map(c => c.info.name)).toEqual(['MetaMask', 'Phantom', 'Keplr', 'Cosmostation Wallet', 'TronLink']);
   });
   it('get their name when they do not announce themselves, although many say they are MetaMask', () => {
     const name = (flags: Record<string, unknown>) => unnamedWallet(provider(flags)).info.name;
