@@ -444,8 +444,9 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       input = parsePositionAlertInput(req.body);
       if (input.protocol === 'rysk' && input.positionId.split(':')[1] !== req.params.address.toLowerCase()) throw new Error();
     } catch { res.status(400).json({ error: 'Provide a valid position and alert rules. Utilization must be 0–100%; enabled percentage rules require a threshold.' }); return; }
-    if (!marketAlertsSupported(input.network, input.protocol, input.positionId) && presentRules(input.rules).freeMoney) {
-      res.status(400).json({ error: 'The alert about free money is not available for this position: DeFiMon has no verified reading of its market.' }); return;
+    const { freeMoney, borrowMore } = presentRules(input.rules);
+    if (!marketAlertsSupported(input.network, input.protocol, input.positionId) && (freeMoney || borrowMore)) {
+      res.status(400).json({ error: 'The alerts about the market are not available for this position: DeFiMon has no verified reading of its market.' }); return;
     }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
     if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving preferences is busy. Press Save alerts again shortly.' }); return; }

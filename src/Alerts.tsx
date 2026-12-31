@@ -10,17 +10,31 @@ import { marketAlertsSupported } from './alert-support';
 import { LOSSES } from './losses';
 import { POOLED_LIMITS } from './yieldbasis';
 import { limitsOf, urgentBelow } from './risk-outlook';
-import type { Portfolio } from './types';
+import { roomToTarget } from './loan-rate';
+import type { Portfolio, Position } from './types';
 import config from '../config/config.json' with { type: 'json' };
 const LIMITS = LOSSES.limits, WATCH = config.alerts;
 type Entry = ReturnType<typeof alertPositions>[number];
-interface FormRules { forcedSale: boolean; costs: boolean; percent: string; freeMoney: boolean }
+interface FormRules { forcedSale: boolean; costs: boolean; percent: string; freeMoney: boolean; borrowMore: boolean }
 /** The saved alerts as the form shows them. A level that was typed and switched off stays in its field. */
 function formRules(saved?: PositionAlerts): FormRules {
-  const rules = saved?.rules ?? defaultAlertRules(), { forcedSale, costsBelowPercent, freeMoney } = presentRules(rules);
-  return { forcedSale, costs: costsBelowPercent !== null, percent: String(costsBelowPercent ?? rules.positionAprBelow.thresholdPercent ?? 0), freeMoney };
+  const rules = saved?.rules ?? defaultAlertRules(), { forcedSale, costsBelowPercent, freeMoney, borrowMore } = presentRules(rules);
+  return { forcedSale, costs: costsBelowPercent !== null, percent: String(costsBelowPercent ?? rules.positionAprBelow.thresholdPercent ?? 0), freeMoney, borrowMore };
+}
+const share = (v: number) => `${Number((v * 100).toFixed(1))}%`, amount = (v: number) => v.toLocaleString('en-US', v >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 3 });
+/** Where the market of each loan stands now, from the same rate rules that the alert uses. */
+function marketNow(position: Position): string[] {
+  return position.assets.filter(a => a.borrowed > 0 && a.loanRate !== undefined).map(({ symbol, loanRate }) => {
+    const room = loanRate && roomToTarget(loanRate);
+    if (!room) return loanRate ? `The ${symbol} market has no target, so nothing can be told about it.` : `The target of the ${symbol} market could not be read now.`;
+    return `${symbol}: ${share(room.use)} is lent out now, the target is ${share(room.target)}.${room.coins > 0 ? ` About ${amount(room.coins)} ${symbol} can be borrowed before it is back there.` : ''}`;
+  });
 }
 function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved }: { entry: Entry; address: string; saved?: PositionAlerts; snapshot: object; disabled: boolean; /** The whole wallet is watched, so this loan is too. */ watched: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
+  // Positions without a readable lending market (savings and staking) keep a saved alert about it visible only so it can be turned off.
+  const { position } = entry, market = marketAlertsSupported(entry.network, entry.protocol.id, position.id), owes = position.assets.some(a => a.borrowed > 0), high = limitsOf(position).highBelow;
+  /** A position that is closed or could not be read may have been a loan. */
+  const loan = owes || !position.assets.length;
   const [rules, setRules] = useState(() => formRules(saved)), change = (part: Partial<FormRules>) => setRules({ ...rules, ...part });
   const [saving, setSaving] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('');
   useEffect(() => {
@@ -30,8 +44,8 @@ function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved
     event.preventDefault(); if (disabled || saving) return;
     let input;
     try {
-      const { forcedSale, costs, percent, freeMoney } = rules;
-      input = parsePositionAlertInput({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id, rules: rulesToSave({ forcedSale, costs: { enabled: costs, percent: percent.trim() === '' ? null : Number(percent) }, freeMoney }) });
+      const { forcedSale, costs, percent, freeMoney } = rules, borrowMore = loan && rules.borrowMore;
+      input = parsePositionAlertInput({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id, rules: rulesToSave({ forcedSale, costs: { enabled: costs, percent: percent.trim() === '' ? null : Number(percent) }, freeMoney, borrowMore }) });
     } catch { setError('Enter a percent for the alert about what the position earns. 0 means: tell me when it loses money.'); return; }
     setSaving(true); setError(''); setMessage('Saving alert preferences…');
     try {
@@ -45,8 +59,6 @@ function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved
     } catch { setMessage(''); setError('Alert preferences could not be saved. Your selections are still here; press Save alerts to retry.'); }
     finally { setSaving(false); }
   }
-  // Positions without a readable lending market (savings and staking) keep a saved alert about it visible only so it can be turned off.
-  const { position } = entry, market = marketAlertsSupported(entry.network, entry.protocol.id, position.id), owes = position.assets.some(a => a.borrowed > 0), high = limitsOf(position).highBelow;
   return <form className="alert-form" aria-label={`Alert rules for ${position.label}`} onSubmit={save}>
     <fieldset disabled={disabled || saving}><legend>Tell me when</legend>
       <label className="alert-option"><input type="checkbox" checked={rules.forcedSale} onChange={e => change({ forcedSale: e.target.checked })} />A forced sale is near</label>
@@ -55,7 +67,9 @@ function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved
       <p className="alert-note">{owes ? 'The average of 24 hours, after interest and with rewards. With 0: when the loan costs more than it earns.' : 'The average of 24 hours, with rewards. With 0: when it loses money.'}</p>
       {(market || rules.freeMoney) && <label className="alert-option"><input type="checkbox" checked={rules.freeMoney} onChange={e => change({ freeMoney: e.target.checked })} />Free money in its market changes a lot</label>}
       {market && position.assets.length > 0 && <p className="alert-note">{owes ? 'Free money is what can still be borrowed.' : 'Free money is what lenders can take out now. You are told when it is less than your deposit.'} A message when it falls by {WATCH.freeMoneyFallPercent}% or grows by {WATCH.freeMoneyRisePercent}%, at most once in {WATCH.freeMoneyWaitDays} days.</p>}
-      {!market && <p className="alert-note">There is no alert about free money here: this position has no lending market that DeFiMon can read.{rules.freeMoney ? ' Turn it off and save.' : ''}</p>}
+      {loan && (market || rules.borrowMore) && <label className="alert-option"><input type="checkbox" checked={rules.borrowMore} onChange={e => change({ borrowMore: e.target.checked })} />I can borrow more</label>}
+      {market && owes && <p className="alert-note">Sent at the next check when the lent out part of the market falls {WATCH.borrowMoreBelowTargetPoints} percentage point{WATCH.borrowMoreBelowTargetPoints === 1 ? '' : 's'} under its target. Above the target the rate climbs steeply.{marketNow(position).map(line => ` ${line}`).join('')}</p>}
+      {!market && <p className="alert-note">There is no alert about free money here: this position has no lending market that DeFiMon can read.{rules.freeMoney || loan && rules.borrowMore ? ' Turn it off and save.' : ''}</p>}
       <button className="secondary" type="submit">{saving ? 'Saving alerts…' : 'Save alerts'}</button>
     </fieldset>
     {saved && <p className="alert-saved-at">Last saved: <time dateTime={saved.updatedAt}>{new Date(saved.updatedAt).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time></p>}

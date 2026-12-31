@@ -62,7 +62,8 @@ the owner's yes and an off switch in `config/config.json` (`exchanges.ask`).
      `server/position-pools.ts`, `src/position-links.ts`, `src/merkl-wallet.ts`, the name in `server/telegram-alerts.ts`,
      `server/tx-history/protocol-deployments.ts`, and the protocol lists in `tests/combined-portfolio.test.ts`;
    - **alert about free money:** `server/free-money-reader.ts` and `src/alert-support.ts` together. A deposit is read without the
-     borrowing cap. Without a reader the page must not offer the alert;
+     borrowing cap. Without a reader the page must not offer the alert. "You can borrow more" also needs the loan
+     to pass through `loans(…)` there, with a position that `server/position-pools.ts` can read;
    - **copy of Aave v3:** one line in `server/deployments/aave-pools.ts` lets rates, markets and alerts know the pool. A short adapter,
      the names and the other places above are still needed ([HyperLend](https://github.com/Sberex/DeFiMon/pull/219) is the model);
    - **perp exchange:** a reader in `server/exchanges/`, its id in `src/exchanges.ts`, the switch in `exchanges.ask`, its color in `src/NetworksBreakdown.tsx`.

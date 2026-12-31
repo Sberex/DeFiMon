@@ -7,6 +7,7 @@ export interface AlertRules {
   borrowAprAboveSupplyApr: boolean;
   newLiquidityAdded: boolean;
   liquidityWithdrawn: boolean;
+  /** Since 31 December 2026. Rules saved before have no such field. */ borrowMore?: boolean;
   utilizationAbove: PercentageAlert;
   healthFactorBelow: { enabled: boolean; threshold: number };
   positionAprBelow: PercentageAlert;
@@ -14,17 +15,18 @@ export interface AlertRules {
 export interface PositionAlertInput { network: keyof typeof networkNames; protocol: string; positionId: string; rules: AlertRules }
 export interface PositionAlerts extends PositionAlertInput { updatedAt: string }
 /** What a position is watched for now. */
-export interface PresentRules { forcedSale: boolean; /** "A loan costs more than it earns": the yearly percent under which the average of 24 hours is told, 0 or your own. Null when it is off. */ costsBelowPercent: number | null; freeMoney: boolean }
+export interface PresentRules { forcedSale: boolean; /** "A loan costs more than it earns": the yearly percent under which the average of 24 hours is told, 0 or your own. Null when it is off. */ costsBelowPercent: number | null; freeMoney: boolean; /** "You can borrow more". */ borrowMore: boolean }
 /**
  * Until 31 December 2026 there were two switches for what a loan costs and three for the free money of its market. The saved format stayed,
  * so every saved choice counts on: "borrow APR above supply APR" is a level of 0, and any of the three market switches means free money.
+ * "New liquidity added" also asked for what "You can borrow more" says now.
  */
 export function presentRules(r: AlertRules): PresentRules {
   const own = r.positionAprBelow.enabled ? r.positionAprBelow.thresholdPercent : null;
-  return { forcedSale: r.healthFactorBelow.enabled, costsBelowPercent: r.borrowAprAboveSupplyApr ? Math.max(0, own ?? 0) : own, freeMoney: r.newLiquidityAdded || r.liquidityWithdrawn || r.utilizationAbove.enabled };
+  return { forcedSale: r.healthFactorBelow.enabled, costsBelowPercent: r.borrowAprAboveSupplyApr ? Math.max(0, own ?? 0) : own, freeMoney: r.newLiquidityAdded || r.liquidityWithdrawn || r.utilizationAbove.enabled, borrowMore: r.borrowMore ?? r.newLiquidityAdded };
 }
 /** The saved format of the present rules. `percent` is kept when the switch is off. */
-export const rulesToSave = (r: { forcedSale: boolean; costs: { enabled: boolean; percent: number | null }; freeMoney: boolean }): AlertRules => ({ ...defaultAlertRules(), healthFactorBelow: { enabled: r.forcedSale, threshold: SAVED_THRESHOLD }, positionAprBelow: { enabled: r.costs.enabled, thresholdPercent: r.costs.percent }, newLiquidityAdded: r.freeMoney, liquidityWithdrawn: r.freeMoney });
+export const rulesToSave = (r: { forcedSale: boolean; costs: { enabled: boolean; percent: number | null }; freeMoney: boolean; borrowMore: boolean }): AlertRules => ({ ...defaultAlertRules(), healthFactorBelow: { enabled: r.forcedSale, threshold: SAVED_THRESHOLD }, positionAprBelow: { enabled: r.costs.enabled, thresholdPercent: r.costs.percent }, newLiquidityAdded: r.freeMoney, liquidityWithdrawn: r.freeMoney, borrowMore: r.borrowMore });
 /** Saved rules still carry the one health factor of the older alert. Each loan's own High risk limit counts now (server/position-alert-tracker.ts). */
 const SAVED_THRESHOLD = 1.01;
 export const alertScopeKey = (v: Pick<PositionAlertInput, 'network' | 'protocol' | 'positionId'>) => JSON.stringify([v.network, v.protocol, v.positionId.toLowerCase()]);
@@ -48,12 +50,12 @@ export function parsePositionAlertInput(value: unknown): PositionAlertInput {
     if (!keys(r, ['rysk', ...Object.keys(disabled)]) || Object.entries(disabled).some(([k,v]) => k in r && (k === 'healthFactorBelow' ? !object(r[k]) || !keys(r[k], ['enabled', 'threshold']) || r[k].enabled !== false || !threshold(r[k].threshold) : JSON.stringify(r[k]) !== JSON.stringify(v)))) return fail();
     return { network: value.network, protocol: 'rysk', positionId: value.positionId, rules: { ...disabled, rysk: { enabled: r.rysk.enabled, proximityPercent, overdueHours } } };
   }
-  if (!keys(r, ['borrowAprAboveSupplyApr', 'newLiquidityAdded', 'liquidityWithdrawn', 'utilizationAbove', 'healthFactorBelow', 'positionAprBelow']) || typeof r.borrowAprAboveSupplyApr !== 'boolean' || r.newLiquidityAdded !== undefined && typeof r.newLiquidityAdded !== 'boolean' || r.liquidityWithdrawn !== undefined && typeof r.liquidityWithdrawn !== 'boolean' || !object(r.healthFactorBelow) || !keys(r.healthFactorBelow, ['enabled', 'threshold']) || typeof r.healthFactorBelow.enabled !== 'boolean' || !threshold(r.healthFactorBelow.threshold)) return fail();
+  if (!keys(r, ['borrowAprAboveSupplyApr', 'newLiquidityAdded', 'liquidityWithdrawn', 'borrowMore', 'utilizationAbove', 'healthFactorBelow', 'positionAprBelow']) || typeof r.borrowAprAboveSupplyApr !== 'boolean' || r.newLiquidityAdded !== undefined && typeof r.newLiquidityAdded !== 'boolean' || r.liquidityWithdrawn !== undefined && typeof r.liquidityWithdrawn !== 'boolean' || r.borrowMore !== undefined && typeof r.borrowMore !== 'boolean' || !object(r.healthFactorBelow) || !keys(r.healthFactorBelow, ['enabled', 'threshold']) || typeof r.healthFactorBelow.enabled !== 'boolean' || !threshold(r.healthFactorBelow.threshold)) return fail();
   const percentage = (v: unknown, utilization: boolean): PercentageAlert => {
     if (!object(v) || !keys(v, ['enabled', 'thresholdPercent']) || typeof v.enabled !== 'boolean' || !(v.thresholdPercent === null || typeof v.thresholdPercent === 'number' && Number.isFinite(v.thresholdPercent)) || v.enabled && v.thresholdPercent === null || utilization && typeof v.thresholdPercent === 'number' && (v.thresholdPercent < 0 || v.thresholdPercent > 100)) return fail();
     return { enabled: v.enabled, thresholdPercent: v.thresholdPercent };
   };
-  return { network: value.network, protocol: value.protocol, positionId: value.positionId, rules: { borrowAprAboveSupplyApr: r.borrowAprAboveSupplyApr, newLiquidityAdded: r.newLiquidityAdded === true, liquidityWithdrawn: r.liquidityWithdrawn === true, utilizationAbove: percentage(r.utilizationAbove, true), healthFactorBelow: { enabled: r.healthFactorBelow.enabled, threshold: SAVED_THRESHOLD }, positionAprBelow: percentage(r.positionAprBelow, false) } };
+  return { network: value.network, protocol: value.protocol, positionId: value.positionId, rules: { borrowAprAboveSupplyApr: r.borrowAprAboveSupplyApr, newLiquidityAdded: r.newLiquidityAdded === true, liquidityWithdrawn: r.liquidityWithdrawn === true, ...(r.borrowMore === undefined ? {} : { borrowMore: r.borrowMore as boolean }), utilizationAbove: percentage(r.utilizationAbove, true), healthFactorBelow: { enabled: r.healthFactorBelow.enabled, threshold: SAVED_THRESHOLD }, positionAprBelow: percentage(r.positionAprBelow, false) } };
 }
 export function alertPositions(portfolio: Portfolio) {
   return overviewProtocols(portfolio.protocols).filter(p => ['ok', 'partial'].includes(p.status)).flatMap(protocol => protocol.positions.filter(p => p.assets.some(a => Number.isFinite(a.supplied) && a.supplied > 0 || Number.isFinite(a.borrowed) && a.borrowed > 0)).map(position => ({ protocol, position, network: portfolioNetwork(protocol.chain ?? portfolio.chain), chain: protocol.chain ?? networkNames[portfolioNetwork(portfolio.chain)] })));
@@ -65,7 +67,7 @@ export function retainedAlertPositions(portfolio: Portfolio, alerts: PositionAle
   const seen = new Set<string>();
   return alerts.flatMap(saved => {
     const rules = presentRules(saved.rules), key = alertScopeKey(saved);
-    if (active.has(key) || seen.has(key) || !(rules.forcedSale || rules.costsBelowPercent !== null || rules.freeMoney)) return [];
+    if (active.has(key) || seen.has(key) || !(rules.forcedSale || rules.costsBelowPercent !== null || rules.freeMoney || rules.borrowMore)) return [];
     seen.add(key);
     const chain = networkNames[saved.network];
     const protocol = portfolio.protocols.find(p => p.id === saved.protocol && portfolioNetwork(p.chain ?? portfolio.chain) === saved.network);

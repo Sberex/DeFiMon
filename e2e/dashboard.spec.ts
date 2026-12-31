@@ -2521,6 +2521,7 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   const { mergeWalletHistory } = await import('../src/wallet-history');
   const fixture = structuredClone(example); fixture.wallets = [];
   const loan = fixture.protocols[0].positions[0];
+  const debt = loan.assets.find(a => a.borrowed > 0)!; debt.loanRate = { model: 'lines', pool: 'test', borrowed: 800, supplied: 1000, today: .032, curve: [{ to: .9, a: 0, m: .04 }, { a: -.504, m: .6 }] };
   const deposit = { ...structuredClone(loan), id: 'aave-horizon-main', label: 'Pure USDC deposit', depositOnly: true, debtUsd: 0, collateralValueUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets: [{ ...loan.assets[0], symbol: 'USDC', supplied: 100, borrowed: 0, priceUsd: 1, collateral: false }] };
   const bad = { ...structuredClone(loan), id: 'bad-loan', label: 'Excluded Bad debt', debtUsd: 50000, suppliedUsd: 10, collateralValueUsd: 10 };
   fixture.protocols = [{ ...fixture.protocols[0], positions: [loan, deposit, bad, { ...deposit, id: 'empty', label: 'Empty market', suppliedUsd: 0, assets: [] }] }];
@@ -2539,19 +2540,21 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await expect(alerts.locator('.alert-position')).toHaveCount(2);
   await expect(alerts).not.toContainText('Empty market'); await expect(alerts).not.toContainText('Excluded Bad debt');
   const form = alerts.getByRole('form', { name: `Alert rules for ${loan.label}`, exact: true });
-  const costs = form.getByRole('checkbox', { name: 'This loan earns less than' }), percent = form.getByLabel('Lowest APR (%)'), freeMoney = form.getByRole('checkbox', { name: 'Free money in its market changes a lot' });
-  await expect(form.getByRole('checkbox')).toHaveCount(3); await expect(percent).toHaveValue('0'); await expect(form).toContainText('when the loan costs more than it earns'); await expect(form).toContainText('Free money is what can still be borrowed.');
-  await freeMoney.check(); await form.getByRole('checkbox', { name: 'A forced sale is near' }).check(); await costs.check(); await percent.fill('-1.5');
+  const costs = form.getByRole('checkbox', { name: 'This loan earns less than' }), percent = form.getByLabel('Lowest APR (%)'), freeMoney = form.getByRole('checkbox', { name: 'Free money in its market changes a lot' }), borrowMore = form.getByRole('checkbox', { name: 'I can borrow more' });
+  await expect(form.getByRole('checkbox')).toHaveCount(4); await expect(borrowMore).not.toBeChecked(); await expect(form).toContainText(`${debt.symbol}: 80% is lent out now, the target is 90%. About 100 ${debt.symbol} can be borrowed before it is back there.`); await expect(percent).toHaveValue('0'); await expect(form).toContainText('when the loan costs more than it earns'); await expect(form).toContainText('Free money is what can still be borrowed.');
+  await freeMoney.check(); await borrowMore.check(); await form.getByRole('checkbox', { name: 'A forced sale is near' }).check(); await costs.check(); await percent.fill('-1.5');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(form.getByRole('status')).toHaveText('Alerts saved.');
   await expect(alerts.getByRole('region', { name: 'Position monitoring status' })).toContainText('no scheduled run has been recorded');
   await expect(alerts.getByRole('region', { name: 'Free money monitoring status' })).toContainText('no scheduled run has been recorded');
   await expect(alerts.getByRole('link', { name: /JSON|Monitoring runs/ })).toHaveCount(0);
-  expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: false, newLiquidityAdded: true, liquidityWithdrawn: true, utilizationAbove: { enabled: false }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
+  expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: false, newLiquidityAdded: true, liquidityWithdrawn: true, borrowMore: true, utilizationAbove: { enabled: false }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
   await navigate(page, 'Wallet overview'); await navigate(page, 'Alerts');
-  await expect(costs).toBeChecked(); await expect(percent).toHaveValue('-1.5'); await expect(freeMoney).toBeChecked();
+  await expect(costs).toBeChecked(); await expect(percent).toHaveValue('-1.5'); await expect(freeMoney).toBeChecked(); await expect(borrowMore).toBeChecked();
   await percent.fill('3');
   const depositForm = alerts.getByRole('form', { name: 'Alert rules for Pure USDC deposit', exact: true });
+  // A deposit has nothing to borrow.
+  await expect(depositForm.getByRole('checkbox')).toHaveCount(3);
   await depositForm.getByRole('checkbox', { name: 'It earns less than' }).check(); await expect(depositForm).toContainText('You are told when it is less than your deposit.');
   await depositForm.getByLabel('Lowest APR (%)').fill('2');
   await depositForm.getByRole('button', { name: 'Save alerts', exact: true }).click();
@@ -2744,7 +2747,8 @@ test('Alerts retains closed positions at zero, restores their rules and removes 
   await expect(card.locator('.position-stats strong')).toHaveText(Array(6).fill('$0.00'));
   await expect(card.getByRole('link', { name: `${market} ↗` })).toHaveAttribute('href', `https://app.morpho.org/ethereum/market/${market}`);
   const freeMoney = card.getByRole('checkbox', { name: 'Free money in its market changes a lot' }); await expect(freeMoney).toBeChecked(); await expect(card).not.toContainText('Free money is what');
-  await freeMoney.uncheck();
+  // "New liquidity added" also asked for this alert.
+  await card.getByRole('checkbox', { name: 'I can borrow more' }).uncheck(); await freeMoney.uncheck();
   await card.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(card).toHaveCount(0);
   // A failed protocol check preserves controls, but cannot confirm a zero balance.

@@ -47,8 +47,8 @@ it('reads Fluid vault availability while verifying NFT ownership', async () => {
   expect((await reader({ ...watch, protocol: 'fluid', positionId: 'fluid-nft-7' })).readings[0]).toMatchObject({ market, rawAmount: '123456789', decimals: 6, side: 'borrowed', own: 0.000001 });
   expect((await reader({ ...watch, address: market, protocol: 'fluid', positionId: 'fluid-nft-7' })).status).toBe('inactive');
 });
-/** One Aave reserve of USDC: 800 coins that nobody borrowed, and a borrowing cap of 500 of which 100 are used. */
-function aave(debt: bigint, bits = 0n) {
+/** One Aave reserve of USDC: 100 coins are borrowed and 800 are not, the borrowing cap is 500 and the target 90%. */
+function aave(debt: bigint, bits = 0n, cap = 500n) {
   const market = '0x2222222222222222222222222222222222222222';
   return { market, client: { getChainId: async () => 1, getBlockNumber: async () => 100n, readContract: async ({ functionName, blockNumber }: any) => {
     expect(blockNumber).toBe(100n);
@@ -61,8 +61,9 @@ function aave(debt: bigint, bits = 0n) {
       case 'getUserReserveData': return [1000000n, 0n, debt, 0n, 0n, 0n, 0n, 0n, true];
       case 'getReserveConfigurationData': return [6n, 8000n, 8500n, 10500n, 1000n, true, true, false, true, false];
       case 'getAssetPrice': return 100000000n;
-      case 'getConfiguration': return { data: (500n << 80n) | (1n << 56n) | (1n << 58n) | bits };
-      case 'getReserveData': return [0n, 0n, 0n, 0n, 100000000n, 0n, 0n, 0n, 0n, 0n, 0n, 1n];
+      case 'getConfiguration': return { data: (cap << 80n) | (1n << 56n) | (1n << 58n) | bits };
+      case 'getInterestRateStrategyAddress': return market; case 'getInterestRateDataBps': return { target: 9000, start: 0, slope1: 360, slope2: 6000 };
+      case 'getReserveData': return [0n, 0n, 0n, 0n, 100000000n, 0n, 4444444444444444444444444n, 0n, 0n, 0n, 0n, 1n];
       case 'getReserveTokensAddresses': return [market, market, market];
       case 'balanceOf': return 1000000000n;
       case 'getVirtualUnderlyingBalance': return 800000000n;
@@ -79,6 +80,16 @@ it('reads for an Aave loan what can still be borrowed under the cap, and for a d
   const FROZEN = 1n << 57n, PAUSED = 1n << 60n;
   // Nobody can borrow from a frozen reserve, but its lenders can leave.
   expect(await read(aave(500000n, FROZEN))).toMatchObject({ rawAmount: '0' }); expect(await read(aave(0n, FROZEN))).toMatchObject({ rawAmount: '800000000' }); expect(await read(aave(0n, PAUSED))).toMatchObject({ rawAmount: '0' });
+});
+it('reads for the alert "You can borrow more" how far the market of a loan is from its target, and nothing for a deposit', async () => {
+  const read = async (f: ReturnType<typeof aave>, more = true) => (await createFreeMoneyReader(() => f.client)({ ...watch, protocol: 'aave-v3', positionId: 'aave-main', borrowMore: more })).readings[0];
+  // 100 of 900 are lent out. 710 more bring it to 90%, but the cap leaves 400.
+  const capped = (await read(aave(500000n))).room!; expect(capped).toMatchObject({ target: .9, amount: 400, limited: true }); expect(capped.use).toBeCloseTo(100 / 900, 10);
+  const open = (await read(aave(500000n, 0n, 0n))).room!; expect(open.limited).toBe(false); expect(open.amount).toBeCloseTo(710, 6); expect(open.apr).toBeCloseTo(.036, 6);
+  expect((await read(aave(500000n), false)).room).toBeUndefined(); expect((await read(aave(0n))).room).toBeUndefined();
+  // A rate that can't be worked out leaves the rest of the reading as it is.
+  const broken = aave(500000n), ask = broken.client.readContract as any; broken.client.readContract = (async (a: any) => { if (a.functionName === 'getInterestRateDataBps') throw Error('No answer'); return ask(a); }) as any;
+  expect(await read(broken)).toMatchObject({ rawAmount: '400000000', room: null });
 });
 /** A vault with 5 idle coins that lent `shares` to the market of the fixture, where 300 are free. */
 function vault(shares: bigint, adapter?: (name: string) => unknown) {

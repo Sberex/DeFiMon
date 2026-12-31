@@ -45,6 +45,6 @@ it('recognizes recent external triggers for both parts without mistaking them fo
 
 it('counts each of the older rules for the alert that replaced it', () => {
   const only = (rules: object) => ({ ...wallet, alerts: [{ ...rule, rules: { ...defaultAlertRules(), ...rules } }] }), told = (rules: object, kind: 'positions' | 'free-money') => !monitorStatus(state(), only(rules), now, kind).text.startsWith('No ');
-  for (const rules of [{ newLiquidityAdded: true }, { liquidityWithdrawn: true }]) { expect(told(rules, 'free-money')).toBe(true); expect(told(rules, 'positions')).toBe(false); }
+  for (const rules of [{ newLiquidityAdded: true }, { liquidityWithdrawn: true }, { borrowMore: true }]) { expect(told(rules, 'free-money')).toBe(true); expect(told(rules, 'positions')).toBe(false); }
   for (const rules of [{ borrowAprAboveSupplyApr: true }, { positionAprBelow: { enabled: true, thresholdPercent: 2 } }]) { expect(told(rules, 'positions')).toBe(true); expect(told(rules, 'free-money')).toBe(false); }
 });

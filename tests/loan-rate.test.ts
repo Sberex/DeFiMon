@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agrees, bendOf, cheaperPart, fullPool, growthAfter, linesThrough, loanCost, loanWarnings, movingCurve, rateAfter, rateAtUse, type LoanRateModel } from '../src/loan-rate';
+import { agrees, bendOf, cheaperPart, fullPool, growthAfter, linesThrough, loanCost, loanWarnings, movingCurve, rateAfter, rateAtUse, roomToTarget, type LoanRateModel } from '../src/loan-rate';
 import { defaultLoanRates, loanRates, parseAppConfig } from '../src/app-config';
 /** 80% of the pool is lent at 4%. Up to 90% the rate rises by 1 point for every 20% of use, from there to 60% at 100%. */
 const pool = (change: Partial<LoanRateModel> = {}): LoanRateModel => ({ model: 'lines', pool: 'pool', borrowed: 800, supplied: 1000, today: .04, curve: linesThrough([[0, 0], [.9, .045], [1, .6]]), ...change });
@@ -74,6 +74,8 @@ describe('the limits for one pool', () => {
     expect(bendOf(pool({ moves: { target: .92, speed: 50, atTarget: .04, lowest: .001, highest: 2 } }))).toBe(.92); expect(bendOf(pool({ curve: [{ a: .04 }] }))).toBeNull();
   });
   it('warns about a loan past it, and about a large part of the pool', () => {
+    const p = pool(), room = roomToTarget(p)!; expect(room.target).toBe(.9); expect(room.use).toBeCloseTo(p.borrowed / p.supplied, 10); expect(room.coins).toBeCloseTo(.9 * p.supplied - p.borrowed, 6); expect(room.aprAtTarget).toBeCloseTo(rateAtUse(p, .9)!, 10);
+    expect(roomToTarget(pool({ borrowed: .95 * p.supplied }))).toMatchObject({ coins: 0 }); expect(roomToTarget(pool({ curve: [{ a: .04 }] }))).toBeNull();
     expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: pool() }, 100))).toEqual([]);
     expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: pool() }, 150))).toEqual(['It would fill the pool to 95%. Above 90% the rate climbs steeply.']);
     expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: pool({ borrowed: 100, supplied: 1000 }) }, 100))).toEqual(['You would owe 50% of everything lent out there.']);

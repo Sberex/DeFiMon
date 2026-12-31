@@ -44,7 +44,7 @@ export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFil
   if (!rule || rule.updatedAt > n.timestamp) return false;
   if (n.type === 'rysk') return !!rule.rules.rysk?.enabled;
   const rules = presentRules(rule.rules);
-  if (n.type === 'free-money') return rules.freeMoney;
+  if (n.type === 'free-money') return n.kind === 'opened' || n.kind === 'more' ? rules.borrowMore : rules.freeMoney;
   // Messages about the rates of one moment belong to the rule that the average of a day replaced.
   return n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close' ? rules.forcedSale : n.type === 'position-apr-below' && !!n.average && rules.costsBelowPercent === n.thresholdPercent;
 }

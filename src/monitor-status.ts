@@ -8,7 +8,7 @@ const date = (v: unknown): v is string => typeof v === 'string' && Number.isFini
 /** The two parts of the 5-minute check: what a position owes and earns, and the free money of its market. */
 export type MonitorKind = 'positions' | 'free-money';
 const NAMES: Record<MonitorKind, string> = { positions: 'position', 'free-money': 'free money' };
-const watchedBy = (kind: MonitorKind, saved: PositionAlerts) => { const r = presentRules(saved.rules); return !saved.rules.rysk && (kind === 'free-money' ? r.freeMoney : r.forcedSale || r.costsBelowPercent !== null); };
+const watchedBy = (kind: MonitorKind, saved: PositionAlerts) => { const r = presentRules(saved.rules); return !saved.rules.rysk && (kind === 'free-money' ? r.freeMoney || r.borrowMore : r.forcedSale || r.costsBelowPercent !== null); };
 export const monitoredAlerts = (wallet: SavedWallet, kind: MonitorKind) => (wallet.alerts ?? []).filter(a => watchedBy(kind, a));
 export function monitorStatus(value: unknown, wallet: SavedWallet, now = Date.now(), kind: MonitorKind = 'positions') {
   const name = NAMES[kind], label = name[0].toUpperCase() + name.slice(1), rules = monitoredAlerts(wallet, kind);

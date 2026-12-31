@@ -1,6 +1,7 @@
 import { createCurveReader } from './curve-llamalend.js';
 import { decodeFunctionResult, encodeFunctionData, encodeFunctionResult, parseAbi, type Address, type Hex } from 'viem';
 import type { Position, NetworkId } from '../src/types.js';
+import { roomToTarget } from '../src/loan-rate.js';
 import type { MarketLiquidity } from '../src/market-comparison.js';
 import type { ChainClient } from './rpc.js';
 import { makeClient } from './rpc.js';
@@ -27,13 +28,19 @@ import { readCTokenLender } from './adapters/ctokens.js';
 import { readCTokens } from './ctokens.js';
 import { ctokenLender } from './deployments/ctoken-lenders.js';
 import { listaDeployments } from './deployments/lista.js';
+import { readPools, withPools } from './position-pools.js';
 /**
  * Free money: what can be borrowed from the market of a loan, or taken out of the market of a deposit, right now. A borrowing cap limits
- * the first and not the second, so a deposit is read without it.
+ * the first and not the second, so a deposit is read without it. For a loan it is also read how far its market is from the use where the
+ * rate begins to climb steeply, the target.
  */
-export interface FreeMoneyWatch { address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string }
+export interface FreeMoneyWatch { address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string;
+  /** "Free money in your market" is watched unless this is false. */ changes?: boolean; /** "You can borrow more" is watched. */ borrowMore?: boolean }
+/** What can be borrowed before the market is at its target. Shares and rates as fractions, `amount` in whole coins. */
+export interface BorrowRoom { target: number; use: number; amount: number; /** Less is free than the target leaves, for instance under a borrowing cap. */ limited: boolean; /** What the loan costs once they are borrowed. */ apr: number | null }
 export interface FreeMoneyReading { market: string; marketAddress: string; label: string; token: string; symbol: string; decimals: number; rawAmount: string; note: string; borrowApr?: number | null;
-  /** What the wallet has here, in whole coins: its deposit, or its loan. Null when not known. */ side: 'lent' | 'borrowed'; own: number | null }
+  /** What the wallet has here, in whole coins: its deposit, or its loan. Null when not known. */ side: 'lent' | 'borrowed'; own: number | null;
+  /** Only read for a loan with the alert "You can borrow more". Null when the market has no target, or its rate could not be worked out. */ room?: BorrowRoom | null }
 export interface FreeMoneyObservation { watch: FreeMoneyWatch; checkedAt: string; blockNumber: string; status: 'ok' | 'error' | 'inactive' | 'unsupported'; readings: FreeMoneyReading[]; message?: string }
 const abi = parseAbi([
  'function getPool() view returns(address)', 'function getPoolDataProvider() view returns(address)',
@@ -53,6 +60,8 @@ const owes = (p: Position) => p.assets.some(a => a.borrowed > 0), activeAssets =
 const least = (a: bigint, b: bigint) => a < b ? a : b, inCoins = (raw: bigint, decimals: number) => Number(raw) / 10 ** decimals;
 const NOT_BORROWED = 'Coins in this market that nobody has borrowed. Lenders can take them out now.';
 type Own = Pick<FreeMoneyReading, 'side' | 'own'>;
+/** A loan in the shape that the pool reader knows from a wallet check. */
+const loanOf = (id: string, tokens: string[], more: Partial<Position> = {}): Position => ({ id, label: '', suppliedUsd: null, debtUsd: null, healthFactor: null, risk: 'unknown', notes: [], assets: tokens.map(address => ({ address, symbol: '', supplied: 0, borrowed: 1, priceUsd: null, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null })), ...more });
 function quote(market: string, marketAddress: string, label: string, q: MarketLiquidity | null, borrowApr: number | null, own: Own): FreeMoneyReading {
   if (!q || q.rawAmount === undefined || q.decimals === undefined) throw Error('Unavailable exact liquidity');
   return { market: market.toLowerCase(), marketAddress: marketAddress.toLowerCase(), label, token: q.token.toLowerCase(), symbol: q.symbol, decimals: q.decimals, rawAmount: q.rawAmount, note: q.note, borrowApr: borrowApr !== null && Number.isFinite(borrowApr) ? borrowApr : null, ...own };
@@ -131,6 +140,16 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
     for (const [id, amount] of lentTo) { const { reading } = await morpho(client, network, block, core, id); if (!same(reading.token, token)) throw Error('Wrong vault asset'); raw += least(amount, BigInt(reading.rawAmount)); }
     return { token, raw };
   }
+  /** Adds how much can be borrowed before the pool of each loan is at its target. Every lender's rate is worked out as on the website. */
+  async function withRoom(client: ChainClient, network: NetworkId, block: bigint, protocol: string, position: Position, readings: FreeMoneyReading[]): Promise<FreeMoneyReading[]> {
+    const lender = { id: protocol, name: '', status: 'ok' as const, coverage: '', positions: [position] }, { assets } = withPools(lender, await readPools(client, network, block, [lender], null)).positions[0]!;
+    return readings.map(q => {
+      const model = assets.find(a => a.borrowed > 0 && same(normalizeMarketToken(a.address, network), q.token))?.loanRate, room = model && roomToTarget(model), free = inCoins(BigInt(q.rawAmount), q.decimals);
+      // Aave v4 adds a part for the collateral to the rate of the pool.
+      const own = model && q.borrowApr != null && model.today > 0 ? q.borrowApr / model.today : 1;
+      return q.side === 'lent' ? q : { ...q, room: room ? { target: room.target, use: room.use, amount: Math.min(free, room.coins), limited: free < room.coins * (1 - 1e-6), apr: room.aprAtTarget === null ? null : room.aprAtTarget * own } : null };
+    });
+  }
   return async function read(watch: FreeMoneyWatch): Promise<FreeMoneyObservation> {
     const checkedAt = new Date(now()).toISOString(); let block = 0n;
     const result = (status: FreeMoneyObservation['status'], readings: FreeMoneyReading[] = [], message?: string): FreeMoneyObservation => { if (status === 'ok' && !readings.length) { status = 'error'; message = 'No verified liquidity readings; the last successful reading is retained.'; } return { watch, checkedAt, blockNumber: String(block), status, readings: [...new Map(readings.map(q => [`${q.market}:${q.token}`, q])).values()], ...(message ? { message } : {}) }; };
@@ -138,6 +157,7 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
     try {
       const s = await snapshot(watch.network), client = s.client; block = s.block;
       const wallet = address(watch.address), network = watch.network, id = watch.positionId;
+      const loans = async (readings: FreeMoneyReading[], position: () => Position, protocol = watch.protocol) => result('ok', watch.borrowMore && readings.some(q => q.side === 'borrowed') ? await withRoom(client, network, block, protocol, position(), readings) : readings);
       const direct = id.match(/^(?:morpho|lista|lido-lend)-market-(0x[\da-f]{64})$/i);
       if (direct && ['morpho', 'spark', 'lista', 'lido-lend'].includes(watch.protocol)) {
         // Lido Lend runs its own Morpho-style core (not the main Morpho Blue), with one pinned market on Ethereum.
@@ -146,7 +166,7 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
         const p = await client.readContract({ address: core, abi: morphoCoreAbi, functionName: 'position', args: [direct[1] as Hex, wallet], blockNumber: block });
         if (p.supplyShares === 0n && p.borrowShares === 0n && p.collateral === 0n) return result('inactive');
         const { reading, state } = await morpho(client, network, block, core, direct[1] as Hex), lent = p.supplyShares > 0n && p.borrowShares === 0n, raw = lent ? supplied(p.supplyShares, state) : p.borrowShares > 0n ? borrowed(p.borrowShares, state) : null;
-        return result('ok', [{ ...reading, side: lent ? 'lent' : 'borrowed', own: raw === null ? null : inCoins(raw, reading.decimals) }]);
+        return loans([{ ...reading, side: lent ? 'lent' : 'borrowed', own: raw === null ? null : inCoins(raw, reading.decimals) }], () => loanOf(id, [reading.token]), watch.protocol === 'spark' ? 'morpho' : watch.protocol);
       }
       const lidoVault = watch.protocol === 'lido-lend' ? id.match(/^lido-lend-vault-(0x[\da-f]{40})$/i) : null;
       if (lidoVault) {
@@ -175,7 +195,7 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
           const lent = !owes(p), enabled = lent ? (config.data & (1n << 56n)) !== 0n && (config.data & (1n << 60n)) === 0n : (config.data & (1n << 56n)) !== 0n && (config.data & (1n << 58n)) !== 0n && (config.data & ((1n << 57n) | (1n << 60n))) === 0n;
           return quote(pool, pool, p.label, enabled ? await aaveLiquidity(client, data, pool, token, lent ? config.data & ~(((1n << 36n) - 1n) << 80n) : config.data, metadata.decimals, state[3] + state[4], block, !copy?.legacyEMode) : liquidityQuote(0n, metadata.decimals, metadata.symbol, token, lent ? 'This reserve is paused.' : 'Borrowing is disabled, paused or frozen for this reserve.'), typeof state[6] === 'bigint' ? rayApr(state[6]) : null, { side: lent ? 'lent' : 'borrowed', own: lent ? a.supplied : a.borrowed });
         }));
-        return result('ok', readings);
+        return loans(readings, () => p);
       }
       const ctokens = ctokenLender(watch.protocol, network);
       if (ctokens) {
@@ -185,10 +205,10 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
         // Venus's own dollar coin is not lent from a market.
         if (!used.length) return result('unsupported', [], 'This loan does not come from a market with lenders.');
         const { markets } = await readCTokens(client, ctokens, used, block);
-        return result('ok', markets.map(m => {
+        return loans(markets.map(m => {
           const room = m.caps.borrow === null ? m.cash : [m.cash, remaining(m.caps.borrow, m.borrowed)].reduce((a, b) => a < b ? a : b), free = !debt ? m.cash : m.open.borrow ? room : 0n, own = mine.find(x => same(x.market, m.market));
           return quote(m.market, m.market, p.label, liquidityQuote(free, m.decimals, m.symbol, m.token, !debt ? 'Coins in this market that lenders can take back now.' : m.open.borrow ? 'Coins in this market that nobody has borrowed, limited by its borrow cap.' : 'Borrowing is closed in this market.'), m.borrowApr, { side: debt ? 'borrowed' : 'lent', own: own ? debt ? own.borrowed : own.supplied : null });
-        }));
+        }), () => p);
       }
       if (watch.protocol === 'curve-llamalend') {
         const match = id.match(/^curve-(loan|vault)-(0x[\da-f]{40})$/i);
@@ -200,22 +220,22 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
         if (match[1] === 'loan' ? !owned.loan : owned.shares + owned.staked === 0n) return result('inactive');
         const q = await reader.quote(market);
         const lent = match[1] !== 'loan', own = lent ? inCoins(await client.readContract({ address: market.vault, abi, functionName: 'convertToAssets', args: [owned.shares + owned.staked], blockNumber: block }), q.loan.decimals) : null;
-        return result('ok', [quote(market.controller, market.controller, q.label, q.liquidity, q.borrowRate.apr, { side: lent ? 'lent' : 'borrowed', own })]);
+        return loans([quote(market.controller, market.controller, q.label, q.liquidity, q.borrowRate.apr, { side: lent ? 'lent' : 'borrowed', own })], () => loanOf(id, [market.borrowed]));
       }
       if (watch.protocol === 'compound') {
         const portfolio = await readCompound(client, wallet, block, network), p = portfolio.positions.find(p => same(p.id, id)); if (!p) { if (portfolio.status !== 'ok') throw Error('Incomplete positions'); return result('inactive'); }
         const market = address(p.marketAddress ?? p.id); const base = await client.readContract({ address: market, abi: parseAbi(['function baseToken() view returns(address)']), functionName: 'baseToken', blockNumber: block });
         const coin = p.assets.find(a => same(a.address, base)), lent = !owes(p) && !!coin && coin.supplied > 0;
-        return result('ok', [quote(market, market, p.label, await compoundLiquidity(client, market, base, block), coin?.borrowRate?.apr ?? null, { side: lent ? 'lent' : 'borrowed', own: coin ? lent ? coin.supplied : coin.borrowed : null })]);
+        return loans([quote(market, market, p.label, await compoundLiquidity(client, market, base, block), coin?.borrowRate?.apr ?? null, { side: lent ? 'lent' : 'borrowed', own: coin ? lent ? coin.supplied : coin.borrowed : null })], () => p);
       }
       if (watch.protocol === 'euler') {
         const portfolio = await readEuler(client, wallet, block, network), p = portfolio.positions.find(p => same(p.id, id)); if (!p) { if (portfolio.status !== 'ok') throw Error('Incomplete positions'); return result('inactive'); }
         const reader = createEulerReader(client, network, block), debt = owes(p), vaults = debt ? [p.marketAddress!] : p.receiptTokens ?? [p.marketAddress!], mine = p.assets.flatMap(a => a.eulerVaults ?? []);
-        return result('ok', await Promise.all(vaults.map(async v => {
+        return loans(await Promise.all(vaults.map(async v => {
           const [info, interest] = await Promise.all([reader.vault(address(v)), reader.interest(address(v))]), own = mine.find(x => same(x.address, v));
           const free = debt ? await reader.liquidity(address(v)) : interest.cash === null ? null : liquidityQuote(interest.cash, info.decimals, info.symbol, info.asset, NOT_BORROWED);
           return quote(v, v, p.label, free, interest.borrowRate.apr, { side: debt ? 'borrowed' : 'lent', own: own ? debt ? own.borrowed : own.supplied : null });
-        })));
+        })), () => p);
       }
       if (watch.protocol === 'aave-v4' && networks[network].protocolIds.includes('aave-v4')) {
         const deployment = aaveV4Deployment(network);
@@ -231,7 +251,7 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
             readings.push(quote(`${r.hub}:${r.assetId}`, r.hub, p.label, liquidityQuote(raw, m.decimals, m.symbol, a.address, 'Coins of this hub that nobody has borrowed.'), apr, own));
           } else readings.push(quote(`${market}:${r.hub}:${r.assetId}`, market, p.label, await v4Liquidity(client, address(r.hub), BigInt(r.assetId), market, address(a.address), block), apr, own));
         }
-        return result('ok', readings);
+        return loans(readings, () => p);
       }
       if (watch.protocol === 'fluid') {
         const nft = id.match(/^fluid-nft-(\d+)$/);
@@ -248,7 +268,8 @@ export function createFreeMoneyReader(clientFor: (n: NetworkId) => ChainClient =
             })));
           }
           const readings = await fluidMarketLiquidity(client, network, block, v); if (readings.size !== (v.isSmartDebt ? 2 : 1)) throw Error('Incomplete Fluid liquidity');
-          return result('ok', [...readings.values()].map(q => quote(v.vault, v.vault, `Fluid Vault ${v.constantVariables.vaultId}`, q, !v.isSmartDebt && typeof v.exchangePricesAndRates?.borrowRateVault === 'bigint' ? Number(v.exchangePricesAndRates.borrowRateVault) / 10000 : null, { side: 'borrowed', own: v.isSmartDebt ? null : inCoins(p.borrow, q.decimals!) })));
+          const { token0, token1 } = v.constantVariables.borrowToken;
+          return loans([...readings.values()].map(q => quote(v.vault, v.vault, `Fluid Vault ${v.constantVariables.vaultId}`, q, !v.isSmartDebt && typeof v.exchangePricesAndRates?.borrowRateVault === 'bigint' ? Number(v.exchangePricesAndRates.borrowRateVault) / 10000 : null, { side: 'borrowed', own: v.isSmartDebt ? null : inCoins(p.borrow, q.decimals!) })), () => loanOf(id, [token0, ...(v.isSmartDebt ? [token1] : [])]));
         }
         const lending = id.match(/^fluid-lending-(0x[\da-f]{40})$/i);
         if (lending) {
