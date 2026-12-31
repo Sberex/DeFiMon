@@ -1,5 +1,6 @@
-import {test,expect} from '@playwright/test';
+import {test,expect,type Page} from '@playwright/test';
 import {encodeFunctionData,encodeFunctionResult,zeroAddress,type Address} from 'viem';
+import {SHOWN_FIRST,walletApps} from '../src/wallet-apps';
 import {vaultDeployments,vaultActionAbi,type VaultActionSnapshot,type VaultActionQuote} from '../src/morpho-vault-actions';
 const vault='0xF03F45AFB809412649Bfb879105517e39e28d406',account='0x5cA1ab1e0000000000000000000000000000beef',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',d=vaultDeployments.ethereum!;
 const start=Math.floor(Date.now()/1000);
@@ -116,9 +117,33 @@ test('wallet connection can be retried after rejection and a closed pending requ
  await expect(page.getByText('Continue in Browser wallet',{exact:true})).toBeVisible();await page.screenshot({path:'/tmp/vault-wallet-connecting-desktop.png',fullPage:true});await page.getByRole('button',{name:'Close wallet dialog',exact:true}).click();await page.evaluate(()=>{(window as any).finishConnection();});
  await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/Wallet account/})).toHaveCount(0);await expect(page.getByRole('button',{name:'Max',exact:true})).toBeDisabled();
 });
-test('wallet chooser explains browser wallet setup when no extension is installed',async({page})=>{
+const phone='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const link=`/?page=morpho-vault&network=ethereum&vault=${vault}`,fits=(page:Page)=>page.evaluate(()=>{const d=document.querySelector('dialog[open]')!;return d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth<=innerWidth;});
+test('a computer without a wallet gets the way to every wallet of the specification',async({page})=>{
  await page.route('**/api/morpho-vaults/ethereum/**',r=>r.fulfill({json:base}));
- await page.goto(`/?page=morpho-vault&network=ethereum&vault=${vault}`);await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
- const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});await expect(dialog).toContainText('No browser wallet detected');await expect(dialog.getByRole('link',{name:'Get MetaMask'})).toHaveAttribute('href','https://metamask.io/download/');
- await page.getByRole('button',{name:'Close wallet dialog',exact:true}).click();await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeFocused();
+ await page.goto(link);await page.getByRole('button',{name:'Connect wallet to deposit',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});await expect(dialog).toContainText('No wallet found in this browser');await expect(dialog.getByRole('link',{name:'Get MetaMask'})).toHaveAttribute('href','https://metamask.io/download');await expect(dialog.getByRole('link',{name:'Get Rabby Wallet'})).toHaveAttribute('href','https://rabby.io/');
+ await expect(dialog.getByRole('link',{name:/^Get /})).toHaveCount(SHOWN_FIRST);await dialog.getByText('More wallets').click();await expect(dialog.getByRole('link',{name:/^Get /})).toHaveCount(walletApps.length);expect(await fits(page)).toBe(true);
+ for(const img of await dialog.locator('.wallet-app-logo img').all()){await img.scrollIntoViewIfNeeded();await expect.poll(()=>img.evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBe(96);}
+ await page.getByRole('button',{name:'Close wallet dialog',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeFocused();
+});
+test('a phone opens the same vault in a wallet app, or copies the link for another one',async({browser})=>{
+ const context=await browser.newContext({userAgent:phone,viewport:{width:320,height:700}}),page=await context.newPage();await page.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async(t:string)=>{(window as any).copied=t;}}});});
+ await page.route('**/api/morpho-vaults/ethereum/**',r=>r.fulfill({json:base}));await page.goto(link);await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});await expect(dialog.getByRole('link',{name:/^Open in /})).toHaveCount(5);await expect(dialog.getByRole('link',{name:'Open in MetaMask'})).toHaveAttribute('href',`https://link.metamask.io/dapp/app.sberex.com${link}`);await expect(dialog.getByRole('link',{name:/^Get /})).toHaveCount(0);
+ for(const a of await dialog.getByRole('link').all())expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);expect(await fits(page)).toBe(true);
+ await dialog.getByRole('button',{name:'Copy the link'}).click();await expect(dialog.getByRole('button',{name:'Link copied'})).toBeVisible();expect(await page.evaluate(()=>(window as any).copied)).toBe(`https://app.sberex.com${link}`);await context.close();
+});
+test('the browser of a wallet app shows its wallet by name, also when it comes late, and adds a missing network',async({browser})=>{
+ const context=await browser.newContext({userAgent:phone,viewport:{width:390,height:844}}),page=await context.newPage();
+ await page.route('**/api/morpho-vaults/ethereum/**',r=>r.fulfill({json:{...base,network:'base',chainId:8453,bundle:vaultDeployments.base!.bundle,factory:vaultDeployments.base!.v1[0]}}));await page.route('**/api/morpho-vaults/base/**',r=>r.fulfill({json:{...base,network:'base',chainId:8453,bundle:vaultDeployments.base!.bundle,factory:vaultDeployments.base!.v1[0],account:new URL(r.request().url()).searchParams.get('account')??zeroAddress}}));
+ await page.goto(link.replace('network=ethereum','network=base'));await page.getByRole('button',{name:'Connect wallet',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});await expect(dialog).toContainText('Open this page in your wallet app');
+ await page.evaluate(account=>{const w=window as any,on:any={};let chain='0x1';w.known=['0x1'];w.asked=[];w.go=(id:string)=>{chain=id;on.chainChanged?.(id);};
+  w.ethereum={isMetaMask:true,isTrust:true,on:(n:string,f:any)=>{on[n]=f;},removeListener(){},request:async({method,params}:any)=>{w.asked.push(method);if(method==='eth_chainId')return chain;if(method==='wallet_addEthereumChain'){w.known.push(params[0].chainId);return null;}if(method==='wallet_switchEthereumChain'){if(!w.known.includes(params[0].chainId))throw {code:-32603,data:{originalError:{code:4902}}};w.go(params[0].chainId);return null;}return [account];}};
+  window.dispatchEvent(new Event('ethereum#initialized'));},account);
+ await expect(dialog.getByRole('link')).toHaveCount(0);await expect(dialog.locator('.vault-wallet-option img')).toHaveAttribute('src',/wallet-logos\/trust\.webp$/);await dialog.getByRole('button',{name:'Connect Trust Wallet',exact:true}).click();
+ const connected=page.getByRole('button',{name:/Wallet account/});await expect(connected).toBeVisible();expect(await page.evaluate(()=>(window as any).asked.filter((m:string)=>m.startsWith('wallet_')))).toEqual(['wallet_switchEthereumChain','wallet_addEthereumChain','wallet_switchEthereumChain']);await expect(page.getByRole('button',{name:'Review deposit',exact:true})).toBeVisible();
+ // Another network closes the form, and the vault's own network opens it again without a new connection.
+ await page.evaluate(()=>(window as any).go('0x1'));await expect(page.getByRole('status').filter({hasText:'Your wallet is on another network. Switch it to Base to go on.'})).toBeVisible();await expect(connected).toHaveCount(0);await expect(page.getByRole('button',{name:'Review deposit',exact:true})).toHaveCount(0);
+ await page.evaluate(()=>(window as any).go('0x2105'));await expect(connected).toBeVisible();await expect(page.getByText('Your wallet is on another network')).toHaveCount(0);await context.close();
 });

@@ -41,10 +41,24 @@ website's server awake" checks that every five minutes and warns when they diffe
 
 ## Which wallets work
 
-Every wallet that shows itself to the page (EIP-6963, or the older `window.ethereum`) and signs with one private key: MetaMask, Rabby,
-Coinbase Wallet, Trust Wallet, OKX, Phantom, Brave and others, also with a Ledger or Trezor behind them. There is no list in the code.
+Every wallet that shows itself to the page (EIP-6963, or the older `window.ethereum`) and signs with one private key, also with a Ledger or
+Trezor behind it. No list decides which one may connect. The same window serves signing in and the [Morpho vault page](../lending/morpho-vault-actions.md).
 
-On a phone the wallet's own browser opens the page. A phone without one gets a link to MetaMask's browser, and that link carries no wallet address.
+`src/wallet-apps.ts` holds the 18 wallets of the specification, for people who have none in their browser yet:
+
+| Where | What the window shows |
+| --- | --- |
+| Computer, with wallets | Each one with its own name and logo. "Use another wallet" opens the others |
+| Computer, without one | Where to get MetaMask, Rabby, Coinbase Wallet, OKX Wallet, Phantom, Trust Wallet, Brave Wallet, Rainbow, Zerion, Binance Wallet, and under "More wallets" Bitget, Bybit, Core, Enkrypt, Frame, OneKey, Talisman, TokenPocket |
+| Phone browser | "Open" for MetaMask, Rabby, Coinbase Wallet, OKX Wallet and Phantom: the page opens in that app's own browser. For every other app: "Copy the link" |
+| A wallet app's own browser | That wallet, by name also when it does not announce itself |
+
+- The "Open" links pass through the wallet maker's website, so they never hold a wallet address: they open app.sberex.com for signing in, and the
+  same vault on the vault page. "Copy the link" copies the page as it is, on the device only.
+- Trust Wallet has no "Open" link: its links (`link.trustwallet.com`) stopped opening pages in December 2026.
+- Each link follows the wallet's own documents (31 December 2026, sources in the file). They have not been tried on a phone with every app.
+- A new wallet needs an entry there and a 96x96 `public/wallet-logos/<id>.webp`; a test compares the two. The logos come from
+  [RainbowKit](https://github.com/rainbow-me/rainbowkit) (MIT) and belong to the wallets' makers.
 
 Not yet: Safe and other contract wallets, passkey accounts (Base), and QR codes through WalletConnect. The last one shows addresses to an outside
 service, so the project's owner has to approve it first.
