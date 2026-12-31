@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import { alertPositions, retainedAlertPositions, defaultAlertRules, parsePositionAlertInput } from '../src/alert-rules';
+import { alertPositions, retainedAlertPositions, defaultAlertRules, parsePositionAlertInput, presentRules, rulesToSave } from '../src/alert-rules';
 import { mergeWalletHistory, parseWalletHistory } from '../src/wallet-history';
 import { example } from '../src/example';
+import { networks } from '../server/networks';
 const address = example.address.toLowerCase(), day = '2026-11-22T10:00:00.000Z', later = '2026-11-22T11:00:00.000Z';
 const input = { network: 'ethereum' as const, protocol: 'aave-v3', positionId: 'AAVE-MAIN', rules: defaultAlertRules() };
 it('validates all five rules with explicit percent units, zero and negative APR thresholds, and one health factor for all', () => {
@@ -63,7 +64,7 @@ it('retains only enabled saved alerts for closed positions without changing over
   for (const field of ['borrowAprAboveSupplyApr', 'newLiquidityAdded', 'liquidityWithdrawn', 'utilizationAbove', 'healthFactorBelow', 'positionAprBelow'] as const) {
     const rules = defaultAlertRules();
     if (typeof rules[field] === 'boolean') Object.assign(rules, { [field]: true });
-    else Object.assign(rules, { [field]: { ...rules[field] as object, enabled: true } });
+    else Object.assign(rules, { [field]: { ...rules[field] as object, enabled: true, ...(field === 'healthFactorBelow' ? {} : { thresholdPercent: 5 }) } });
     expect(retainedAlertPositions(p, [{ ...saved, rules }])).toHaveLength(1);
   }
 });
@@ -86,4 +87,24 @@ it('restores legacy preferences with withdrawal alerts off and validates the new
   expect(parsePositionAlertInput({ ...input, rules: legacy }).rules.liquidityWithdrawn).toBe(false);
   expect(parsePositionAlertInput({ ...input, rules: { ...legacy, liquidityWithdrawn: true } }).rules.liquidityWithdrawn).toBe(true);
   for (const value of [null, 'true', 1]) expect(() => parsePositionAlertInput({ ...input, rules: { ...legacy, liquidityWithdrawn: value } })).toThrow();
+});
+it('reads the older rules as the alerts that replaced them, and saves what the form shows', () => {
+  const present = (rules: object) => presentRules({ ...defaultAlertRules(), ...rules }), own = (thresholdPercent: number | null, enabled = true) => ({ positionAprBelow: { enabled, thresholdPercent } }), rates = { borrowAprAboveSupplyApr: true };
+  expect(present({})).toEqual({ forcedSale: false, costsBelowPercent: null, freeMoney: false, borrowMore: false });
+  expect(present({ healthFactorBelow: { enabled: true, threshold: 1.01 } }).forcedSale).toBe(true);
+  // "Borrow APR above supply APR" is a level of 0. With a level of its own too, the one that is reached first counts.
+  expect([rates, own(3), own(-2), own(3, false), { ...rates, ...own(3) }, { ...rates, ...own(-2) }].map(r => present(r).costsBelowPercent)).toEqual([0, 3, -2, null, 3, 0]);
+  expect([{ newLiquidityAdded: true }, { liquidityWithdrawn: true }, { utilizationAbove: { enabled: true, thresholdPercent: 90 } }, own(3)].map(r => present(r).freeMoney)).toEqual([true, true, true, false]);
+  // "New liquidity added" also asked for what "You can borrow more" says. A choice made since then counts as it is.
+  expect([{ newLiquidityAdded: true }, { liquidityWithdrawn: true }, { newLiquidityAdded: true, borrowMore: false }, { borrowMore: true }].map(r => present(r).borrowMore)).toEqual([true, false, false, true]);
+  expect(parsePositionAlertInput({ ...input, rules: defaultAlertRules() }).rules).not.toHaveProperty('borrowMore'); expect(() => parsePositionAlertInput({ ...input, rules: { ...defaultAlertRules(), borrowMore: 'yes' } })).toThrow();
+  for (const forcedSale of [true, false]) for (const freeMoney of [true, false]) for (const enabled of [true, false]) for (const borrowMore of [true, false]) {
+    const rules = rulesToSave({ forcedSale, costs: { enabled, percent: 1.5 }, freeMoney, borrowMore });
+    expect(parsePositionAlertInput({ ...input, rules }).rules).toEqual(rules); expect(presentRules(rules)).toEqual({ forcedSale, costsBelowPercent: enabled ? 1.5 : null, freeMoney, borrowMore }); expect(rules.positionAprBelow.thresholdPercent).toBe(1.5);
+  }
+});
+it('takes an alert for every lender of every network, also for 3jane, whose name starts with a digit', () => {
+  const ids = Object.entries(networks).flatMap(([network, n]) => n.protocolIds.map(protocol => ({ network, protocol }))); expect(ids.map(x => x.protocol)).toContain('3jane');
+  for (const id of ids) expect(parsePositionAlertInput({ ...input, ...id })).toMatchObject(id);
+  expect(() => parsePositionAlertInput({ ...input, protocol: '-aave' })).toThrow();
 });

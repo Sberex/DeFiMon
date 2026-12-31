@@ -17,8 +17,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 91, ratingStatus: 'rated' }] } }));
-  await page.route('**/api/monitor-status/utilization/**', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
-  await page.route('**/api/monitor-status/liquidity/**', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
+  await page.route('**/api/monitor-status/positions/**', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
+  await page.route('**/api/monitor-status/free-money/**', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
   await page.route('**/api/rewards/*', route => route.fulfill({ json: { address: new URL(route.request().url()).pathname.split('/').at(-1), updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
 });
 test('sorts valuable Pendle PT/YT and collapses expired, zero and absent holdings without changing wallet value', async ({ page }) => {
@@ -2521,6 +2521,7 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   const { mergeWalletHistory } = await import('../src/wallet-history');
   const fixture = structuredClone(example); fixture.wallets = [];
   const loan = fixture.protocols[0].positions[0];
+  const debt = loan.assets.find(a => a.borrowed > 0)!; debt.loanRate = { model: 'lines', pool: 'test', borrowed: 800, supplied: 1000, today: .032, curve: [{ to: .9, a: 0, m: .04 }, { a: -.504, m: .6 }] };
   const deposit = { ...structuredClone(loan), id: 'aave-horizon-main', label: 'Pure USDC deposit', depositOnly: true, debtUsd: 0, collateralValueUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets: [{ ...loan.assets[0], symbol: 'USDC', supplied: 100, borrowed: 0, priceUsd: 1, collateral: false }] };
   const bad = { ...structuredClone(loan), id: 'bad-loan', label: 'Excluded Bad debt', debtUsd: 50000, suppliedUsd: 10, collateralValueUsd: 10 };
   fixture.protocols = [{ ...fixture.protocols[0], positions: [loan, deposit, bad, { ...deposit, id: 'empty', label: 'Empty market', suppliedUsd: 0, assets: [] }] }];
@@ -2539,41 +2540,32 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await expect(alerts.locator('.alert-position')).toHaveCount(2);
   await expect(alerts).not.toContainText('Empty market'); await expect(alerts).not.toContainText('Excluded Bad debt');
   const form = alerts.getByRole('form', { name: `Alert rules for ${loan.label}`, exact: true });
-  await form.getByRole('checkbox', { name: 'Borrow APR higher than supply APR' }).check();
-  await form.getByRole('checkbox', { name: 'New liquidity added to the market' }).check();
-  await form.getByRole('checkbox', { name: 'Liquidity is withdrawn from the market' }).check();
-  await form.getByRole('checkbox', { name: 'Utilization ratio higher than' }).check();
-  await form.getByLabel('Utilization threshold (%)').fill('90');
-  await form.getByRole('checkbox', { name: 'A forced sale is near' }).check();
-  await form.getByRole('checkbox', { name: 'Position total APR is lower than' }).check();
-  await form.getByLabel('Position APR threshold (%)').fill('-1.5');
+  const costs = form.getByRole('checkbox', { name: 'This loan earns less than' }), percent = form.getByLabel('Lowest APR (%)'), freeMoney = form.getByRole('checkbox', { name: 'Free money in its market changes a lot' }), borrowMore = form.getByRole('checkbox', { name: 'I can borrow more' });
+  await expect(form.getByRole('checkbox')).toHaveCount(4); await expect(borrowMore).not.toBeChecked(); await expect(form).toContainText(`${debt.symbol}: 80% is lent out now, the target is 90%. About 100 ${debt.symbol} can be borrowed before it is back there.`); await expect(percent).toHaveValue('0'); await expect(form).toContainText('when the loan costs more than it earns'); await expect(form).toContainText('Free money is what can still be borrowed.');
+  await freeMoney.check(); await borrowMore.check(); await form.getByRole('checkbox', { name: 'A forced sale is near' }).check(); await costs.check(); await percent.fill('-1.5');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(form.getByRole('status')).toHaveText('Alerts saved.');
-  await expect(alerts.getByRole('region', { name: 'Liquidity monitoring status' })).toContainText('no scheduled run has been recorded');
-  await expect(alerts.getByRole('region', { name: 'Utilization monitoring status' })).toContainText('no scheduled run has been recorded');
+  await expect(alerts.getByRole('region', { name: 'Position monitoring status' })).toContainText('no scheduled run has been recorded');
+  await expect(alerts.getByRole('region', { name: 'Free money monitoring status' })).toContainText('no scheduled run has been recorded');
   await expect(alerts.getByRole('link', { name: /JSON|Monitoring runs/ })).toHaveCount(0);
-  expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: true, newLiquidityAdded: true, liquidityWithdrawn: true, utilizationAbove: { enabled: true, thresholdPercent: 90 }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
+  expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: false, newLiquidityAdded: true, liquidityWithdrawn: true, borrowMore: true, utilizationAbove: { enabled: false }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
   await navigate(page, 'Wallet overview'); await navigate(page, 'Alerts');
-  await expect(form.getByRole('checkbox', { name: 'Borrow APR higher than supply APR' })).toBeChecked();
-  await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('90');
-  await expect(form.getByRole('checkbox', { name: 'New liquidity added to the market' })).toBeChecked();
-  await expect(form.getByRole('checkbox', { name: 'Liquidity is withdrawn from the market' })).toBeChecked();
-  await form.getByLabel('Utilization threshold (%)').fill('95');
+  await expect(costs).toBeChecked(); await expect(percent).toHaveValue('-1.5'); await expect(freeMoney).toBeChecked(); await expect(borrowMore).toBeChecked();
+  await percent.fill('3');
   const depositForm = alerts.getByRole('form', { name: 'Alert rules for Pure USDC deposit', exact: true });
-  await depositForm.getByRole('checkbox', { name: 'Position total APR is lower than' }).check();
-  await depositForm.getByLabel('Position APR threshold (%)').fill('2');
+  // A deposit has nothing to borrow.
+  await expect(depositForm.getByRole('checkbox')).toHaveCount(3);
+  await depositForm.getByRole('checkbox', { name: 'It earns less than' }).check(); await expect(depositForm).toContainText('You are told when it is less than your deposit.');
+  await depositForm.getByLabel('Lowest APR (%)').fill('2');
   await depositForm.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(depositForm.getByRole('status')).toContainText('Alerts saved.');
-  await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('95');
+  await expect(percent).toHaveValue('3');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(form.getByRole('status')).toContainText('Alerts saved.');
   expect(wallet.alerts).toHaveLength(2); expect(wallet.manualLiquidationPrices[0].pricesUsd).toEqual({ '0x1111111111111111111111111111111111111111': 990 });
-  expect(wallet.alerts?.find(a => a.positionId === loan.id)?.rules.utilizationAbove.thresholdPercent).toBe(95);
+  expect(wallet.alerts?.find(a => a.positionId === loan.id)?.rules.positionAprBelow.thresholdPercent).toBe(3);
   await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
-  await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('95');
-  await expect(depositForm.getByLabel('Position APR threshold (%)')).toHaveValue('2');
-  await expect(form.getByRole('checkbox', { name: 'New liquidity added to the market' })).toBeChecked();
-  await expect(form.getByRole('checkbox', { name: 'Liquidity is withdrawn from the market' })).toBeChecked();
+  await expect(percent).toHaveValue('3'); await expect(depositForm.getByLabel('Lowest APR (%)')).toHaveValue('2'); await expect(freeMoney).toBeChecked();
   await expect(form.locator('time')).toHaveAttribute('datetime', '2026-11-22T11:00:03.000Z');
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await alerts.screenshot({ path: '/tmp/defimon-alerts-mobile.png' });
@@ -2582,10 +2574,17 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await page.unroute('**/api/portfolio/*');
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...fixture, address: other, walletHistory: { wallet: { address: other, lastCheckedAt: wallet.lastCheckedAt, manualLiquidationPrices: [] }, persistence: { mode: 'github', synced: true } } } }));
   await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
-  await expect(form.getByRole('checkbox', { name: 'Borrow APR higher than supply APR' })).not.toBeChecked();
-  await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('');
-  await expect(form.getByRole('checkbox', { name: 'New liquidity added to the market' })).not.toBeChecked();
-  await expect(form.getByRole('checkbox', { name: 'Liquidity is withdrawn from the market' })).not.toBeChecked();
+  await expect(costs).not.toBeChecked(); await expect(percent).toHaveValue('0'); await expect(freeMoney).not.toBeChecked();
+});
+test('Alerts shows the rules saved before they were replaced as the alerts that do their work now', async ({ page }) => {
+  const { defaultAlertRules } = await import('../src/alert-rules');
+  const loan = example.protocols[0].positions[0], older = { borrowAprAboveSupplyApr: true, utilizationAbove: { enabled: true, thresholdPercent: 90 } };
+  const wallet = { address: example.address.toLowerCase(), lastCheckedAt: '2026-11-22T10:00:00.000Z', manualLiquidationPrices: [], alerts: [{ network: 'ethereum', protocol: example.protocols[0].id, positionId: loan.id, updatedAt: '2026-11-22T10:00:00.000Z', rules: { ...defaultAlertRules(), ...older } }] };
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...example, walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
+  await page.goto(`/?wallet=${example.address}&section=alerts`);
+  const form = page.getByRole('form', { name: `Alert rules for ${loan.label}`, exact: true });
+  await expect(form.getByRole('checkbox', { name: 'This loan earns less than' })).toBeChecked(); await expect(form.getByLabel('Lowest APR (%)')).toHaveValue('0');
+  await expect(form.getByRole('checkbox', { name: 'Free money in its market changes a lot' })).toBeChecked(); await expect(form.getByRole('checkbox', { name: 'A forced sale is near' })).not.toBeChecked();
 });
 
 test('Alerts retains selections after failed saves, validates thresholds, and never saves example preferences', async ({ page }) => {
@@ -2596,10 +2595,10 @@ test('Alerts retains selections after failed saves, validates thresholds, and ne
   const alerts = page.getByRole('region', { name: 'Alerts', exact: true }); await expect(alerts).toContainText('Check a wallet address');
   await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const form = alerts.getByRole('form').first();
-  await form.getByRole('checkbox', { name: 'Utilization ratio higher than' }).check(); await form.getByLabel('Utilization threshold (%)').fill('101');
+  const percent = form.getByLabel('Lowest APR (%)'); await form.getByRole('checkbox', { name: 'This loan earns less than' }).check(); await percent.fill('');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click(); expect(writes).toBe(0);
-  await form.getByLabel('Utilization threshold (%)').fill('90'); await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
-  await expect(form.getByRole('alert')).toContainText('could not be saved'); await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('90');
+  await percent.fill('2'); await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
+  await expect(form.getByRole('alert')).toContainText('could not be saved'); await expect(percent).toHaveValue('2');
   await page.unroute('**/api/wallet-history/*/alerts');
   await page.route('**/api/wallet-history/*/alerts', route => {
     writes++;
@@ -2609,7 +2608,7 @@ test('Alerts retains selections after failed saves, validates thresholds, and ne
   await expect(alerts.locator('.notice')).toContainText('GitHub sync is pending.');
   await navigate(page, 'Wallet overview'); await navigate(page, 'Alerts');
   await expect(alerts.locator('.notice')).toContainText('GitHub sync is pending.');
-  await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('90');
+  await expect(percent).toHaveValue('2');
   await page.getByRole('button', { name: 'Explore an example' }).click();
   await expect(alerts.getByRole('button', { name: 'Save alerts', exact: true }).first()).toBeDisabled(); expect(writes).toBe(2);
 });
@@ -2618,14 +2617,14 @@ test('Alerts shows fresh external-triggered monitoring separately from GitHub cr
   const { defaultAlertRules } = await import('../src/alert-rules');
   const fixture = structuredClone(example), position = fixture.protocols[0].positions[0], now = new Date().toISOString();
   fixture.wallets = [];
-  const rule = { network: 'ethereum', protocol: fixture.protocols[0].id, positionId: position.id, updatedAt: now, rules: { ...defaultAlertRules(), newLiquidityAdded: true, utilizationAbove: { enabled: true, thresholdPercent: 90 } } };
+  const rule = { network: 'ethereum', protocol: fixture.protocols[0].id, positionId: position.id, updatedAt: now, rules: { ...defaultAlertRules(), newLiquidityAdded: true, healthFactorBelow: { enabled: true, threshold: 1.01 } } };
   const wallet = { address: fixture.address.toLowerCase(), lastCheckedAt: now, manualLiquidationPrices: [], alerts: [rule] };
   const state = { version: 1, lastRunAt: now, lastRunEvent: 'external_scheduler', lastScheduledRunAt: null, lastExternalRunAt: now, watches: [{ watch: { address: wallet.address, network: rule.network, protocol: rule.protocol, positionId: rule.positionId, ruleUpdatedAt: now }, checkedAt: now, status: 'ok' }] };
   await page.route('**/api/monitor-status/**', route => route.fulfill({ json: state }));
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...fixture, walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
   await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   await navigate(page, 'Alerts');
-  for (const kind of ['Liquidity', 'Utilization']) {
+  for (const kind of ['Position', 'Free money']) {
     const status = page.getByRole('region', { name: `${kind} monitoring status`, exact: true });
     await expect(status).toContainText(`Recent externally triggered ${kind.toLowerCase()} checks`);
     await expect(status).toContainText('Last external trigger check:'); await expect(status).not.toContainText('Last scheduled check:');
@@ -2747,10 +2746,9 @@ test('Alerts retains closed positions at zero, restores their rules and removes 
   await expect(card).toHaveCount(1); await expect(card).toContainText('Closed position');
   await expect(card.locator('.position-stats strong')).toHaveText(Array(6).fill('$0.00'));
   await expect(card.getByRole('link', { name: `${market} ↗` })).toHaveAttribute('href', `https://app.morpho.org/ethereum/market/${market}`);
-  await expect(card.getByRole('checkbox', { name: 'New liquidity added to the market' })).toBeChecked();
-  await expect(card.getByLabel('Utilization threshold (%)')).toHaveValue('90');
-  await card.getByRole('checkbox', { name: 'New liquidity added to the market' }).uncheck();
-  await card.getByRole('checkbox', { name: 'Utilization ratio higher than' }).uncheck();
+  const freeMoney = card.getByRole('checkbox', { name: 'Free money in its market changes a lot' }); await expect(freeMoney).toBeChecked(); await expect(card).not.toContainText('Free money is what');
+  // "New liquidity added" also asked for this alert.
+  await card.getByRole('checkbox', { name: 'I can borrow more' }).uncheck(); await freeMoney.uncheck();
   await card.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(card).toHaveCount(0);
   // A failed protocol check preserves controls, but cannot confirm a zero balance.

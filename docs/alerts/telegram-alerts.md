@@ -1,21 +1,29 @@
-# The six Telegram alerts
+# The seven Telegram alerts
 
-What each alert says, when it is sent and when it stays silent. The owner chose this set on 31 December 2026. How a check runs and how a message reaches Telegram is in [Alerts](alerts.md).
+What each alert says, when it is sent and when it stays silent. The owner chose the first six on 31 December 2026 and added the seventh the same day. How a check runs and how a message reaches Telegram is in [Alerts](alerts.md).
 
 Every alert asks for one action, and says in dollars what is at stake. An alert that only reports a change of a number is not sent.
 
 | Alert | Sent when | What you can do | Status |
 |---|---|---|---|
 | [1. A forced sale is near](#1-a-forced-sale-is-near) | The loan enters High risk by its own limit, and once more halfway from there to the sale | Pay back or add collateral | Built |
-| [2. A loan costs more than it earns](#2-a-loan-costs-more-than-it-earns) | The average of 24 hours is below zero, or below your own percent | Close or move the loan | Next, third step |
-| [3. Free money in your market](#3-free-money-in-your-market) | It is less than your deposit, or it halved or grew by half | Take your deposit out, or borrow more | Next, third step |
+| [2. A loan costs more than it earns](#2-a-loan-costs-more-than-it-earns) | The average of 24 hours is below zero, or below your own percent | Close or move the loan | Built |
+| [3. Free money in your market](#3-free-money-in-your-market) | It is less than your deposit, or it halved or grew by half | Take your deposit out, or borrow more | Built |
 | [4. A coin loses its price](#4-a-coin-loses-its-price) | It is 2% or more under its usual price for an hour | Sell the coin or close the loan | Built |
 | [5. DeFiMon can't see your loans](#5-defimon-cant-see-your-loans) | They could not be read for 1 hour, and again when it works | Look at the lender yourself | Built |
 | [6. Limits of the whole wallet](#6-limits-of-the-whole-wallet) | A limit is crossed or a position weakens | Spread or reduce | Built |
+| [7. You can borrow more](#7-you-can-borrow-more) | The lent out part of the market falls under its target | Borrow more while it is cheap | Built |
 
-"Next" means that the older rules in [Alerts](alerts.md) still run until that step is merged. Saved rules are carried over.
+Alerts 2 and 3 replaced five older rules on 31 December 2026. A saved rule counts on as the alert that replaced it:
 
-**One switch for the whole wallet**, **Alerts → The whole wallet → Watch all my loans and coins**, turns on alerts 1, 4 and 5. It is off until you turn it on. Alerts 2 and 3 stay a choice for each position, and alert 6 keeps its own switch.
+| Saved before | Watched now |
+|---|---|
+| Borrow APR higher than supply APR | Alert 2 with 0% |
+| Position total APR is lower than X% | Alert 2 with X%. With both rules on, the higher of X and 0 |
+| New liquidity | Alerts 3 and 7 |
+| Liquidity withdrawn, or utilization above X% | Alert 3 |
+
+**One switch for the whole wallet**, **Alerts → The whole wallet → Watch all my loans and coins**, turns on alerts 1, 4 and 5. It is off until you turn it on. Alerts 2, 3 and 7 stay a choice for each position, and alert 6 keeps its own switch.
 
 - A new loan at a lender where the wallet already has something is found by the next check, within minutes.
 - A new loan at another lender is found within 6 hours, when all lenders on all networks are read again.
@@ -74,17 +82,59 @@ Replaces "Borrow APR higher than supply APR" and "Position total APR is lower th
 - Sent when the position lost money **on average over the last 24 hours**, with interest, growth of the coin and rewards counted. A short jump of the rate sends nothing.
 - With your own percent (the X of the older rule), sent when that average is below it.
 - The message says what it costs in dollars a day.
+- **It starts a day after you turn it on**, because the average needs readings from 24 hours. At least 8 of those hours must have been read.
 - **Missing rewards count as a gap for 12 hours.** Until then nothing is said. Weekly programmes are sometimes registered hours after the last one ended.
 - Not repeated until the average was above the level again.
+- It works for a deposit too: the title is then "A deposit loses money".
+
+The message, with invented figures:
+
+```text
+A loan costs more than it earns
+Wallet: 0x1111…1111
+Chain: Ethereum
+Market: Morpho · sUSDai / USDC
+On average over 24 hours: -3.21% a year, about -$1.76 a day
+Now: supply APR 5.00%, borrow APR 6.00%
+Net value: $20,000.00
+```
+
+**Tested on a year of hourly rates**, December 2025 to December 2026, in the 47 listed Morpho markets with more than $1 million of loans. The figures are for a collateral that earns 1 point more than the market's usual borrow rate, and for the middle market:
+
+| Rule | Messages a year for one loan |
+|---|---|
+| Borrow APR higher than supply APR, each reading (the older rule) | 69 |
+| Average of 24 hours, borrowing half of the collateral | 2 |
+| Average of 24 hours, borrowing 80% of the collateral | 8 |
+| Average of 24 hours, borrowing 90% of the collateral | 17 |
 
 ## 3. Free money in your market
 
 Replaces "New liquidity added to the market", "Liquidity is withdrawn from the market" and "Utilization ratio higher than". Free money is what can be borrowed or taken out right now.
 
-- Sent when it is **less than your deposit**, so you could not take all of it out.
-- Sent when it **halved or grew by half** since the last message about this market. Smaller changes send nothing.
-- At most once a day for each market.
+- For a deposit, sent when it is **less than your deposit**, so you could not take all of it out. Sent again only after it was enough in between, and at most once a day.
+- Sent when it **halved or grew by half** since the last message about this market. Smaller changes send nothing, and neither does a change of less than a tenth of your own deposit or loan.
+- At most **once a week** for each market.
+- **Two readings in a row** must agree, about 5 minutes apart.
+- For a loan it is what can still be borrowed, with the market's borrowing cap. For a deposit it is what lenders can take out, where that cap does not matter.
+- For a vault it is what the vault could pay out: its idle coins and, from each market, no more than it lent there and no more than is free there. Loans that end on a fixed day count as nothing.
 - The message says how much is free, how much it was, and your own part.
+
+The message, with invented figures:
+
+```text
+Free money in your market fell by 50% or more
+Wallet: 0x1111…1111
+Chain: Ethereum
+Market: Morpho · wstETH / USDC
+Free now: 400,000 USDC, it was 1,000,000 on 20 Dec, 12:05
+Your deposit here: 100,000 USDC
+Borrow APR: 5.00%
+If more of it is borrowed, you may have to wait to take your deposit out.
+Observed: 20 Dec, 12:20 (Kyiv)
+```
+
+**Why once a week and not once a day.** The first proposal said once a day. Tested on the same 47 markets, it would have sent about 49 messages a year for the middle market, almost one a week. With a week between them it is 27, against thousands of changes that the older rules could tell. The waiting time and both percents are in `alerts` of [config.json](../../config/config.json) (`freeMoney…`). For news about borrowing without this wait there is [alert 7](#7-you-can-borrow-more).
 
 ## 4. A coin loses its price
 
@@ -133,8 +183,49 @@ New. Without it, silence can mean that all is well or that nothing is checked.
 
 Stays as it was. Once a day, after the History rebuild, one message for everything that is newly over its limit: one issuer or protocol, a bad month for crypto, money that can't be had within 7 days, one pool's loans, the days left to react, and positions that weaken ([how it works](../accounting/defimon-manifest.md#when-a-limit-is-crossed)). The limits are in `losses.limits` of [config.json](../../config/config.json).
 
+## 7. You can borrow more
+
+For a loan. Every market has a use, the part of its money that is lent out, and most have a target for it. Above the target the rate climbs steeply, and at 100% nothing can be borrowed. When borrowers pay back or lenders add money, use falls under the target and there is room for a larger loan, often only for some hours.
+
+- Sent when use falls **1 percentage point under the target**, after it was at the target or above.
+- **One reading is enough.** The other alerts about a position wait for a second one.
+- Sent once more when **twice as much** can be borrowed as the last message said.
+- Not more than one message an hour about a market that opens, fills up and opens again. If it is still open after the hour, the message comes then.
+- **Silent** for a market that was under its target when you turned the alert on: the Alerts page shows the use, the target and the room. Silent also when the room is less than a hundredth of your loan.
+- A market whose borrowing cap is used up counts as full, and the cap limits the amount in the message.
+- The message replaces "Free money grew" at that moment.
+- The target is the one that the lender's own contract uses, read at the same block ([loan rates](../lending/interest-rate-models.md)). Markets without such a point, such as some of Curve's, can't have this alert, and neither can an Aave v4 loan of one coin from two hubs. The Alerts page says so.
+- It says what the market has. Whether your collateral allows a larger loan is a question for the health factor.
+
+The message, with invented figures:
+
+```text
+You can borrow more now
+Wallet: 0x1111…1111
+Chain: Ethereum
+Market: Lido Lend · wstETH / WETH
+Lent out: 80% of the market, its target is 90%
+You can borrow about 100 WETH before it is back at the target
+Borrow APR: 2.10%, about 2.29% once all of that is borrowed
+Free now: 200 WETH, it was 50 on 20 Dec, 12:05
+Your loan here: 100 WETH
+A larger loan lowers your health factor, so look at it first.
+Observed: 20 Dec, 12:10 (Kyiv)
+```
+
+**Tested on every change of the Lido Lend wstETH/ETH market**, 2 to 31 December 2026, with a check every 5 minutes: 11 messages that it opened and 2 that much more was free. The market stayed open for 9 hours in the middle case, and for 5 and 13 minutes in the two shortest.
+
+| Percentage points under the target | Messages in 30 days at Lido | Messages a year in the middle one of 54 Morpho markets |
+|---|---|---|
+| 0 | 14 | 248 |
+| **1** | **11** | **123** |
+| 2 | 7 | 78 |
+| 3 | 6 | 56 |
+
+With 0, some messages would have told of 3 ETH. With 2, openings of 12 to 23 ETH at Lido would be missed. The messages about twice as much add 2 at Lido, and about 34 a year at Morpho. The Morpho figures come from hourly readings. The numbers are in `alerts` of [config.json](../../config/config.json) (`borrowMore…`).
+
 ## What no alert can do
 
-- A check runs every 5 minutes at best. A fall within minutes gives no time in any design.
+- A check runs every 5 minutes at best, and GitHub needs a minute or two to run it. A fall within minutes gives no time in any design, and a market that opens for less can be missed.
 - Past sales and past prices are no forecast.
 - An alert is not advice, and it moves no money.

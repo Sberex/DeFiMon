@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { createTelegramStore, TELEGRAM_DELIVERIES_PATH } from '../server/telegram-alert-store';
 import { deliverTelegramAlerts } from '../server/telegram-alerts';
-import { snapshot, at, liquidity, utilization } from './fixtures/telegram';
+import { snapshot, at, earns, freeMoney } from './fixtures/telegram';
 function github(conflict = false, fail = false) {
   const s = snapshot();
-  const files: Record<string, any> = { [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': s.history, 'analysis/liquidity-alert-notifications.json': { version: 1, notifications: [liquidity] }, 'analysis/utilization-alert-notifications.json': { version: 1, notifications: [utilization] }, 'analysis/unrelated.json': { retained: true } };
+  const files: Record<string, any> = { [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': s.history, 'analysis/free-money-notifications.json': { version: 1, notifications: [freeMoney] }, 'analysis/position-alert-notifications.json': { version: 1, notifications: [earns] }, 'analysis/unrelated.json': { retained: true } };
   let head = '1'.repeat(40), sequence = 0, tree: any[] = [], patches = 0;
   const blobs = new Map<string, any>();
   const fetcher = vi.fn(async (url: any, init: any) => {
@@ -27,11 +27,11 @@ function github(conflict = false, fail = false) {
 }
 it('records receipt transitions without overwriting preferences, notifications, or unrelated files', async () => {
   const g = github(), store = createTelegramStore({ token: 'github-secret', repository: 'test/repo', fetcher: g.fetcher });
-  const initialSources = JSON.stringify([g.files['analysis/wallet-history.json'], g.files['analysis/liquidity-alert-notifications.json'], g.files['analysis/utilization-alert-notifications.json']]);
+  const initialSources = JSON.stringify([g.files['analysis/wallet-history.json'], g.files['analysis/free-money-notifications.json'], g.files['analysis/position-alert-notifications.json']]);
   const send = vi.fn(async (_text: string) => ({ ok: true as const, messageId: 4 }));
   const result = await deliverTelegramAlerts({ store, send, owner: 'worker', now: () => Date.parse(at(2)), sleep: async () => {} });
   expect(result.sent).toBe(2); expect(g.patches()).toBe(4); expect(g.files[TELEGRAM_DELIVERIES_PATH].deliveries.every((r:any) => r.status === 'sent')).toBe(true);
-  expect(JSON.stringify([g.files['analysis/wallet-history.json'], g.files['analysis/liquidity-alert-notifications.json'], g.files['analysis/utilization-alert-notifications.json']])).toBe(initialSources);
+  expect(JSON.stringify([g.files['analysis/wallet-history.json'], g.files['analysis/free-money-notifications.json'], g.files['analysis/position-alert-notifications.json']])).toBe(initialSources);
   expect(g.files['analysis/unrelated.json']).toEqual({ retained: true });
   await deliverTelegramAlerts({ store, send, owner: 'next-worker', now: () => Date.parse(at(3)) }); expect(send).toHaveBeenCalledTimes(2); expect(g.patches()).toBe(4);
 });

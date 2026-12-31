@@ -1,34 +1,52 @@
 import { ProtocolLogo } from './ProtocolLogo';
 import { RyskView } from './Rysk';
-import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
+import { MonitorStatus } from './MonitorStatus';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
-import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
+import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, presentRules, retainedAlertPositions, rulesToSave, type PositionAlerts } from './alert-rules';
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
 import { marketAlertsSupported } from './alert-support';
 import { LOSSES } from './losses';
 import { POOLED_LIMITS } from './yieldbasis';
 import { limitsOf, urgentBelow } from './risk-outlook';
-import type { Portfolio } from './types';
+import { roomToTarget } from './loan-rate';
+import type { Portfolio, Position } from './types';
 import config from '../config/config.json' with { type: 'json' };
 const LIMITS = LOSSES.limits, WATCH = config.alerts;
 type Entry = ReturnType<typeof alertPositions>[number];
+interface FormRules { forcedSale: boolean; costs: boolean; percent: string; freeMoney: boolean; borrowMore: boolean }
+/** The saved alerts as the form shows them. A level that was typed and switched off stays in its field. */
+function formRules(saved?: PositionAlerts): FormRules {
+  const rules = saved?.rules ?? defaultAlertRules(), { forcedSale, costsBelowPercent, freeMoney, borrowMore } = presentRules(rules);
+  return { forcedSale, costs: costsBelowPercent !== null, percent: String(costsBelowPercent ?? rules.positionAprBelow.thresholdPercent ?? 0), freeMoney, borrowMore };
+}
+const share = (v: number) => `${Number((v * 100).toFixed(1))}%`, amount = (v: number) => v.toLocaleString('en-US', v >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 3 });
+/** Where the market of each loan stands now, from the same rate rules that the alert uses. */
+function marketNow(position: Position): string[] {
+  return position.assets.filter(a => a.borrowed > 0 && a.loanRate !== undefined).map(({ symbol, loanRate }) => {
+    const room = loanRate && roomToTarget(loanRate);
+    if (!room) return loanRate ? `The ${symbol} market has no target, so nothing can be told about it.` : `The target of the ${symbol} market could not be read now.`;
+    return `${symbol}: ${share(room.use)} is lent out now, the target is ${share(room.target)}.${room.coins > 0 ? ` About ${amount(room.coins)} ${symbol} can be borrowed before it is back there.` : ''}`;
+  });
+}
 function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved }: { entry: Entry; address: string; saved?: PositionAlerts; snapshot: object; disabled: boolean; /** The whole wallet is watched, so this loan is too. */ watched: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
-  const [rules, setRules] = useState<AlertRules>(() => saved?.rules ?? defaultAlertRules());
-  const [utilization, setUtilization] = useState(() => saved?.rules.utilizationAbove.thresholdPercent?.toString() ?? '');
-  const [positionApr, setPositionApr] = useState(() => saved?.rules.positionAprBelow.thresholdPercent?.toString() ?? '');
+  // Positions without a readable lending market (savings and staking) keep a saved alert about it visible only so it can be turned off.
+  const { position } = entry, market = marketAlertsSupported(entry.network, entry.protocol.id, position.id), owes = position.assets.some(a => a.borrowed > 0), high = limitsOf(position).highBelow;
+  /** A position that is closed or could not be read may have been a loan. */
+  const loan = owes || !position.assets.length;
+  const [rules, setRules] = useState(() => formRules(saved)), change = (part: Partial<FormRules>) => setRules({ ...rules, ...part });
   const [saving, setSaving] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('');
   useEffect(() => {
-    setRules(saved?.rules ?? defaultAlertRules()); setUtilization(saved?.rules.utilizationAbove.thresholdPercent?.toString() ?? ''); setPositionApr(saved?.rules.positionAprBelow.thresholdPercent?.toString() ?? ''); setMessage(''); setError('');
+    setRules(formRules(saved)); setMessage(''); setError('');
   }, [snapshot]);
   async function save(event: React.FormEvent) {
     event.preventDefault(); if (disabled || saving) return;
     let input;
     try {
-      const percentage = (value: string) => value.trim() === '' ? null : Number(value);
-      input = parsePositionAlertInput({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id, rules: { ...rules, utilizationAbove: { ...rules.utilizationAbove, thresholdPercent: percentage(utilization) }, positionAprBelow: { ...rules.positionAprBelow, thresholdPercent: percentage(positionApr) } } });
-    } catch { setError('Enter a utilization threshold from 0 to 100 and a valid position APR threshold for each enabled rule.'); return; }
+      const { forcedSale, costs, percent, freeMoney } = rules, borrowMore = loan && rules.borrowMore;
+      input = parsePositionAlertInput({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id, rules: rulesToSave({ forcedSale, costs: { enabled: costs, percent: percent.trim() === '' ? null : Number(percent) }, freeMoney, borrowMore }) });
+    } catch { setError('Enter a percent for the alert about what the position earns. 0 means: tell me when it loses money.'); return; }
     setSaving(true); setError(''); setMessage('Saving alert preferences…');
     try {
       const response = await fetch(apiUrl(`/api/wallet-history/${address}/alerts`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
@@ -41,18 +59,17 @@ function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved
     } catch { setMessage(''); setError('Alert preferences could not be saved. Your selections are still here; press Save alerts to retry.'); }
     finally { setSaving(false); }
   }
-  // Positions without a readable lending market (savings and staking) keep a saved market rule visible only so it can be turned off.
-  const market = marketAlertsSupported(entry.network, entry.protocol.id, entry.position.id);
-  return <form className="alert-form" aria-label={`Alert rules for ${entry.position.label}`} onSubmit={save}>
-    <fieldset disabled={disabled || saving}><legend>Alert conditions</legend>
-      <label className="alert-option"><input type="checkbox" checked={rules.borrowAprAboveSupplyApr} onChange={e => setRules({ ...rules, borrowAprAboveSupplyApr: e.target.checked })} />Borrow APR higher than supply APR</label>
-      {(market || rules.utilizationAbove.enabled) && <div className="alert-option"><label><input type="checkbox" checked={rules.utilizationAbove.enabled} onChange={e => setRules({ ...rules, utilizationAbove: { ...rules.utilizationAbove, enabled: e.target.checked } })} />Utilization ratio higher than</label><input aria-label="Utilization threshold (%)" type="number" min="0" max="100" step="any" value={utilization} required={rules.utilizationAbove.enabled} onChange={e => setUtilization(e.target.value)} /><span>%</span></div>}
-      <label className="alert-option"><input type="checkbox" checked={rules.healthFactorBelow.enabled} onChange={e => setRules({ ...rules, healthFactorBelow: { ...rules.healthFactorBelow, enabled: e.target.checked } })} />A forced sale is near</label>
-      {entry.position.healthFactor !== null && !entry.position.debtLimit && entry.position.risk !== 'no-debt' && <p className="alert-note">For this loan: a message when its health factor falls below {Number(limitsOf(entry.position).highBelow.toFixed(3))} (High risk), and an urgent one below {Number(urgentBelow(limitsOf(entry.position).highBelow).toFixed(3))}.{watched ? ' It is on for the whole wallet.' : ''}</p>}
-      <div className="alert-option"><label><input type="checkbox" checked={rules.positionAprBelow.enabled} onChange={e => setRules({ ...rules, positionAprBelow: { ...rules.positionAprBelow, enabled: e.target.checked } })} />Position total APR is lower than</label><input aria-label="Position APR threshold (%)" type="number" step="any" value={positionApr} required={rules.positionAprBelow.enabled} onChange={e => setPositionApr(e.target.value)} /><span>%</span></div>
-      {(market || rules.newLiquidityAdded) && <label className="alert-option"><input type="checkbox" checked={rules.newLiquidityAdded ?? false} onChange={e => setRules({ ...rules, newLiquidityAdded: e.target.checked })} />New liquidity added to the market</label>}
-      {(market || rules.liquidityWithdrawn) && <label className="alert-option"><input type="checkbox" checked={rules.liquidityWithdrawn ?? false} onChange={e => setRules({ ...rules, liquidityWithdrawn: e.target.checked })} />Liquidity is withdrawn from the market</label>}
-      {!market && <p className="alert-note">Utilization and market liquidity alerts are not available here: this position has no lending market DeFiMon can read{rules.newLiquidityAdded || rules.liquidityWithdrawn || rules.utilizationAbove.enabled ? '. Turn off the rule above and save' : ''}.</p>}
+  return <form className="alert-form" aria-label={`Alert rules for ${position.label}`} onSubmit={save}>
+    <fieldset disabled={disabled || saving}><legend>Tell me when</legend>
+      <label className="alert-option"><input type="checkbox" checked={rules.forcedSale} onChange={e => change({ forcedSale: e.target.checked })} />A forced sale is near</label>
+      {position.healthFactor !== null && !position.debtLimit && position.risk !== 'no-debt' && <p className="alert-note">For this loan: a message when its health factor falls below {Number(high.toFixed(3))} (High risk), and an urgent one below {Number(urgentBelow(high).toFixed(3))}.{watched ? ' It is on for the whole wallet.' : ''}</p>}
+      <div className="alert-option"><label><input type="checkbox" checked={rules.costs} onChange={e => change({ costs: e.target.checked })} />{owes ? 'This loan earns less than' : 'It earns less than'}</label><input aria-label="Lowest APR (%)" type="number" step="any" value={rules.percent} required={rules.costs} onChange={e => change({ percent: e.target.value })} /><span>% a year</span></div>
+      <p className="alert-note">{owes ? 'The average of 24 hours, after interest and with rewards. With 0: when the loan costs more than it earns.' : 'The average of 24 hours, with rewards. With 0: when it loses money.'}</p>
+      {(market || rules.freeMoney) && <label className="alert-option"><input type="checkbox" checked={rules.freeMoney} onChange={e => change({ freeMoney: e.target.checked })} />Free money in its market changes a lot</label>}
+      {market && position.assets.length > 0 && <p className="alert-note">{owes ? 'Free money is what can still be borrowed.' : 'Free money is what lenders can take out now. You are told when it is less than your deposit.'} A message when it falls by {WATCH.freeMoneyFallPercent}% or grows by {WATCH.freeMoneyRisePercent}%, at most once in {WATCH.freeMoneyWaitDays} days.</p>}
+      {loan && (market || rules.borrowMore) && <label className="alert-option"><input type="checkbox" checked={rules.borrowMore} onChange={e => change({ borrowMore: e.target.checked })} />I can borrow more</label>}
+      {market && owes && <p className="alert-note">Sent at the next check when the lent out part of the market falls {WATCH.borrowMoreBelowTargetPoints} percentage point{WATCH.borrowMoreBelowTargetPoints === 1 ? '' : 's'} under its target. Above the target the rate climbs steeply.{marketNow(position).map(line => ` ${line}`).join('')}</p>}
+      {!market && <p className="alert-note">There is no alert about free money here: this position has no lending market that DeFiMon can read.{rules.freeMoney || loan && rules.borrowMore ? ' Turn it off and save.' : ''}</p>}
       <button className="secondary" type="submit">{saving ? 'Saving alerts…' : 'Save alerts'}</button>
     </fieldset>
     {saved && <p className="alert-saved-at">Last saved: <time dateTime={saved.updatedAt}>{new Date(saved.updatedAt).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time></p>}
@@ -95,9 +112,9 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
   const watched = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() && savedWallet?.loanAlerts?.enabled === true;
   const retained = portfolio ? retainedAlertPositions(sourcePortfolio ?? portfolio, savedAlerts) : [];
   const historySchedule = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() ? savedWallet?.historySchedule : undefined;
-  return <section aria-label="Alerts"><div className="section-label"><h2>Alerts</h2><span>Position preferences</span></div><p className="recommendations-intro">Save alert conditions for active lending and deposit positions. Closed positions with enabled alerts remain below with zero balances until you disable and save their alerts. Supply APR includes intrinsic yield. Alerts are checked automatically about every 5 minutes; checks may be delayed or skipped. Triggered alerts are delivered to the configured Telegram chat when delivery is enabled. Withdrawal alerts detect a decrease in available liquidity between checks; borrowing can also cause this decrease.</p>
+  return <section aria-label="Alerts"><div className="section-label"><h2>Alerts</h2><span>Position preferences</span></div><p className="recommendations-intro">Choose what to be told about in Telegram. Everything is checked about every 5 minutes; checks may be late or left out. A closed position stays in the list below until you turn its alerts off.</p>
     {loading ? <p role="status">Checking wallet positions…</p> : !portfolio ? <p className="recommendations-empty">Check a wallet address to configure position alerts.</p> : <>
-      {!demo && savedWallet && <><LiquidityMonitorStatus wallet={savedWallet} /><LiquidityMonitorStatus wallet={savedWallet} kind="utilization" /></>}
+      {!demo && savedWallet && <><MonitorStatus wallet={savedWallet} kind="positions" /><MonitorStatus wallet={savedWallet} kind="free-money" /></>}
       {demo && <p className="notice">Example positions are shown for illustration. Check a wallet address to save alerts.</p>}
       {persistence && !persistence.synced && persistence.message && <p className="notice">{persistence.message}</p>}
       {!demo && portfolio.rysk?.some(r=>r.positions.length) && <RyskView results={portfolio.rysk} alerts={savedAlerts} onSaved={onSaved} />}

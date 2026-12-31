@@ -1,15 +1,9 @@
 import type { AlertRunEvent } from './alert-run.js';
 import { parseWalletHistory, type WalletHistoryFile } from '../src/wallet-history.js';
-import { advanceLiquidityAlerts, emptyLiquidityNotifications, emptyLiquidityState, parseLiquidityNotifications, parseLiquidityState } from './liquidity-alert-tracker.js';
-import type { LiquidityObservation } from './liquidity-alert-reader.js';
 import type { DataFiles } from './data-files.js';
-export const LIQUIDITY_STATE_PATH = 'analysis/liquidity-alert-state.json';
-export const LIQUIDITY_NOTIFICATIONS_PATH = 'analysis/liquidity-alert-notifications.json';
+const emptyState = () => ({ version: 1, lastRunAt: null, watches: [] }), emptyNotifications = () => ({ version: 1, notifications: [] });
 export interface TrackerPublishOptions { token: string; repository: string; branch?: string; fetcher?: typeof fetch; eventName?: AlertRunEvent; /** Google Drive data files; when set, GitHub is not used. */ dataFiles?: DataFiles | null }
 /** One Git commit atomically advances baselines and appends notifications. */
-export async function publishLiquidityObservations(observations: LiquidityObservation[], runAt: string, options: TrackerPublishOptions) {
-  return publishTrackerFiles(runAt, options, { statePath: LIQUIDITY_STATE_PATH, notificationsPath: LIQUIDITY_NOTIFICATIONS_PATH, label: 'market liquidity', transition: (history, state, notifications) => advanceLiquidityAlerts(history, parseLiquidityState(state), parseLiquidityNotifications(notifications), observations, runAt, options.eventName) });
-}
 export async function publishTrackerFiles(runAt: string, options: TrackerPublishOptions, tracker: { statePath: string; notificationsPath: string; label: string; transition: (history: WalletHistoryFile, state: unknown, notifications: unknown) => { state: { watches: unknown[] }; notifications: unknown; added: number } }) {
   if (options.dataFiles) return publishTrackerFilesToDrive(options.dataFiles, tracker);
   const { token, repository } = options, branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch;
@@ -35,8 +29,8 @@ export async function publishTrackerFiles(runAt: string, options: TrackerPublish
     const ref = await json(`/git/ref/heads/${encodeURIComponent(branch)}`), head = ref.object?.sha;
     if (typeof head !== 'string' || !/^[\da-f]{40}$/.test(head)) throw Error('Invalid branch head.');
     const history = parseWalletHistory(await read('analysis/wallet-history.json', head)) as WalletHistoryFile;
-    const state = await read(tracker.statePath, head, emptyLiquidityState());
-    const notifications = await read(tracker.notificationsPath, head, emptyLiquidityNotifications());
+    const state = await read(tracker.statePath, head, emptyState());
+    const notifications = await read(tracker.notificationsPath, head, emptyNotifications());
     const next = tracker.transition(history, state, notifications);
     if (JSON.stringify(next.state) === JSON.stringify(state) && JSON.stringify(next.notifications) === JSON.stringify(notifications)) return { committed: false, added: 0, watches: next.state.watches.length };
     const parent = await json(`/git/commits/${head}`), tree: { path: string; mode: string; type: string; sha: string }[] = [];
@@ -66,7 +60,7 @@ async function publishTrackerFilesToDrive(files: DataFiles, tracker: Tracker) {
     const [historyFile, stateFile, notificationsFile] = await Promise.all([files.read('analysis/wallet-history.json'), files.read(tracker.statePath), files.read(tracker.notificationsPath)]);
     if (!historyFile) throw Error('Tracker source could not be read (wallet history missing).');
     const history = parseWalletHistory(historyFile.data) as WalletHistoryFile;
-    const state = stateFile?.data ?? emptyLiquidityState(), notifications = notificationsFile?.data ?? emptyLiquidityNotifications();
+    const state = stateFile?.data ?? emptyState(), notifications = notificationsFile?.data ?? emptyNotifications();
     const next = tracker.transition(history, state, notifications);
     const notificationsChanged = JSON.stringify(next.notifications) !== JSON.stringify(notifications), stateChanged = JSON.stringify(next.state) !== JSON.stringify(state);
     if (!notificationsChanged && !stateChanged) return { committed: false, added: 0, watches: next.state.watches.length };

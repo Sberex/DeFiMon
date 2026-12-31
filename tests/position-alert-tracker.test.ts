@@ -22,39 +22,62 @@ function portfolio(hf = 1.0193, wethBorrowApr = 0.031216, staking = 0.022656): P
   return { address, chain: 'Ethereum', blockNumber: '24000000', updatedAt: time(0), protocols: [{ id: 'lido-lend', name: 'Lido Lend', status: 'ok', coverage: '', positions: [position] }] };
 }
 const watch = (h = history()) => enabledPositionWatches(h)[0];
-it('reads the three saved rules and evaluates the screenshot position: borrow 3.12% > supply 2.27%, APR -21% < 3%, and no forced sale near at HF 1.0193', () => {
-  const w = watch(); expect(w).toMatchObject({ borrowAprAboveSupplyApr: true, healthFactorBelow: true, positionAprBelowPercent: 3 });
+it('reads the saved rules and evaluates the screenshot position: APR -21%, and no forced sale near at HF 1.0193', () => {
+  const w = watch(); expect(w).toMatchObject({ healthFactorBelow: true, positionAprBelowPercent: 3 });
   const o = evaluatePosition(portfolio(), w, time(1));
   expect(o.status).toBe('ok');
   expect(o.metrics!.supplyApr).toBeCloseTo(0.022656, 6); expect(o.metrics!.borrowApr).toBeCloseTo(0.031216, 6);
   expect(o.metrics!.positionApr! * 100).toBeCloseTo(-21.3, 0);
-  expect(o.metrics!.conditions).toEqual({ 'borrow-apr-above-supply-apr': true, 'health-factor-below': false, 'forced-sale-close': false, 'apr-below': true });
+  expect(o.metrics!.conditions).toEqual({ 'health-factor-below': false, 'forced-sale-close': false });
 });
 type Run = ReturnType<typeof advancePositionAlerts>;
 const step = (h: WalletHistoryFile, s: Run | null, p: Portfolio, i: number, ratesComplete = true) => advancePositionAlerts(h, s?.state ?? emptyPositionAlertState(), s?.notifications ?? emptyPositionNotifications(), [evaluatePosition(p, watch(h), time(i), ratesComplete)], time(i));
 const within = (part: number) => 1 + (staked.highBelow - 1) * part, high = within(0.9), urgent = within(1 - config.alerts.urgentPartPercent / 100) - 0.0001;
+const costs = history({ borrow: true, hf: false, apr: null }), cheap = () => portfolio(1.0193, 0.01), HOUR = 12;
+/** One reading in each hour from `from`, and the hours in which a message was written. */
+function hourly(h: WalletHistoryFile, s: Run | null, from: number, ...parts: [p: () => Portfolio, hours: number][]) {
+  const told: number[] = []; let hour = from;
+  for (const [p, hours] of parts) for (let n = 0; n < hours; n++, hour++) { s = step(h, s, p(), hour * HOUR); if (s.added) told.push(hour); }
+  return { told, run: s!, next: hour };
+}
+it('judges what a loan costs by the average of 24 hours, and tells it once', () => {
+  expect(watch(costs)).toMatchObject({ healthFactorBelow: false, positionAprBelowPercent: 0 });
+  // Costly from the start: a day of readings first, then the next reading must agree.
+  const first = hourly(costs, null, 0, [portfolio, 48]); expect(first.told).toEqual([24]);
+  expect(first.run.state.watches[0].earned!.length).toBeLessThanOrEqual(25);
+  const [n] = first.run.notifications.notifications; expect(n).toMatchObject({ type: 'position-apr-below', thresholdPercent: 0 }); expect(n.average!.apr).toBeCloseTo(-0.213, 2); expect(n.average!.usdPerDay).toBeCloseTo(n.monthlyNplUsd! * 12 / 365, 6);
+  expect(telegramAlertText(n).split('\n').slice(0, 1)).toEqual(['A loan costs more than it earns']); expect(telegramAlertText(n)).toMatch(/On average over 24 hours: -21\.\d\d% a year, about -\$0\.9\d a day\nNow: supply APR 2\.27%, borrow APR 3\.12%\nNet value: \$1,617\.21/);
+  // Some costly hours change nothing. When the day is cheap again and then costly, it is told again.
+  expect(hourly(costs, null, 0, [cheap, 30], [portfolio, 8], [cheap, 30]).told).toEqual([]);
+  expect(hourly(costs, first.run, first.next, [cheap, 30], [portfolio, 30]).told).toHaveLength(1);
+  const saved = parsePositionAlertState(JSON.parse(JSON.stringify(first.run.state))); expect(saved).toEqual(first.run.state); expect(parsePositionNotifications(first.run.notifications)).toEqual(first.run.notifications);
+  (saved.watches[0].earned![0] as any).readings = 0; expect(() => parsePositionAlertState(saved)).toThrow();
+});
+it('needs readings in enough hours of the day, and counts several readings of one hour once', () => {
+  const few = [0, 6, 12, 18, 24, 25, 26].reduce<Run | null>((s, hour) => step(costs, s, portfolio(), hour * HOUR), null)!; expect(few.notifications.notifications).toHaveLength(0);
+  let s = hourly(costs, null, 0, [cheap, 24]).run;
+  // An hour that is read twelve times weighs as much as an hour that is read once.
+  for (let i = 1; i < HOUR; i++) s = step(costs, s, portfolio(), 23 * HOUR + i);
+  expect(s.state.watches[0].earned!.at(-1)!.readings).toBe(12); expect(s.notifications.notifications).toHaveLength(0);
+});
+it('keeps what a position earned when its percent is changed', () => {
+  const s = hourly(costs, null, 0, [cheap, 30]).run, edited = history({ borrow: false, hf: false, apr: 100 }, time(29 * HOUR + 1));
+  expect(hourly(edited, s, 30, [cheap, 4]).told).toEqual([31]);
+});
 it('alerts only after two readings in a row agree, does not repeat while true, and re-arms after it clears', () => {
   const h = history();
-  let s = step(h, null, portfolio(), 1); expect(s.added).toBe(0);
-  expect(s.state.watches[0].candidates).toEqual({ 'borrow-apr-above-supply-apr': time(1), 'apr-below': time(1) });
-  s = step(h, s, portfolio(), 2); expect(s.added).toBe(2); expect(s.notifications.notifications.map(n => n.type).sort()).toEqual(['position-apr-below', 'position-borrow-apr-above-supply-apr']);
-  expect(s.state.watches[0].candidates).toBeUndefined();
-  s = step(h, s, portfolio(), 3); expect(s.added).toBe(0);
-  s = step(h, s, portfolio(high), 4); expect(s.added).toBe(0);
-  s = step(h, s, portfolio(high), 5); expect(s.added).toBe(1);
-  expect(s.notifications.notifications.at(-1)).toMatchObject({ type: 'position-health-factor-below', healthFactor: high, healthFactorThreshold: staked.highBelow, previousCheckedAt: time(4) });
-  s = step(h, s, portfolio(1.0193, 0.01), 6); expect(s.added).toBe(0);
-  s = step(h, s, portfolio(), 7); expect(s.added).toBe(0);
-  s = step(h, s, portfolio(), 8); expect(s.added).toBe(2);
+  let s = step(h, null, portfolio(high), 1); expect(s.added).toBe(0);
+  expect(s.state.watches[0].candidates).toEqual({ 'health-factor-below': time(1) });
+  s = step(h, s, portfolio(high), 2); expect(s.added).toBe(1); expect(s.state.watches[0].candidates).toBeUndefined();
+  expect(s.notifications.notifications.at(-1)).toMatchObject({ type: 'position-health-factor-below', healthFactor: high, healthFactorThreshold: staked.highBelow, previousCheckedAt: time(1) });
+  s = step(h, s, portfolio(high), 3); expect(s.added).toBe(0);
+  s = step(h, s, portfolio(), 4); s = step(h, s, portfolio(), 5); expect(s.state.watches[0].active['health-factor-below']).toBe(false);
   expect(parsePositionAlertState(s.state)).toEqual(s.state); expect(parsePositionNotifications(s.notifications)).toEqual(s.notifications);
 });
 it('ignores a single odd reading between normal ones', () => {
   const h = history();
-  let s = step(h, null, portfolio(1.0193, 0.01), 1);
-  s = step(h, s, portfolio(1.0193, 0.01), 2);
-  s = step(h, s, portfolio(), 3); expect(s.added).toBe(0);
-  s = step(h, s, portfolio(1.0193, 0.01), 4); expect(s.added).toBe(0);
-  s = step(h, s, portfolio(), 5); expect(s.added).toBe(0);
+  let s = step(h, null, portfolio(), 1);
+  for (const [i, hf] of [[2, high], [3, 1.0193], [4, high], [5, 1.0193]]) { s = step(h, s, portfolio(hf), i); expect(s.added).toBe(0); }
   expect(s.notifications.notifications).toHaveLength(0);
 });
 // The 15 Dec 2026 false alert: Aave v4 USDe supply earns ~0% from the protocol and 5.25% from a Merkl campaign.
@@ -66,37 +89,33 @@ function aaveV4(merkl: boolean) {
 }
 const v4History = (): WalletHistoryFile => ({ version: 1, wallets: [{ address, lastCheckedAt: time(0), manualLiquidationPrices: [], alerts: [{ network: 'ethereum', protocol: 'aave-v4', positionId: 'aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF', updatedAt: time(0), rules: { ...defaultAlertRules(), borrowAprAboveSupplyApr: true, healthFactorBelow: { enabled: true, threshold: 1.01 } } }] }] });
 it('treats a Merkl rate that briefly disappears as unknown, so supply APR 0.00% does not raise a false alert', () => {
-  const h = v4History();
-  expect(evaluatePosition(aaveV4(true), watch(h), time(1)).metrics).toMatchObject({ merklApplied: true, conditions: { 'borrow-apr-above-supply-apr': false } });
-  let s = step(h, null, aaveV4(true), 1); s = step(h, s, aaveV4(true), 2);
-  s = step(h, s, aaveV4(false), 3); s = step(h, s, aaveV4(false), 4); s = step(h, s, aaveV4(true), 5);
-  expect(s.notifications.notifications).toHaveLength(0);
-  expect(s.state.watches[0].active['borrow-apr-above-supply-apr']).toBe(false);
+  const h = v4History(), withMerkl = () => aaveV4(true), without = () => aaveV4(false), gap = MERKL_GAP_GRACE_MS / 3_600_000;
+  expect(evaluatePosition(aaveV4(true), watch(h), time(1)).metrics).toMatchObject({ merklApplied: true });
+  const s = hourly(h, null, 0, [withMerkl, 30], [without, gap - 1], [withMerkl, 24]); expect(s.told).toEqual([]);
   // A campaign that really ended (missing for longer than the grace period) counts again.
-  const minutes = MERKL_GAP_GRACE_MS / 300000;
-  for (let i = 6; i <= 6 + minutes + 2; i++) s = step(h, s, aaveV4(false), i);
-  expect(s.notifications.notifications.map(n => n.type)).toEqual(['position-borrow-apr-above-supply-apr']);
+  const ended = hourly(h, s.run, s.next, [without, gap + 30]); expect(ended.told).toHaveLength(1); expect(ended.told[0]).toBeGreaterThan(s.next + gap);
+  expect(ended.run.notifications.notifications.map(n => n.type)).toEqual(['position-apr-below']);
 });
 it('keeps the last verified result on unknown values and failed checks; closed positions and disabled rules stop alerts', () => {
-  const h = history(), w = watch(h);
-  let s = step(h, step(h, null, portfolio(), 1), portfolio(), 2); expect(s.added).toBe(2);
-  const missingMerkl = evaluatePosition(portfolio(), w, time(3), false);
-  expect(missingMerkl.metrics!.conditions['borrow-apr-above-supply-apr']).toBeNull();
-  s = advancePositionAlerts(h, s.state, s.notifications, [missingMerkl], time(3)); expect(s.state.watches[0].active['borrow-apr-above-supply-apr']).toBe(true);
-  s = advancePositionAlerts(h, s.state, s.notifications, [{ watch: w, checkedAt: time(4), blockNumber: null, status: 'error', message: 'x' }], time(4));
-  expect(s.state.watches[0].active['apr-below']).toBe(true);
-  s = step(h, s, portfolio(), 5); expect(s.added).toBe(0);
+  const h = history(), w = watch(h), day = hourly(h, null, 0, [portfolio, 25]), at = (n: number) => time(24 * HOUR + n);
+  let s = day.run; expect(s.notifications.notifications).toHaveLength(1);
+  const missingMerkl = evaluatePosition(portfolio(), w, at(1), false);
+  expect(missingMerkl.metrics!.positionApr).toBeNull();
+  s = advancePositionAlerts(h, s.state, s.notifications, [missingMerkl], at(1)); expect(s.state.watches[0].active['apr-below']).toBe(true); expect(s.state.watches[0].earned).toEqual(day.run.state.watches[0].earned);
+  s = advancePositionAlerts(h, s.state, s.notifications, [{ watch: w, checkedAt: at(2), blockNumber: null, status: 'error', message: 'x' }], at(2));
+  expect(s.state.watches[0].active['apr-below']).toBe(true); expect(s.state.watches[0].earned).toEqual(day.run.state.watches[0].earned);
+  s = step(h, s, portfolio(), 24 * HOUR + 3); expect(s.added).toBe(0);
   const closed = portfolio(); closed.protocols[0].positions = [];
-  expect(evaluatePosition(closed, w, time(6)).status).toBe('inactive');
+  expect(evaluatePosition(closed, w, at(4)).status).toBe('inactive');
   const failed = portfolio(); failed.protocols[0].status = 'error';
-  expect(evaluatePosition(failed, w, time(6)).status).toBe('error');
-  expect(advancePositionAlerts(history({ borrow: false, hf: false, apr: null }), s.state, s.notifications, [], time(7)).state.watches).toHaveLength(0);
+  expect(evaluatePosition(failed, w, at(4)).status).toBe('error');
+  expect(advancePositionAlerts(history({ borrow: false, hf: false, apr: null }), s.state, s.notifications, [], at(5)).state.watches).toHaveLength(0);
 });
 it('starts fresh after a rule is edited and Telegram skips alerts for rules edited later', () => {
   const h = history();
-  const s = step(h, step(h, null, portfolio(), 1), portfolio(), 2);
+  const s = step(h, step(h, null, portfolio(high), 1), portfolio(high), 2);
   const edited = history({ borrow: true, hf: true, apr: 5 }, time(3));
-  const again = step(edited, step(edited, s, portfolio(), 4), portfolio(), 5); expect(again.added).toBe(2);
+  const again = step(edited, step(edited, s, portfolio(high), 4), portfolio(high), 5); expect(again.added).toBe(1);
   const old = s.notifications.notifications[0];
   expect(telegramAlertEnabled(old, h)).toBe(true); expect(telegramAlertEnabled(old, edited)).toBe(false);
 });
@@ -163,12 +182,9 @@ it('says how far away the sale is and what brings the loan back to Lower risk', 
   expect(message([urgent, 2])[0]).toBe('Urgent: a forced sale is close');
   const now = message([0.999, 2]); expect(now[0]).toBe('A forced sale can start now'); expect(now[4]).toBe('Health factor: 0.9990'); expect(now.join(' ')).not.toMatch(/another|Back at/);
 });
-it('formats short Telegram messages', () => {
-  const h = history(), first = step(h, null, portfolio(), 0);
-  const s = advancePositionAlerts(h, first.state, first.notifications, [evaluatePosition(portfolio(), watch(h), '2026-12-14T18:30:00.000Z')], '2026-12-14T18:30:00.000Z');
-  const byType = Object.fromEntries(s.notifications.notifications.map(n => [n.type, telegramAlertText(n).split('\n')]));
-  expect(byType['position-borrow-apr-above-supply-apr']).toEqual(['Borrow APR is higher than supply APR', `Wallet: ${address}`, 'Chain: Ethereum', 'Market: Lido Lend · wstETH / WETH', 'Supply APR: 2.27%', 'Borrow APR: 3.12%', 'Observed: 14/12/2026, 20:30:00 EET (Kyiv)']);
-  expect(byType['position-apr-below'].slice(0, 1)).toEqual(['Position total APR is lower than 3%']);
-  expect(byType['position-apr-below']).toContain('Net value: $1,617.21');
-  expect(byType['position-apr-below'].some(l => /^Position APR: -21\.\d\d%$/.test(l))).toBe(true);
+it('reads the results and messages of the older rule about rates', () => {
+  const saved = readings([1.0193, 2], [high, 2]).state, old = structuredClone(saved.state) as any, messages = structuredClone(saved.notifications) as any, OLD = 'borrow-apr-above-supply-apr';
+  old.watches[0].watch.borrowAprAboveSupplyApr = true; old.watches[0].active[OLD] = true; old.watches[0].candidates = { [OLD]: time(4) }; old.watches[0].metrics.conditions[OLD] = true; messages.notifications.push({ ...messages.notifications[0], id: 'e'.repeat(64), type: `position-${OLD}` });
+  const read = parsePositionAlertState(old).watches[0]; expect(Object.keys(read.active)).not.toContain(OLD); expect(read.candidates).toEqual({}); expect(parsePositionNotifications(messages).notifications).toHaveLength(2);
+  expect(advancePositionAlerts(saleOnly, old, messages, [evaluatePosition(portfolio(high), watch(saleOnly), time(5))], time(5)).added).toBe(0);
 });

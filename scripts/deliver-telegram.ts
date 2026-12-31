@@ -3,8 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { parseWalletHistory } from '../src/wallet-history.js';
-import { parseLiquidityNotifications } from '../server/liquidity-alert-tracker.js';
-import { parseUtilizationNotifications } from '../server/utilization-alert-tracker.js';
+import { FREE_MONEY_NOTIFICATIONS_PATH, emptyFreeMoneyAlerts, parseFreeMoneyAlerts } from '../server/free-money.js';
 import { emptyPositionNotifications, parsePositionNotifications } from '../server/position-alert-tracker.js';
 import { deliverTelegramAlerts, parseTelegramState, sendTelegramMessage, type TelegramStore } from '../server/telegram-alerts.js';
 import { dataFilesFromEnv } from '../server/data-files.js';
@@ -16,7 +15,7 @@ try {
   if (!publish) {
     const state = parseTelegramState(JSON.parse(await readFile(TELEGRAM_DELIVERIES_PATH, 'utf8')));
     const history = parseWalletHistory(JSON.parse(await readFile('analysis/wallet-history.json', 'utf8')));
-    const notifications = [...parseLiquidityNotifications(JSON.parse(await readFile('analysis/liquidity-alert-notifications.json','utf8'))).notifications, ...parseUtilizationNotifications(JSON.parse(await readFile('analysis/utilization-alert-notifications.json','utf8'))).notifications, ...parsePositionNotifications(await readFile('analysis/position-alert-notifications.json','utf8').then(t => JSON.parse(t), () => emptyPositionNotifications())).notifications];
+    const notifications = [...parseFreeMoneyAlerts(await readFile(FREE_MONEY_NOTIFICATIONS_PATH, 'utf8').then(JSON.parse, emptyFreeMoneyAlerts)).notifications, ...parsePositionNotifications(await readFile('analysis/position-alert-notifications.json','utf8').then(t => JSON.parse(t), () => emptyPositionNotifications())).notifications];
     console.log(JSON.stringify({ mode: 'dry-run', deliveryEnabledAt: state.enabledAt, notificationsSinceEnabled: notifications.filter(n => n.timestamp >= state.enabledAt).length, receipts: state.deliveries.length, wallets: history.wallets.length, sent: 0 }));
   } else {
     const token = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '', chatId = process.env.TELEGRAM_CHAT_ID?.trim() ?? '';

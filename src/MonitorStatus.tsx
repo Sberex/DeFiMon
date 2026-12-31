@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { SavedWallet } from './wallet-history';
-import { liquidityMonitorStatus } from './liquidity-monitor-status';
+import { monitoredAlerts, monitorStatus, type MonitorKind } from './monitor-status';
 import { monitorStatusUrl } from './api';
-export function LiquidityMonitorStatus({ wallet, kind = 'liquidity' }: { wallet: SavedWallet; kind?: 'liquidity' | 'utilization' }) {
-  const enabled = wallet.alerts?.some(a => kind === 'liquidity' ? (a.rules.newLiquidityAdded || a.rules.liquidityWithdrawn) : a.rules.utilizationAbove.enabled) ?? false;
+export function MonitorStatus({ wallet, kind }: { wallet: SavedWallet; kind: MonitorKind }) {
+  const enabled = monitoredAlerts(wallet, kind).length > 0;
   const [state, setState] = useState<unknown>(null), [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!enabled) return;
@@ -17,7 +17,7 @@ export function LiquidityMonitorStatus({ wallet, kind = 'liquidity' }: { wallet:
     void load(); const timer = setInterval(() => { void load(); }, 60000);
     return () => { abort.abort(); clearInterval(timer); };
   }, [wallet.address, enabled, kind]);
-  const status = liquidityMonitorStatus(state, wallet, now, kind);
+  const status = monitorStatus(state, wallet, now, kind);
   const time = (value: string) => <time dateTime={value}>{new Date(value).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time>;
-  return <section className="monitoring-status" aria-label={kind === 'liquidity' ? 'Liquidity monitoring status' : 'Utilization monitoring status'}><strong>{status.text}</strong>{status.lastRunAt && <p>Last tracker check: {time(status.lastRunAt)}</p>}{status.lastScheduledRunAt && <p>Last scheduled check: {time(status.lastScheduledRunAt)}</p>}{status.lastExternalRunAt && <p>Last external trigger check: {time(status.lastExternalRunAt)}</p>}</section>;
+  return <section className="monitoring-status" aria-label={kind === 'positions' ? 'Position monitoring status' : 'Free money monitoring status'}><strong>{status.text}</strong>{status.lastRunAt && <p>Last tracker check: {time(status.lastRunAt)}</p>}{status.lastScheduledRunAt && <p>Last scheduled check: {time(status.lastScheduledRunAt)}</p>}{status.lastExternalRunAt && <p>Last external trigger check: {time(status.lastExternalRunAt)}</p>}</section>;
 }

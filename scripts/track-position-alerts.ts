@@ -9,7 +9,7 @@ import { merklUnknownOn } from '../src/merkl-wallet.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
 import { advancePositionAlerts, emptyPositionAlertState, emptyPositionNotifications, enabledPositionWatches, evaluatePosition, parsePositionAlertState, parsePositionNotifications, type PositionObservation, type PositionWatch } from '../server/position-alert-tracker.js';
 import { dataFilesFromEnv } from '../server/data-files.js';
-import { watchKey } from '../server/liquidity-alert-tracker.js';
+import { watchKey } from '../src/alert-rules.js';
 import { POSITION_NOTIFICATIONS_PATH, POSITION_STATE_PATH, publishPositionObservations } from '../server/position-alert-store.js';
 import { publicChecks } from './public-log.js';
 import { DEFAULT_API_ORIGINS, apiOrigins } from './api-origin.js';
@@ -18,8 +18,7 @@ import { readCoinPrices } from '../server/coin-prices.js';
 import { WALLET_GUARD_PATH, advanceGuard, applyScan, emptyWalletGuard, failedScan, guardPlaces, guardedWallets, loansFound, onlyGuarded, parseWalletGuard, scanDue, type WalletGuardFile } from '../server/wallet-guard.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
- * Checks saved "Borrow APR higher than supply APR", "A forced sale is near" and
- * "Position total APR is lower than X%" rules. Each wallet/network is read through a DeFiMon server: the workflow runs
+ * Checks the saved alerts "A forced sale is near" and "A loan costs more than it earns". Each wallet/network is read through a DeFiMon server: the workflow runs
  * one on GitHub's machine, so the check uses no Render traffic, and asks the live one only when that fails
  * (the same check and numbers as the website, with matched Merkl reward APRs), using initiator=monitor so
  * the read is not recorded as a wallet check. In wallets that are watched as a whole it also reads the places where a full reading

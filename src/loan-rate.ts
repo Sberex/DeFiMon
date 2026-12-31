@@ -110,6 +110,14 @@ export function bendOf(model: LoanRateModel): number | null {
   for (const { to } of model.curve) if (to !== undefined && to < 1) { const rise = slope(to + step) - slope(to - 2 * step); if (rise > most) { most = rise; bend = to; } }
   return bend;
 }
+/** Coins that can be borrowed before a pool is back at the use where its rate climbs steeply, its target. */
+export interface RoomToTarget { target: number; use: number; /** 0 at the target and above it. */ coins: number; /** What the loan costs once they are borrowed. */ aprAtTarget: number | null }
+/** Null for a curve without such a corner. */
+export function roomToTarget(model: LoanRateModel): RoomToTarget | null {
+  const target = bendOf(model); if (target === null) return null;
+  const coins = Math.max(0, target * model.supplied - model.borrowed);
+  return { target, use: poolUse(model), coins, aprAtTarget: rateAfter(model.today, model, coins) };
+}
 /** The curve at today's use must give today's rate. A model that doesn't is not used: the rate after the loan is then unknown. */
 export function agrees(model: LoanRateModel, rateNow = model.today): boolean {
   const worked = rateAtUse(model, poolUse(model));

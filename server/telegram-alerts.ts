@@ -1,17 +1,17 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import type { WalletHistoryFile } from '../src/wallet-history.js';
 import { networkNames } from '../src/networks.js';
-import type { LiquidityNotification } from './liquidity-alert-tracker.js';
-import type { UtilizationNotification } from './utilization-alert-tracker.js';
+import { presentRules } from '../src/alert-rules.js';
+import type { FreeMoneyAlert } from './free-money.js';
 import type { PositionNotification } from './position-alert-tracker.js';
 import type { LimitAlert } from './limit-alerts.js';
 import type { GuardAlert } from './wallet-guard.js';
 import { ctokenLenders } from './deployments/ctoken-lenders.js';
-export type TelegramAlert = import('./rysk/alerts.js').RyskAlert | LiquidityNotification | UtilizationNotification | PositionNotification | LimitAlert | GuardAlert;
+export type TelegramAlert = import('./rysk/alerts.js').RyskAlert | FreeMoneyAlert | PositionNotification | LimitAlert | GuardAlert;
 const isPositionAlert = (n: TelegramAlert): n is PositionNotification => n.type.startsWith('position-');
 export type DeliveryError = 'unauthorized' | 'forbidden' | 'invalid_request' | 'rate_limited' | 'telegram_unavailable' | 'invalid_response' | 'network_error' | 'preference_changed';
 export interface TelegramReceipt {
-  notificationId: string; kind: 'liquidity' | 'utilization' | 'position' | 'test'; status: 'sending' | 'sent' | 'failed' | 'skipped';
+  notificationId: string; /** 'utilization' only in receipts from before 31 December 2026. */ kind: 'liquidity' | 'utilization' | 'position' | 'test'; status: 'sending' | 'sent' | 'failed' | 'skipped';
   attempts: number; lastAttemptAt: string; nextAttemptAt: string | null; owner?: string; messageId?: number; sentAt?: string; error?: DeliveryError;
 }
 export interface TelegramState { version: 1; enabledAt: string; deliveries: TelegramReceipt[] }
@@ -43,12 +43,13 @@ export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFil
   const rule = wallet?.alerts?.find(a => a.network === n.network && a.protocol === n.protocol && a.positionId.toLowerCase() === n.positionId.toLowerCase());
   if (!rule || rule.updatedAt > n.timestamp) return false;
   if (n.type === 'rysk') return !!rule.rules.rysk?.enabled;
-  if (isPositionAlert(n)) return n.type === 'position-borrow-apr-above-supply-apr' ? rule.rules.borrowAprAboveSupplyApr : n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close' ? rule.rules.healthFactorBelow.enabled : rule.rules.positionAprBelow.enabled && rule.rules.positionAprBelow.thresholdPercent === n.thresholdPercent;
-  if (n.type === 'utilization-above-threshold') return rule.rules.utilizationAbove.enabled && rule.rules.utilizationAbove.thresholdPercent === n.thresholdPercent;
-  return n.type === 'available-liquidity-increased' ? rule.rules.newLiquidityAdded : rule.rules.liquidityWithdrawn;
+  const rules = presentRules(rule.rules);
+  if (n.type === 'free-money') return n.kind === 'opened' || n.kind === 'more' ? rules.borrowMore : rules.freeMoney;
+  // Messages about the rates of one moment belong to the rule that the average of a day replaced.
+  return n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close' ? rules.forcedSale : n.type === 'position-apr-below' && !!n.average && rules.costsBelowPercent === n.thresholdPercent;
 }
 const clip = (s: string, length: number) => s.length > length ? s.slice(0, length - 1).replace(/[\uD800-\uDBFF]$/, '') + '…' : s;
-const protocolNames: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', midnight: 'Morpho Midnight', cooler: 'Cooler Loans', curvance: 'Curvance', dolomite: 'Dolomite', lista: 'Lista DAO', spark: 'Spark', hyperlend: 'HyperLend', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid', 'lido-lend': 'Lido Lend', ...Object.fromEntries(ctokenLenders.map(l => [l.protocol, l.name])) };
+export const protocolNames: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', midnight: 'Morpho Midnight', cooler: 'Cooler Loans', curvance: 'Curvance', dolomite: 'Dolomite', lista: 'Lista DAO', spark: 'Spark', hyperlend: 'HyperLend', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid', 'lido-lend': 'Lido Lend', ...Object.fromEntries(ctokenLenders.map(l => [l.protocol, l.name])) };
 const pct = (v: number | null) => v !== null && Number.isFinite(v) ? `${(v * 100).toFixed(2)}%` : 'Unavailable';
 const usd = (v: number | null) => v !== null && Number.isFinite(v) ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Unavailable';
 const dollars = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`, short = (v: number) => String(Number(v.toFixed(3)));
@@ -65,26 +66,15 @@ function positionAlertText(n: PositionNotification, at: string) {
   const protocol = protocolNames[n.protocol] ?? n.protocol, label = clip(n.marketLabel.replace(/\s+/g, ' ').trim(), 200);
   const market = label.toLowerCase().startsWith(protocol.toLowerCase() + ' · ') || label === protocol ? label : `${protocol} · ${label}`;
   if (n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close') return clip(forcedSaleText(n, market, at).join('\n'), 3800);
-  const title = n.type === 'position-borrow-apr-above-supply-apr' ? 'Borrow APR is higher than supply APR' : `Position total APR is lower than ${n.thresholdPercent}%`;
-  const values = n.type === 'position-borrow-apr-above-supply-apr' ? [`Supply APR: ${pct(n.supplyApr)}`, `Borrow APR: ${pct(n.borrowApr)}`]
-    : [`Position APR: ${pct(n.positionApr)}`, `Net value: ${usd(n.netValueUsd)}`, `Monthly NPL: ${usd(n.monthlyNplUsd)}`];
+  const { average, thresholdPercent } = n, loses = !!average && average.apr < 0;
+  const title = loses ? n.borrowApr !== null ? 'A loan costs more than it earns' : 'A deposit loses money' : `A position earns less than ${thresholdPercent}% a year`;
+  const values = [average ? `On average over 24 hours: ${pct(average.apr)} a year, about ${usd(average.usdPerDay)} a day` : '', loses && thresholdPercent ? `You asked to be told below ${thresholdPercent}%` : '',
+    `Now: supply APR ${pct(n.supplyApr)}${n.borrowApr === null ? '' : `, borrow APR ${pct(n.borrowApr)}`}`, `Net value: ${usd(n.netValueUsd)}`].filter(Boolean);
   return clip([title, `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, ...values, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
 }
 export function telegramAlertText(n: TelegramAlert) {
-  if (n.type === 'rysk' || n.type === 'limit' || n.type === 'guard') return clip(n.text, 3800);
-  const borrowApr = `Borrow APR: ${n.borrowApr != null && Number.isFinite(n.borrowApr) ? `${(n.borrowApr * 100).toFixed(2)}%` : 'Unavailable'}`;
-  const at = new Date(n.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/Kiev', timeZoneName: 'short', hour12: false });
-  if (isPositionAlert(n)) return positionAlertText(n, at);
-  if (n.type !== 'utilization-above-threshold') {
-    const protocol = protocolNames[n.protocol] ?? n.protocol, label = clip(n.marketLabel.replace(/\s+/g, ' ').trim(), 200);
-    const market = label.toLowerCase().startsWith(protocol.toLowerCase() + ' · ') || label === protocol ? label : `${protocol} · ${label}`;
-    const symbol = n.symbol.replace(/\s+/g, ' ').trim();
-    const decrease = n.type === 'available-liquidity-decreased';
-    return clip([decrease ? 'Liquidity is withdrawn from the market' : 'New market liquidity', `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, `Asset: ${symbol}`, borrowApr, `Available: ${n.previousLiquidity} → ${n.availableLiquidity} ${symbol}`, `${decrease ? 'Decrease: -' : 'Increase: +'}${n.liquidityChange} ${symbol}`, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
-  }
-  const common = [`Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${clip(n.marketLabel, 200)}`, `Market ID: ${clip(n.market, 512)}`, `Market contract: ${n.marketAddress}`, `Asset: ${n.symbol} (${n.token})`, borrowApr];
-  const values = ['DeFiMon · Utilization above threshold', `Threshold: ${n.thresholdPercent}%`, `Utilization: ${n.utilizationPercent}%`, `Previous: ${n.previousUtilizationPercent === null ? 'unknown (first observation)' : `${n.previousUtilizationPercent}%`}`, `Change: ${n.utilizationChangePercentagePoints === null ? 'unknown (first observation)' : `${n.utilizationChangePercentagePoints >= 0 ? '+' : ''}${n.utilizationChangePercentagePoints} percentage points`}`];
-  return clip([values[0], ...common, ...values.slice(1), `Observed: ${at} (Kyiv)`, `UTC: ${n.timestamp}`, `Block: ${n.blockNumber}`, `Alert ID: ${n.id}`].join('\n'), 3800);
+  if (!isPositionAlert(n)) return clip(n.text, 3800);
+  return positionAlertText(n, new Date(n.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/Kiev', timeZoneName: 'short', hour12: false }));
 }
 /** Never return Telegram descriptions or transport exceptions: they may contain credentials or chat data. */
 export async function sendTelegramMessage(token: string, chatId: string, text: string, fetcher: typeof fetch = fetch): Promise<TelegramResult> {
@@ -102,7 +92,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
   if (!/^[\w-]{1,128}$/.test(owner) || options.testId !== undefined && !id(options.testId)) throw Error('Invalid delivery run identifier.');
   const start = now(), initial = await store.read();
   const initialReceipts = new Map(initial.state.deliveries.map(r => [r.notificationId, r]));
-  const candidates: { id: string; kind: TelegramReceipt['kind'] }[] = initial.notifications.filter(n => n.timestamp >= initial.state.enabledAt).sort((a,b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id)).map(n => ({ id: n.id, kind: n.type === 'rysk' || n.type === 'limit' || n.type === 'guard' || isPositionAlert(n) ? 'position' as const : n.type !== 'utilization-above-threshold' ? 'liquidity' as const : 'utilization' as const }));
+  const candidates: { id: string; kind: TelegramReceipt['kind'] }[] = initial.notifications.filter(n => n.timestamp >= initial.state.enabledAt).sort((a,b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id)).map(n => ({ id: n.id, kind: n.type === 'free-money' ? 'liquidity' as const : 'position' as const }));
   if (options.testId) candidates.unshift({ id: options.testId, kind: 'test' });
   let sent = 0, failed = 0, skipped = 0, attempted = 0, lastSendAt = -Infinity;
   const failureCodes: DeliveryError[] = [];
@@ -124,7 +114,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
     if (claim.status === 'skipped') { skipped++; continue; }
     if (claim.status !== 'sending' || claim.owner !== owner || claim.lastAttemptAt !== claimAt) continue;
     const notification = initial.notifications.find(n => n.id === candidate.id);
-    const text = candidate.kind === 'test' ? `DeFiMon · Telegram delivery test\nLiquidity, utilization and position alert delivery is connected.\nTest time: ${claimAt}\nhttps://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml` : telegramAlertText(notification!);
+    const text = candidate.kind === 'test' ? `DeFiMon · Telegram delivery test\nThe alerts are connected.\nTest time: ${claimAt}\nhttps://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml` : telegramAlertText(notification!);
     const delay = parameters.alerts.telegramPauseMs - (now() - lastSendAt); if (delay > 0) await sleep(delay);
     lastSendAt = now(); attempted++;
     // The transport normally returns sanitized results. Treat an injected/transport throw as an ambiguous network failure.

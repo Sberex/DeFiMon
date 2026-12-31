@@ -5,7 +5,7 @@ import { blocksPerYear } from '../server/block-time';
 import { clearLosses } from '../server/ctoken-losses';
 import { allLent, lostShare } from '../server/ctokens';
 import { ctokenLender, ctokenLenders, ctokenProtocols, type CTokenLender } from '../server/deployments/ctoken-lenders';
-import { createLiquidityAlertReader } from '../server/liquidity-alert-reader';
+import { createFreeMoneyReader } from '../server/free-money-reader';
 import { createCTokenMarketReader } from '../server/market-ctokens';
 import { expandTargets } from '../server/market-readers';
 import { createMonthRates } from '../server/month-rates';
@@ -14,7 +14,6 @@ import { applyPeggedRisk } from '../server/risk';
 import type { ChainClient } from '../server/rpc';
 import { createSavingsRateService } from '../server/savings-rates';
 import { configuredTokenRegistry } from '../server/token-registry';
-import { createUtilizationAlertReader } from '../server/utilization-alert-reader';
 import { marketAlertsSupported } from '../src/alert-support';
 import { forcedSaleCost } from '../src/forced-sale';
 import { readersWithPlaces } from '../src/merkl-wallet';
@@ -160,15 +159,14 @@ describe('suggestions', () => {
 });
 describe('alerts', () => {
   const watch = (network: NetworkId, protocol: string) => ({ address: wallet, network, protocol, positionId: `${protocol}-main`, ruleUpdatedAt: '' });
-  it('read what is left in the market of the loan, and how much of it is borrowed', async () => {
+  it('read what is left in the market of the loan', async () => {
     const client = chain(benqi, { markets: [usdc({ held: 100 }), avax(), usdt({ owed: 40, borrowCap: 600n * 10n ** 6n })], entered: [a(1)], room: 40 });
-    const found = await createLiquidityAlertReader(() => client)(watch('avalanche', 'benqi')); expect(found.status).toBe('ok'); expect(found.readings).toHaveLength(1);
-    expect(found.readings[0]).toMatchObject({ symbol: 'USDt', rawAmount: String(100n * 10n ** 6n), marketAddress: a(3) });
-    const used = await createUtilizationAlertReader(() => client)({ ...watch('avalanche', 'benqi'), thresholdPercent: 90 }); expect(used.status).toBe('ok'); expect(used.readings[0]!.utilizationPercent).toBeCloseTo(50, 9);
+    const found = await createFreeMoneyReader(() => client)(watch('avalanche', 'benqi')); expect(found.status).toBe('ok'); expect(found.readings).toHaveLength(1);
+    expect(found.readings[0]).toMatchObject({ symbol: 'USDt', rawAmount: String(100n * 10n ** 6n), marketAddress: a(3), side: 'borrowed', own: 40 });
   });
   it('watch the coins that can be taken out when nothing is borrowed, and end with the account', async () => {
-    const found = await createLiquidityAlertReader(() => chain(benqi, { markets: [usdc({ held: 100 }), avax()], entered: [], room: 0 }))(watch('avalanche', 'benqi')); expect(found.readings[0]).toMatchObject({ symbol: 'USDC', rawAmount: String(600n * 10n ** 6n) });
-    expect((await createLiquidityAlertReader(() => chain(benqi, { markets: [usdc(), avax()], entered: [], room: 0 }))(watch('avalanche', 'benqi'))).status).toBe('inactive');
+    const found = await createFreeMoneyReader(() => chain(benqi, { markets: [usdc({ held: 100 }), avax()], entered: [], room: 0 }))(watch('avalanche', 'benqi')); expect(found.readings[0]).toMatchObject({ symbol: 'USDC', rawAmount: String(600n * 10n ** 6n), side: 'lent', own: 100 });
+    expect((await createFreeMoneyReader(() => chain(benqi, { markets: [usdc(), avax()], entered: [], room: 0 }))(watch('avalanche', 'benqi'))).status).toBe('inactive');
   });
 });
 it('every such lender is known to the networks, the alerts, the links, the rewards and the list of borrowers', () => {

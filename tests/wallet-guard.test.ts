@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import config from '../config/config.json';
 import { readCoinPrices } from '../server/coin-prices.js';
-import { watchKey } from '../server/liquidity-alert-tracker.js';
 import { advancePositionAlerts, emptyPositionAlertState, emptyPositionNotifications, enabledPositionWatches, evaluatePosition, parsePositionAlertState, type PositionObservation, type PositionWatch } from '../server/position-alert-tracker.js';
 import { telegramAlertEnabled, telegramAlertText } from '../server/telegram-alerts.js';
 import { advanceCoin, advanceGuard, applyScan, coinsOf, emptyWalletGuard, failedScan, guardPlaces, guardedWallets, loansFound, onlyGuarded, parseWalletGuard, scanDue, type CoinPrices, type GuardCoin, type WalletGuardFile } from '../server/wallet-guard.js';
@@ -9,7 +8,7 @@ import { networks } from '../server/networks.js';
 import { networkNames } from '../src/networks.js';
 import type { NetworkId, Portfolio } from '../src/types.js';
 import { parseWalletHistory, type WalletHistoryFile } from '../src/wallet-history.js';
-import { defaultAlertRules } from '../src/alert-rules.js';
+import { defaultAlertRules, watchKey } from '../src/alert-rules.js';
 // One switch for all loans and coins of a wallet: "A coin loses its price", "DeFiMon can't see your loans" and the loans without a rule.
 const { coinFallPercent: FALL, coinFallMinutes: WAIT, coinFallAgainPercent: AGAIN, blindMinutes: BLIND, newLoanHours: HOURS, mostWatchedWallets: MOST } = config.alerts;
 const start = Date.parse('2026-12-31T06:00:00.000Z'), at = (minutes: number) => new Date(start + minutes * 60_000).toISOString();
@@ -70,7 +69,7 @@ describe('a loan without a rule of its own', () => {
   it('is watched for a forced sale from the first reading, and forgotten when it is closed', () => {
     const h = history({ enabled: true, updatedAt: at(0) }), near = portfolio([lender('aave-v3', 'ok', [loop(1.0001)])]); let s = { state: emptyPositionAlertState(), notifications: emptyPositionNotifications(), added: 0 };
     const step = (p: Portfolio, minutes: number) => { const known = enabledPositionWatches(h, s.state.watches.map(w => w.watch)); s = advancePositionAlerts(h, s.state, s.notifications, [...known, ...loansFound(p, 'ethereum', on, new Set(known.map(watchKey)), watchKey)].map(w => evaluatePosition(p, w, at(minutes), true)), at(minutes)); };
-    step(near, 5); expect(s.state.watches).toHaveLength(1); expect(s.state.watches[0]!.watch).toMatchObject({ auto: true, healthFactorBelow: true, borrowAprAboveSupplyApr: false, positionAprBelowPercent: null }); expect(s.added).toBe(0);
+    step(near, 5); expect(s.state.watches).toHaveLength(1); expect(s.state.watches[0]!.watch).toMatchObject({ auto: true, healthFactorBelow: true, positionAprBelowPercent: null }); expect(s.added).toBe(0);
     step(near, 10); expect(s.added).toBe(1); expect(s.notifications.notifications[0]!.type).toBe('position-forced-sale-close'); expect(telegramAlertEnabled(s.notifications.notifications[0]!, h)).toBe(true);
     expect(parsePositionAlertState(JSON.parse(JSON.stringify(s.state)))).toEqual(s.state);
     // The message is not sent when the switch is off, or was turned on after it.
@@ -83,8 +82,8 @@ describe('a loan without a rule of its own', () => {
   });
   it('adds the forced sale to positions that have other rules, and leaves them alone without the switch', () => {
     const rule = { network: 'ethereum', protocol: 'aave-v3', positionId: 'loop', updatedAt: at(0), rules: { ...defaultAlertRules(), borrowAprAboveSupplyApr: true } };
-    expect(enabledPositionWatches(history(undefined, [rule]))[0]).toMatchObject({ healthFactorBelow: false }); expect(enabledPositionWatches(history({ enabled: true, updatedAt: at(0) }, [rule]))).toEqual([expect.objectContaining({ healthFactorBelow: true, borrowAprAboveSupplyApr: true })]);
-    const auto = { address, network: 'ethereum', protocol: 'aave-v3', positionId: 'other', ruleUpdatedAt: at(0), borrowAprAboveSupplyApr: false, healthFactorBelow: true, positionAprBelowPercent: null, auto: true } as const;
+    expect(enabledPositionWatches(history(undefined, [rule]))[0]).toMatchObject({ healthFactorBelow: false }); expect(enabledPositionWatches(history({ enabled: true, updatedAt: at(0) }, [rule]))).toEqual([expect.objectContaining({ healthFactorBelow: true, positionAprBelowPercent: 0 })]);
+    const auto = { address, network: 'ethereum', protocol: 'aave-v3', positionId: 'other', ruleUpdatedAt: at(0), healthFactorBelow: true, positionAprBelowPercent: null, auto: true } as const;
     expect(enabledPositionWatches(history(undefined, [rule]), [auto])).toHaveLength(1); expect(enabledPositionWatches(history({ enabled: true, updatedAt: at(0) }, [rule]), [auto, auto])).toHaveLength(2);
   });
 });

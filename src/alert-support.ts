@@ -1,7 +1,7 @@
 /**
- * Whether the alert monitor has a verified on-chain reading of a position's market liquidity and utilization
- * (server/liquidity-alert-reader.ts and server/utilization-alert-reader.ts). Keep the two in step: a rule saved for a
- * position without a reader can never be checked, and makes every monitor run fail.
+ * Whether the alert monitor has a verified on-chain reading of the free money in a position's market
+ * (server/free-money-reader.ts). Keep the two in step: an alert saved for a position without a reader can never be
+ * checked, and makes every monitor run fail.
  * A Midnight market has a fixed rate and pays out on a fixed day, so it has nothing of this kind to watch.
  * Savings and staking positions (Sky, Ethena, Re Protocol, Axis, 3Jane, Spark savings vaults that are not Morpho vaults) have no borrowing market.
  */

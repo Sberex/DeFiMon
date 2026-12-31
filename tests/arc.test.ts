@@ -15,7 +15,7 @@ import {
   normalizeMarketToken,
 } from '../server/market-tokens';
 import { parsePositionAlertInput, defaultAlertRules } from '../src/alert-rules';
-import { createLiquidityAlertReader } from '../server/liquidity-alert-reader';
+import { createFreeMoneyReader } from '../server/free-money-reader';
 import type { ChainClient } from '../server/rpc';
 const usdc = '0x3600000000000000000000000000000000000000',
   wallet = '0x1111111111111111111111111111111111111111';
@@ -178,7 +178,7 @@ it('saves Arc alert scopes and explicitly rejects unsupported protocols without 
     }).network,
   ).toBe('arc');
   const clients = vi.fn();
-  const read = createLiquidityAlertReader(clients);
+  const read = createFreeMoneyReader(clients);
   const result = await read({
     network: 'arc',
     protocol: 'fluid',

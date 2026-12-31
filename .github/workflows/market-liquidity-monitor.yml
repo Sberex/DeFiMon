@@ -1,3 +1,4 @@
+# Other workflows start after this one by its name, so the name stays (docs/alerts/alerts.md).
 name: Track market liquidity, utilization and position alerts
 on:
   # Offset checks from the top of the hour; GitHub may still delay cron events.
@@ -22,17 +23,16 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/market-liquidity-monitor.yml'
-      - 'scripts/track-liquidity.ts'
-      - 'scripts/track-utilization.ts'
+      - 'scripts/track-free-money.ts'
       - 'scripts/refresh-pharos-grades.ts'
       - 'server/pharos-safety.ts'
-      - 'server/utilization-alert-*.ts'
       - 'server/position-alert-*.ts'
       - 'scripts/track-position-alerts.ts'
       - 'server/wallet-guard.ts'
       - 'server/coin-prices.ts'
       - 'scripts/first-good-reading.ts'
-      - 'server/liquidity-alert-*.ts'
+      - 'server/free-money*.ts'
+      - 'server/tracker-files.ts'
       - 'server/alert-run.ts'
       - 'scripts/deliver-telegram.ts'
       - 'server/telegram-alert*.ts'
@@ -76,12 +76,12 @@ jobs:
         run: npx tsx scripts/refresh-pharos-grades.ts --publish
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Check enabled markets and save liquidity increases and decreases
-        run: npm run track:liquidity -- --publish
+      - name: Check the free money in the markets of watched positions
+        run: npm run track:free-money -- --publish
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TRACKER_DISPATCH_SOURCE: ${{ github.event.inputs.source || 'manual' }}
-          LIQUIDITY_TRACKER_BRANCH: main
+          FREE_MONEY_TRACKER_BRANCH: main
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
@@ -97,29 +97,7 @@ jobs:
           ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
           POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
           OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}
-      - name: Check enabled utilization thresholds and save crossings
-        if: ${{ !cancelled() }}
-        run: npm run track:utilization -- --publish
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TRACKER_DISPATCH_SOURCE: ${{ github.event.inputs.source || 'manual' }}
-          UTILIZATION_TRACKER_BRANCH: main
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL || 'https://eth.drpc.org' }}
-          ARBITRUM_RPC_URL: ${{ secrets.ARBITRUM_RPC_URL || 'https://arb1.arbitrum.io/rpc' }}
-          PLASMA_RPC_URL: ${{ secrets.PLASMA_RPC_URL || 'https://rpc.plasma.to' }}
-          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL || 'https://mainnet.base.org' }}
-          BSC_RPC_URL: ${{ secrets.BSC_RPC_URL || 'https://bsc-rpc.publicnode.com' }}
-          ARC_RPC_URL: ${{ secrets.ARC_RPC_URL || 'https://rpc.mainnet.arc.io' }}
-          MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL || 'https://rpc.monad.xyz' }}
-          AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc' }}
-          HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
-          ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
-          POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
-          OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}
-      - name: Check borrow APR, forced sale and position APR rules
+      - name: Check forced sales and what positions earn
         # Reads each saved wallet/network with the same code and numbers as the website, on a DeFiMon server that runs on
         # this machine for some seconds (owner's rule, 31 December 2026: no Render traffic). Render is asked only when that
         # reading fails. The server gets no Drive or GitHub access, so it can only read. Its log may name wallets: not shown.

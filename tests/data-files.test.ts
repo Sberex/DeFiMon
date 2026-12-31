@@ -6,16 +6,15 @@ import { createDriveDataFiles, dataFileName, type DataFiles } from '../server/da
 import { createWalletHistoryStore } from '../server/wallet-history-store';
 import { createCookbookStore } from '../server/cookbook-store';
 import { createTestCasesStore } from '../server/test-cases';
-import { publishLiquidityObservations, LIQUIDITY_NOTIFICATIONS_PATH, LIQUIDITY_STATE_PATH } from '../server/liquidity-alert-store';
-import { advanceLiquidityAlerts, emptyLiquidityNotifications, emptyLiquidityState } from '../server/liquidity-alert-tracker';
+import { FREE_MONEY_NOTIFICATIONS_PATH, FREE_MONEY_STATE_PATH, advanceFreeMoney, emptyFreeMoneyAlerts, emptyFreeMoneyState, publishFreeMoney } from '../server/free-money';
 import { createTelegramStore, TELEGRAM_DELIVERIES_PATH } from '../server/telegram-alert-store';
 import { deliverTelegramAlerts, telegramAlertText } from '../server/telegram-alerts';
 import { createApp } from '../server/app';
 import { defaultAlertRules } from '../src/alert-rules';
 import { cookbookPositions, emptyCookbook } from '../src/cookbook';
-import type { LiquidityObservation, LiquidityWatch } from '../server/liquidity-alert-reader';
+import type { FreeMoneyObservation, FreeMoneyWatch } from '../server/free-money-reader';
 import { snapshot as cookbookSnapshot } from './fixtures/cookbook';
-import { snapshot as telegramSnapshot, at, liquidity, utilization } from './fixtures/telegram';
+import { snapshot as telegramSnapshot, at, earns, freeMoney } from './fixtures/telegram';
 
 /** In-memory stand-in for the Google Drive data folder, with the same version check as the real one. */
 function memoryDrive(initial: Record<string, unknown> = {}, onWrite?: (path: string, files: Map<string, { data: unknown; version: string }>) => void) {
@@ -93,24 +92,26 @@ it('records Cookbook positions and test cases in Google Drive', async () => {
 });
 
 it('publishes alert notifications before the baseline in Google Drive', async () => {
-  const watch: LiquidityWatch = { address, network: 'ethereum', protocol: 'morpho', positionId: 'market-one', ruleUpdatedAt: time };
-  const history = { version: 1, wallets: [{ address, lastCheckedAt: time, manualLiquidationPrices: [], alerts: [{ network: 'ethereum', protocol: 'morpho', positionId: 'market-one', updatedAt: time, rules: { ...defaultAlertRules(), newLiquidityAdded: true } }] }] };
-  const observation = (amount: string, block: string, checkedAt: string): LiquidityObservation => ({ watch, checkedAt, blockNumber: block, status: 'ok', readings: [{ market: '0x2222222222222222222222222222222222222222', marketAddress: '0x2222222222222222222222222222222222222222', token: '0x3333333333333333333333333333333333333333', symbol: 'USDC', decimals: 6, rawAmount: amount, label: 'Test market', note: 'Available cash' }] });
-  const initial = advanceLiquidityAlerts(history as any, emptyLiquidityState(), emptyLiquidityNotifications(), [observation('100000000', '100', time)], time);
-  const m = memoryDrive({ 'analysis/wallet-history.json': history, [LIQUIDITY_STATE_PATH]: initial.state, [LIQUIDITY_NOTIFICATIONS_PATH]: initial.notifications });
-  const r = await publishLiquidityObservations([observation('250000000', '102', later)], later, { token: '', repository: 'test/repo', dataFiles: m.drive });
+  const positionId = `morpho-market-0x${'4'.repeat(64)}`;
+  const watch: FreeMoneyWatch = { address, network: 'ethereum', protocol: 'morpho', positionId, ruleUpdatedAt: time };
+  const history = { version: 1, wallets: [{ address, lastCheckedAt: time, manualLiquidationPrices: [], alerts: [{ network: 'ethereum', protocol: 'morpho', positionId, updatedAt: time, rules: { ...defaultAlertRules(), newLiquidityAdded: true } }] }] };
+  const observation = (amount: string, block: string, checkedAt: string): FreeMoneyObservation => ({ watch, checkedAt, blockNumber: block, status: 'ok', readings: [{ market: '0x2222222222222222222222222222222222222222', marketAddress: '0x2222222222222222222222222222222222222222', token: '0x3333333333333333333333333333333333333333', symbol: 'USDC', decimals: 6, rawAmount: amount, label: 'Test market', note: 'Available cash', side: 'lent', own: 10 }] });
+  let file = advanceFreeMoney(history as any, emptyFreeMoneyState(), emptyFreeMoneyAlerts(), [observation('100000000', '100', time)], time);
+  const between = new Date((Date.parse(time) + Date.parse(later)) / 2).toISOString(); file = advanceFreeMoney(history as any, file.state, file.notifications, [observation('250000000', '101', between)], between); expect(file.added).toBe(0);
+  const m = memoryDrive({ 'analysis/wallet-history.json': history, [FREE_MONEY_STATE_PATH]: file.state, [FREE_MONEY_NOTIFICATIONS_PATH]: file.notifications });
+  const r = await publishFreeMoney([observation('250000000', '102', later)], later, { token: '', repository: 'test/repo', dataFiles: m.drive });
   expect(r).toMatchObject({ committed: true, added: 1 });
-  expect(m.writes).toEqual([LIQUIDITY_NOTIFICATIONS_PATH, LIQUIDITY_STATE_PATH]);
-  expect(m.data(LIQUIDITY_NOTIFICATIONS_PATH).notifications.at(-1).liquidityChange).toBe('150');
-  expect(m.data(LIQUIDITY_STATE_PATH).watches[0].baselines[0].rawAmount).toBe('250000000');
+  expect(m.writes).toEqual([FREE_MONEY_NOTIFICATIONS_PATH, FREE_MONEY_STATE_PATH]);
+  expect(m.data(FREE_MONEY_NOTIFICATIONS_PATH).notifications.at(-1)).toMatchObject({ kind: 'grew' });
+  expect(m.data(FREE_MONEY_STATE_PATH).watches[0].markets[0].base.rawAmount).toBe('250000000');
   // A rerun with the same reading changes nothing.
-  expect(await publishLiquidityObservations([observation('250000000', '102', later)], later, { token: '', repository: 'test/repo', dataFiles: m.drive })).toMatchObject({ committed: false });
-  await expect(publishLiquidityObservations([], later, { token: '', repository: 'test/repo', dataFiles: memoryDrive().drive })).rejects.toThrow('wallet history missing');
+  expect(await publishFreeMoney([observation('250000000', '102', later)], later, { token: '', repository: 'test/repo', dataFiles: m.drive })).toMatchObject({ committed: false });
+  await expect(publishFreeMoney([], later, { token: '', repository: 'test/repo', dataFiles: memoryDrive().drive })).rejects.toThrow('wallet history missing');
 });
 
 it('records Telegram deliveries in Google Drive without touching other files', async () => {
   const s = telegramSnapshot();
-  const m = memoryDrive({ [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': s.history, 'analysis/liquidity-alert-notifications.json': { version: 1, notifications: [liquidity] }, 'analysis/utilization-alert-notifications.json': { version: 1, notifications: [utilization] } });
+  const m = memoryDrive({ [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': s.history, 'analysis/free-money-notifications.json': { version: 1, notifications: [freeMoney] }, 'analysis/position-alert-notifications.json': { version: 1, notifications: [earns] } });
   const store = createTelegramStore({ token: '', repository: '', dataFiles: m.drive });
   const send = vi.fn(async (_text: string) => ({ ok: true as const, messageId: 4 }));
   const result = await deliverTelegramAlerts({ store, send, owner: 'worker', now: () => Date.parse(at(2)), sleep: async () => {} });
@@ -122,34 +123,34 @@ it('records Telegram deliveries in Google Drive without touching other files', a
 
 it('sends the messages about a watched wallet from Google Drive', async () => {
   const s = telegramSnapshot(), address = s.history.wallets[0].address, alert = { id: 'b'.repeat(64), type: 'guard' as const, address, timestamp: at(1), text: 'A coin loses its price: sUSDe' };
-  const m = memoryDrive({ [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': { ...s.history, wallets: [{ ...s.history.wallets[0], alerts: [], loanAlerts: { enabled: true, updatedAt: at(0) } }] }, 'analysis/liquidity-alert-notifications.json': { version: 1, notifications: [] }, 'analysis/utilization-alert-notifications.json': { version: 1, notifications: [] }, 'analysis/wallet-guard.json': { version: 1, wallets: [], notifications: [alert] } });
+  const m = memoryDrive({ [TELEGRAM_DELIVERIES_PATH]: s.state, 'analysis/wallet-history.json': { ...s.history, wallets: [{ ...s.history.wallets[0], alerts: [], loanAlerts: { enabled: true, updatedAt: at(0) } }] }, 'analysis/wallet-guard.json': { version: 1, wallets: [], notifications: [alert] } });
   const send = vi.fn(async (_text: string) => ({ ok: true as const, messageId: 4 }));
   expect((await deliverTelegramAlerts({ store: createTelegramStore({ token: '', repository: '', dataFiles: m.drive }), send, owner: 'worker', now: () => Date.parse(at(2)), sleep: async () => {} })).sent).toBe(1); expect(send).toHaveBeenCalledWith(alert.text);
 });
 it('does not link Telegram alerts to private data files', () => {
-  expect(telegramAlertText(utilization)).not.toContain('/api/data/');
+  expect(telegramAlertText(earns)).not.toContain('/api/data/');
 });
 
 it('never serves private data files, and serves one wallet its own monitor status only', async () => {
   const mine = '0x1111111111111111111111111111111111111111', other = '0x2222222222222222222222222222222222222222';
   const watch = (address: string) => ({ watch: { address, network: 'ethereum', protocol: 'aave-v3', positionId: 'p', ruleUpdatedAt: '2026-12-01T00:00:00.000Z', extra: 'x' }, checkedAt: '2026-12-01T00:00:00.000Z', status: 'ok' });
-  const m = memoryDrive({ 'analysis/liquidity-alert-state.json': { version: 1, lastRunAt: null, watches: [watch(mine), watch(other)] }, 'analysis/wallet-history.json': { version: 1, wallets: [{ address: mine }] } });
+  const m = memoryDrive({ 'analysis/position-alert-state.json': { version: 1, lastRunAt: null, watches: [watch(mine), watch(other)] }, 'analysis/wallet-history.json': { version: 1, wallets: [{ address: mine }] } });
   const server = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, m.drive).listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   const a = server.address(); if (!a || typeof a === 'string') throw Error();
   const get = (path: string) => fetch(`http://127.0.0.1:${a.port}${path}`, { redirect: 'manual' });
   try {
-    for (const name of ['wallet-history.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json', 'secrets.json'])
+    for (const name of ['wallet-history.json', 'test-cases.json', 'free-money-state.json', 'free-money-notifications.json', 'liquidity-alert-state.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json', 'secrets.json'])
       expect((await get(`/api/data/${name}`)).status).toBe(404);
     expect((await get('/api/data/cookbook.json?token=x')).status).toBe(404);
-    const ok = await get(`/api/monitor-status/liquidity/${mine}?minute=5`);
+    const ok = await get(`/api/monitor-status/positions/${mine}?minute=5`);
     expect(ok.status).toBe(200);
     const body = await ok.json();
     expect(body.watches).toEqual([{ watch: { address: mine, network: 'ethereum', protocol: 'aave-v3', positionId: 'p', ruleUpdatedAt: '2026-12-01T00:00:00.000Z' }, checkedAt: '2026-12-01T00:00:00.000Z', status: 'ok' }]);
     expect(JSON.stringify(body)).not.toContain(other);
-    expect((await get(`/api/monitor-status/utilization/${mine}`)).status).toBe(404);
-    expect((await get(`/api/monitor-status/position/${mine}`)).status).toBe(400);
-    expect((await get('/api/monitor-status/liquidity/not-a-wallet')).status).toBe(400);
+    expect((await get(`/api/monitor-status/free-money/${mine}`)).status).toBe(404);
+    for (const kind of ['liquidity', 'constructor']) expect((await get(`/api/monitor-status/${kind}/${mine}`)).status).toBe(400);
+    expect((await get('/api/monitor-status/positions/not-a-wallet')).status).toBe(400);
   } finally { await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())); }
 });
 it('keeps the Cookbook on GitHub when a token is set, seeding the first GitHub copy from Google Drive', async () => {

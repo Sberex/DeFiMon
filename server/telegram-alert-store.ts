@@ -1,6 +1,5 @@
 import { parseWalletHistory } from '../src/wallet-history.js';
-import { parseLiquidityNotifications } from './liquidity-alert-tracker.js';
-import { parseUtilizationNotifications } from './utilization-alert-tracker.js';
+import { FREE_MONEY_NOTIFICATIONS_PATH, emptyFreeMoneyAlerts, parseFreeMoneyAlerts } from './free-money.js';
 import { emptyPositionNotifications, parsePositionNotifications } from './position-alert-tracker.js';
 import { POSITION_NOTIFICATIONS_PATH } from './position-alert-store.js';
 import { parseTelegramState, type TelegramStore, type TelegramState, type TelegramSnapshot } from './telegram-alerts.js';
@@ -26,8 +25,8 @@ export function createTelegramStore(options: { token: string; repository: string
   async function snapshot(): Promise<{ head: string; snapshot: TelegramSnapshot }> {
     const ref = await json(`/git/ref/heads/${encodeURIComponent(branch)}`), head = ref.object?.sha;
     if (typeof head !== 'string' || !/^[\da-f]{40}$/.test(head)) throw Error('Telegram source branch unavailable.');
-    const [state, history, liquidity, utilization, position] = await Promise.all([file(TELEGRAM_DELIVERIES_PATH, head), file('analysis/wallet-history.json', head), file('analysis/liquidity-alert-notifications.json', head), file('analysis/utilization-alert-notifications.json', head), file(POSITION_NOTIFICATIONS_PATH, head).catch(() => emptyPositionNotifications())]);
-    const notifications = [...parseLiquidityNotifications(liquidity).notifications, ...parseUtilizationNotifications(utilization).notifications, ...parsePositionNotifications(position).notifications];
+    const [state, history, freeMoney, position] = await Promise.all([file(TELEGRAM_DELIVERIES_PATH, head), file('analysis/wallet-history.json', head), file(FREE_MONEY_NOTIFICATIONS_PATH, head).catch(() => emptyFreeMoneyAlerts()), file(POSITION_NOTIFICATIONS_PATH, head).catch(() => emptyPositionNotifications())]);
+    const notifications = [...parseFreeMoneyAlerts(freeMoney).notifications, ...parsePositionNotifications(position).notifications];
     if (new Set(notifications.map(n => n.id)).size !== notifications.length) throw Error('Duplicate alert identifiers.');
     return { head, snapshot: { state: parseTelegramState(state), history: parseWalletHistory(history), notifications } };
   }
@@ -49,17 +48,17 @@ export function createTelegramStore(options: { token: string; repository: string
   };
 }
 
-/** Drive version: the four inputs are read separately; receipts are written with a version check. */
+/** Drive version: the inputs are read separately; receipts are written with a version check. */
 function createDriveTelegramStore(files: DataFiles): TelegramStore {
   async function snapshot() {
-    const [state, history, liquidity, utilization, position] = await Promise.all([TELEGRAM_DELIVERIES_PATH, 'analysis/wallet-history.json', 'analysis/liquidity-alert-notifications.json', 'analysis/utilization-alert-notifications.json', POSITION_NOTIFICATIONS_PATH].map(path => files.read(path)));
+    const [state, history, freeMoney, position] = await Promise.all([TELEGRAM_DELIVERIES_PATH, 'analysis/wallet-history.json', FREE_MONEY_NOTIFICATIONS_PATH, POSITION_NOTIFICATIONS_PATH].map(path => files.read(path)));
     const options = history && parseWalletHistory(history.data).wallets.some(w => w.alerts?.some(a => a.rules.rysk?.enabled))
       ? (await files.read('rysk-alerts.json'))?.data as import('./rysk/alerts.js').RyskStore | undefined : undefined;
     const limits = history && parseWalletHistory(history.data).wallets.some(w => w.limitAlerts?.enabled) ? parseLimitAlerts((await files.read(LIMIT_ALERTS_PATH))?.data ?? emptyLimitAlerts()).notifications : [];
     const guard = history && parseWalletHistory(history.data).wallets.some(w => w.loanAlerts?.enabled) ? parseWalletGuard((await files.read(WALLET_GUARD_PATH))?.data ?? emptyWalletGuard()).notifications : [];
-    if (!state || !history || !liquidity || !utilization) throw Error('Telegram source file unavailable.');
-    // Position alerts were added later; the file appears after their first saved notification.
-    const notifications = [...(options?.notifications ?? []), ...limits, ...guard, ...parseLiquidityNotifications(liquidity.data).notifications, ...parseUtilizationNotifications(utilization.data).notifications, ...parsePositionNotifications(position?.data ?? emptyPositionNotifications()).notifications];
+    if (!state || !history) throw Error('Telegram source file unavailable.');
+    // A file of alerts appears with its first message.
+    const notifications = [...(options?.notifications ?? []), ...limits, ...guard, ...parseFreeMoneyAlerts(freeMoney?.data ?? emptyFreeMoneyAlerts()).notifications, ...parsePositionNotifications(position?.data ?? emptyPositionNotifications()).notifications];
     if (new Set(notifications.map(n => n.id)).size !== notifications.length) throw Error('Duplicate alert identifiers.');
     return { version: state.version, snapshot: { state: parseTelegramState(state.data), history: parseWalletHistory(history.data), notifications } as TelegramSnapshot };
   }
