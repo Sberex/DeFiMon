@@ -40,7 +40,8 @@ describe('the text and the signature', () => {
     expect(said.expirationTime!.getTime() - said.issuedAt!.getTime()).toBe(5 * MINUTE);
   });
   it('the owner’s signature opens a session of 7 days', async () => {
-    const owner = person(), { proven } = await signedIn(createSignIn(SECRET), owner, await browser()), s = await proven();
+    // The clock goes on with every look at it.
+    let now = Date.now(); const owner = person(), { proven } = await signedIn(createSignIn(SECRET, () => now++), owner, await browser()), s = await proven();
     expect(s.address).toBe(owner.address); expect(s.until - s.at).toBe(7 * 86_400_000);
   });
   it('refuses another key, another site’s text, a changed challenge, a contract’s signature and another browser', async () => {
