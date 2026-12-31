@@ -1,14 +1,15 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type RefObject} from 'react';
 import type {Address} from 'viem';
 import type {VaultWalletProvider} from './vault-wallet';
-export interface WalletChoice {provider:VaultWalletProvider;info:{uuid:string;name:string;icon?:string}}
+import {WalletList} from './WalletList';
+export interface WalletChoice {provider:VaultWalletProvider;info:{uuid:string;name:string;icon?:string;/** The wallet's own name for itself, such as io.metamask. */rdns?:string}}
 export function WalletIcon({choice}:{choice:WalletChoice|null}){
  const icon=choice?.info.icon;
  const [failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[icon]);
- return <span className="vault-wallet-icon" aria-hidden="true">{!failed&&icon&&/^data:image\/(?:svg\+xml|png|webp|jpeg);/i.test(icon)&&icon.length<=65536?<img src={icon} alt="" onError={()=>setFailed(true)}/>:choice?.info.name.slice(0,1)??'◈'}</span>;
+ return <span className="vault-wallet-icon" aria-hidden="true">{!failed&&icon&&(/^data:image\/(?:svg\+xml|png|webp|jpeg);/i.test(icon)&&icon.length<=65536||icon.startsWith(`${import.meta.env.BASE_URL}wallet-logos/`))?<img src={icon} alt="" onError={()=>setFailed(true)}/>:choice?.info.name.slice(0,1)??'◈'}</span>;
 }
-export function VaultWalletControl({choices,account,wallet,chain,explorer,disabled,pending,onConnect,onCancel,onDisconnect}:{choices:WalletChoice[];account:Address|null;wallet:WalletChoice|null;chain:string;explorer:string;disabled:boolean;pending:boolean;onConnect:(choice:WalletChoice)=>Promise<boolean>;onCancel:()=>void;onDisconnect:()=>void}){
+export function VaultWalletControl({choices,account,wallet,chain,explorer,disabled,pending,onConnect,onCancel,onDisconnect,page,opener}:{choices:WalletChoice[];account:Address|null;wallet:WalletChoice|null;chain:string;explorer:string;disabled:boolean;pending:boolean;onConnect:(choice:WalletChoice)=>Promise<boolean>;onCancel:()=>void;onDisconnect:()=>void;/** This page, to open in a wallet's app. */page:string;/** Opens the window from another button on the page. */opener:RefObject<(()=>void)|null>}){
  const dialog=useRef<HTMLDialogElement>(null),attempt=useRef(0);
  const [view,setView]=useState<'wallets'|'account'|null>(null),[selected,setSelected]=useState<WalletChoice|null>(null),[waiting,setWaiting]=useState(false),[error,setError]=useState(''),[copied,setCopied]=useState(false);
  const short=account?`${account.slice(0,6)}…${account.slice(-4)}`:'';
@@ -16,6 +17,7 @@ export function VaultWalletControl({choices,account,wallet,chain,explorer,disabl
  useEffect(()=>{if(view){if(!dialog.current?.open)dialog.current?.showModal();}else dialog.current?.close();},[view]);
  useEffect(()=>{if(!view)return;const previous=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';return()=>{document.documentElement.style.overflow=previous;};},[view]);
  useEffect(()=>()=>{attempt.current++;},[]);
+ useEffect(()=>{opener.current=()=>{setError('');setView('wallets');};return()=>{opener.current=null;};},[opener]);
  // A provider disconnect or account removal also dismisses its account menu.
  useEffect(()=>{if(!account&&view==='account')close();},[account,view]);
  async function select(choice:WalletChoice){
@@ -35,8 +37,7 @@ export function VaultWalletControl({choices,account,wallet,chain,explorer,disabl
     <button className="vault-wallet-menu-row vault-disconnect" onClick={()=>{onDisconnect();close();}}>Disconnect wallet <span aria-hidden="true">⏻</span></button>
     {pending&&<p className="vault-wallet-help">Your pending transaction continues on-chain after disconnecting. Its explorer link stays on this page.</p>}
    </>:selected?<div className="vault-wallet-connecting"><div className={waiting?'vault-wallet-connecting-icon waiting':'vault-wallet-connecting-icon'}><WalletIcon choice={selected}/></div><h3>{waiting?`Continue in ${selected.info.name}`:'Connection not completed'}</h3><p>{waiting?'Accept the connection request in your wallet. Confirm the vault network if prompted.':'You can retry or choose a different wallet.'}</p>{error&&<p role="alert" className="vault-wallet-error">{error}</p>}{waiting?<p role="status" className="vault-wallet-waiting">Waiting for wallet confirmation…</p>:<button className="secondary" onClick={()=>void select(selected)}>Try again</button>}</div>:<>
-    <p className="vault-wallet-intro">Choose a wallet to continue on {chain}.</p><div className="vault-wallet-options">{choices.map(choice=><button key={choice.info.uuid} className="vault-wallet-option" aria-label={`Connect ${choice.info.name}`} onClick={()=>void select(choice)}><WalletIcon choice={choice}/><span>{choice.info.name}</span><small>Installed</small><span aria-hidden="true">›</span></button>)}</div>
-    {!choices.length&&<div className="vault-wallet-empty"><h3>No browser wallet detected</h3><p>Install an Ethereum-compatible wallet, or open this page in your wallet’s browser on mobile.</p><a className="secondary" href="https://metamask.io/download/" target="_blank" rel="noreferrer">Get MetaMask ↗</a></div>}
+    {choices.length>0&&<p className="vault-wallet-intro">Choose a wallet to continue on {chain}.</p>}<WalletList choices={choices} verb="Connect" onChoose={choice=>void select(choice)} page={page}/>
     <p className="vault-wallet-help">Connecting shares your public address. Deposits and withdrawals require a separate review and wallet confirmation.</p>
    </>}{view==='account'&&error&&<p className="vault-wallet-error" role="alert">{error}</p>}
   </dialog>

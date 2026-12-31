@@ -4,14 +4,12 @@ import { choose, signIn, signOut, signOutEverywhere, useOwner, type VisibleTo } 
 import { SITE } from './site';
 import { WalletIcon, type WalletChoice } from './VaultWalletControl';
 import { useWalletChoices } from './wallet-choices';
+import { WalletList } from './WalletList';
 import { isWalletAddress } from './wallet-route';
 import './styles/sign-in.css';
 /** Signing in with a wallet, as people see it (docs/operations/wallet-sign-in.md). It opens the private parts of that one wallet. */
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`, HOST = new URL(SITE).host;
 const called = (wallet: string) => isWalletAddress(wallet) ? short(wallet) : `the wallet behind ${wallet}`;
-/** A phone has no wallet in its browser: the wallet app has a browser of its own. The link carries no wallet address. */
-const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
 /** `address` may be the name of a private wallet: the server does not say which address it stands for, so any account may try. */
 export function SignInButton({ address, label = 'Sign in with wallet' }: { address: string; label?: string }) {
   const [open, setOpen] = useState(false);
@@ -32,9 +30,7 @@ function SignInDialog({ address, onClose }: { address: string; onClose: () => vo
     {chosen ? <div className="vault-wallet-connecting"><div className={waiting ? 'vault-wallet-connecting-icon waiting' : 'vault-wallet-connecting-icon'}><WalletIcon choice={chosen} /></div>
       {waiting ? <><h3 role="status">Continue in {chosen.info.name}</h3><p>Signing is free and moves no coins. The text names {HOST}: sign only when it does.</p></> : <><p className="vault-wallet-error" role="alert">{problem}</p><button type="button" className="secondary" onClick={() => { void start(chosen); }}>Try again</button></>}</div>
       : <><p className="vault-wallet-intro">Sign a short text with {called(address)} to show that it is yours. It is free and moves no coins.</p>
-        {choices.length ? <div className="vault-wallet-options">{choices.map(c => <button key={c.info.uuid} type="button" className="vault-wallet-option" aria-label={`Sign in with ${c.info.name}`} onClick={() => { void start(c); }}><WalletIcon choice={c} /><span>{c.info.name}</span><small>Installed</small><span aria-hidden="true">›</span></button>)}</div>
-          : onPhone() ? <div className="vault-wallet-empty"><h3>Open this page in your wallet</h3><p>Wallet apps have a browser of their own. Open {HOST} there, then sign in again.</p><a className="secondary" href={`https://link.metamask.io/dapp/${HOST}`} rel="noreferrer">Open in MetaMask</a></div>
-            : <div className="vault-wallet-empty"><h3>No wallet found in this browser</h3><p>Install a wallet such as MetaMask or Rabby, then load this page again.</p><div className="sign-in-links"><a className="secondary" href="https://metamask.io/download/" target="_blank" rel="noreferrer">Get MetaMask ↗</a><a className="secondary" href="https://rabby.io/" target="_blank" rel="noreferrer">Get Rabby ↗</a></div></div>}
+        <WalletList choices={choices} verb="Sign in with" onChoose={c => { void start(c); }} page={SITE} copy={window.location.href} />
         <p className="vault-wallet-help">The sign-in lasts {parameters.signIn.sessionDays} days in this browser. DeFiMon never asks for a transaction, a coin approval or a recovery phrase to sign you in. Safe and other contract wallets can’t sign in yet.</p></>}
   </dialog>;
 }

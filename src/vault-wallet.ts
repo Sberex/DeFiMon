@@ -1,11 +1,35 @@
 import { createPublicClient, custom, encodeFunctionData, isAddress, type Address, type Hex } from 'viem';
 import { vaultActionAbi, vaultDeployments, verifyVaultV2Adapters, buildVaultAction, rawUint,ceilDiv,RAY,UINT256_MAX,type VaultActionQuote } from './morpho-vault-actions';
+import { networkExplorers, networkNames } from './networks';
 import type { NetworkId } from './types';
 export interface VaultWalletProvider {request(args:{method:string;params?:any}):Promise<any>;on?:(event:string,listener:(value:any)=>void)=>void;removeListener?:(event:string,listener:(value:any)=>void)=>void}
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
 export async function checkWalletContext(provider:VaultWalletProvider,network:NetworkId,account:Address) {
  const [chain,accounts]=await Promise.all([provider.request({method:'eth_chainId'}),provider.request({method:'eth_accounts'})]);
  if(Number(chain)!==vaultDeployments[network]?.chainId||!Array.isArray(accounts)||!accounts[0]||!same(accounts[0],account))throw Error('Wallet changed. Connect the intended account and network, then review again.');
+}
+/** What a wallet that does not have a network yet needs to add it: the network's own coin and a public node, the one of its makers where there is one. Every wallet has Ethereum. */
+export const walletNetworks:Partial<Record<NetworkId,{coin:string;node:string}>>={
+ arbitrum:{coin:'ETH',node:'https://arb1.arbitrum.io/rpc'},base:{coin:'ETH',node:'https://mainnet.base.org'},arc:{coin:'USDC',node:'https://rpc.mainnet.arc.io'},monad:{coin:'MON',node:'https://rpc.monad.xyz'},
+ avalanche:{coin:'AVAX',node:'https://api.avax.network/ext/bc/C/rpc'},hyperevm:{coin:'HYPE',node:'https://rpc.hyperliquid.xyz/evm'},robinhood:{coin:'ETH',node:'https://rpc.mainnet.chain.robinhood.com'},
+ polygon:{coin:'POL',node:'https://polygon.drpc.org'},optimism:{coin:'ETH',node:'https://mainnet.optimism.io'},
+};
+/** The wallet does not know the network. MetaMask's phone app puts this code inside another error, and some wallets only say it in words. */
+const unknownNetwork=(e:unknown)=>{const v=e as {code?:number;message?:string;data?:{originalError?:{code?:number}}}|null;return v?.code===4902||v?.data?.originalError?.code===4902||/unrecognized chain|not (?:been )?added|wallet_addEthereumChain/i.test(v?.message??'');};
+/** Puts the wallet on the vault's network, and asks it to add that network when it does not have it. The person agrees to both in the wallet. */
+export async function changeWalletNetwork(provider:VaultWalletProvider,network:NetworkId,pause=250) {
+ const chain=vaultDeployments[network]!.chainId,chainId=`0x${chain.toString(16)}`,there=async()=>Number(await provider.request({method:'eth_chainId'}))===chain;
+ if(await there())return;
+ const change=()=>provider.request({method:'wallet_switchEthereumChain',params:[{chainId}]});
+ try{await change();}
+ catch(e){
+  const add=walletNetworks[network];if(!add||!unknownNetwork(e))throw e;
+  const name=networkNames[network];await provider.request({method:'wallet_addEthereumChain',params:[{chainId,chainName:name,nativeCurrency:{name:add.coin,symbol:add.coin,decimals:18},rpcUrls:[add.node],blockExplorerUrls:[networkExplorers[name]]}]});
+  if(!await there())await change();
+ }
+ // Some phone wallets answer before they have changed.
+ for(let tries=0;tries<8&&!await there();tries++)await new Promise(r=>setTimeout(r,pause));
+ if(!await there())throw Error('The wallet stayed on another network.');
 }
 export function validateVaultQuote(q:VaultActionQuote,network:NetworkId,vault:Address,account:Address) {
  const s=q.snapshot,d=vaultDeployments[network];
