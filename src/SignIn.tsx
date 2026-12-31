@@ -4,12 +4,15 @@ import { choose, signIn, signOut, signOutEverywhere, useOwner, type VisibleTo } 
 import { SITE } from './site';
 import { WalletIcon, type WalletChoice } from './VaultWalletControl';
 import { useWalletChoices } from './wallet-choices';
+import { isWalletAddress } from './wallet-route';
 import './styles/sign-in.css';
 /** Signing in with a wallet, as people see it (docs/operations/wallet-sign-in.md). It opens the private parts of that one wallet. */
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`, HOST = new URL(SITE).host;
+const called = (wallet: string) => isWalletAddress(wallet) ? short(wallet) : `the wallet behind ${wallet}`;
 /** A phone has no wallet in its browser: the wallet app has a browser of its own. The link carries no wallet address. */
 const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
+/** `address` may be the name of a private wallet: the server does not say which address it stands for, so any account may try. */
 export function SignInButton({ address, label = 'Sign in with wallet' }: { address: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return <><button type="button" className="sign-in-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>{label}</button>{open && <SignInDialog address={address} onClose={() => setOpen(false)} />}</>;
@@ -20,7 +23,7 @@ function SignInDialog({ address, onClose }: { address: string; onClose: () => vo
   useEffect(() => { const box = dialog.current, before = document.documentElement.style.overflow; box?.showModal(); document.documentElement.style.overflow = 'hidden'; return () => { attempt.current++; document.documentElement.style.overflow = before; box?.close(); }; }, []);
   async function start(choice: WalletChoice) {
     const mine = ++attempt.current, wanted = () => mine === attempt.current; setChosen(choice); setWaiting(true); setProblem('');
-    try { await signIn(choice.provider, choice.info.name, address, wanted); if (wanted()) onClose(); }
+    try { await signIn(choice.provider, choice.info.name, isWalletAddress(address) ? address : null, wanted); if (wanted()) onClose(); }
     catch (e) { if (wanted()) { setProblem(e instanceof Error ? e.message : 'You are not signed in. Nothing was changed.'); setWaiting(false); } }
   }
   const back = () => { attempt.current++; setChosen(null); setWaiting(false); setProblem(''); };
@@ -28,7 +31,7 @@ function SignInDialog({ address, onClose }: { address: string; onClose: () => vo
     <div className="vault-wallet-dialog-heading">{chosen ? <button type="button" className="vault-dialog-icon" aria-label="Back to wallets" onClick={back}>←</button> : <span />}<h2 id={title}>{chosen ? chosen.info.name : 'Sign in with wallet'}</h2><button type="button" className="vault-dialog-icon" aria-label="Close" onClick={onClose}>×</button></div>
     {chosen ? <div className="vault-wallet-connecting"><div className={waiting ? 'vault-wallet-connecting-icon waiting' : 'vault-wallet-connecting-icon'}><WalletIcon choice={chosen} /></div>
       {waiting ? <><h3 role="status">Continue in {chosen.info.name}</h3><p>Signing is free and moves no coins. The text names {HOST}: sign only when it does.</p></> : <><p className="vault-wallet-error" role="alert">{problem}</p><button type="button" className="secondary" onClick={() => { void start(chosen); }}>Try again</button></>}</div>
-      : <><p className="vault-wallet-intro">Sign a short text with {short(address)} to show that it is yours. It is free and moves no coins.</p>
+      : <><p className="vault-wallet-intro">Sign a short text with {called(address)} to show that it is yours. It is free and moves no coins.</p>
         {choices.length ? <div className="vault-wallet-options">{choices.map(c => <button key={c.info.uuid} type="button" className="vault-wallet-option" aria-label={`Sign in with ${c.info.name}`} onClick={() => { void start(c); }}><WalletIcon choice={c} /><span>{c.info.name}</span><small>Installed</small><span aria-hidden="true">›</span></button>)}</div>
           : onPhone() ? <div className="vault-wallet-empty"><h3>Open this page in your wallet</h3><p>Wallet apps have a browser of their own. Open {HOST} there, then sign in again.</p><a className="secondary" href={`https://link.metamask.io/dapp/${HOST}`} rel="noreferrer">Open in MetaMask</a></div>
             : <div className="vault-wallet-empty"><h3>No wallet found in this browser</h3><p>Install a wallet such as MetaMask or Rabby, then load this page again.</p><div className="sign-in-links"><a className="secondary" href="https://metamask.io/download/" target="_blank" rel="noreferrer">Get MetaMask ↗</a><a className="secondary" href="https://rabby.io/" target="_blank" rel="noreferrer">Get Rabby ↗</a></div></div>}
@@ -68,9 +71,10 @@ export function PrivatePage({ address, page, unknown = false }: { address: strin
   return <section className="owner-bar private-page" aria-label={page}><h2>The owner of this wallet keeps this page private</h2>
     <p>{others.length ? `You are signed in with ${others.map(short).join(', ')}. This page is about ${short(address)}. Sign in with that wallet to see it.` : 'If it is your wallet, sign in to see it.'}</p><SignInButton address={address} /></section>;
 }
-/** Instead of everything about a wallet that DeFiMon shows to its owner only. `onSignedIn` reads the wallet again. */
+/** Instead of everything about a wallet that DeFiMon shows to its owner only. `address` is what was searched for, so it may be a name. `onSignedIn` reads the wallet again. */
 export function PrivateWallet({ address, onSignedIn }: { address: string; onSignedIn: () => void }) {
-  const { signedIn } = useOwner(address), done = useRef(onSignedIn); done.current = onSignedIn;
-  useEffect(() => { if (signedIn) done.current(); }, [signedIn]);
-  return <section className="owner-bar private-page" aria-label="Private wallet"><h2>This wallet is private</h2><p>Sign in with {short(address)} to see it.</p><SignInButton address={address} /></section>;
+  const { signedIn, others } = useOwner(address), done = useRef(onSignedIn), named = !isWalletAddress(address), wallets = others.join(), tried = useRef(wallets); done.current = onSignedIn;
+  // Which wallet a private name stands for is known to the server only: ask again after each new sign-in.
+  useEffect(() => { if (signedIn || (named && wallets.length > tried.current.length)) done.current(); tried.current = wallets; }, [signedIn, named, wallets]);
+  return <section className="owner-bar private-page" aria-label="Private wallet"><h2>This wallet is private</h2><p>{named && others.length ? `You are signed in with ${others.map(short).join(', ')}, which is another wallet. ` : ''}Sign in with {called(address)} to see it.</p><SignInButton address={address} /></section>;
 }

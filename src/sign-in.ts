@@ -51,6 +51,12 @@ export async function walletFetch(address: string, path: string, init: RequestIn
   if (Math.abs(skew - vault.skew) > 30_000) { vault = { ...vault, skew }; const second = await send(); if (second.status !== 401) { void keep(); return second; } }
   await signOut(address); return response;
 }
+/** Looks up a wallet name. The server tells the address of a private wallet to its owner only, so that question is asked again for each wallet signed in here. */
+export async function nameFetch(name: string, init: RequestInit = {}): Promise<Response> {
+  const path = `/api/ens/${encodeURIComponent(name)}`, response = await fetch(apiUrl(path), init); if (response.status !== 401) return response;
+  await loaded(); for (const { address } of [...vault.wallets]) { const own = await walletFetch(address, path, init); if (own.status !== 401 && own.status !== 403) return own; }
+  return response;
+}
 /** Forgets the wallet in this browser. Without a wallet the key goes too. */
 export async function signOut(address: string) {
   const wallets = vault.wallets.filter(w => !same(w.address, address)); vault = { ...vault, wallets, ...(wallets.length ? {} : { key: null }) };
@@ -72,25 +78,25 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   let r: Response; try { r = await fetch(apiUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { throw new Error(`DeFiMon could not be reached. ${NOTHING}`); }
   const json = await r.json().catch(() => ({})) as T & { error?: string }; if (!r.ok) throw new Error(json.error ?? `Signing in did not work. ${NOTHING}`); return json;
 }
-/** Connects the wallet, lets it sign the server's text, and keeps the sign-in. `said` tells the person what the wallet waits for. */
-export async function signIn(provider: VaultWalletProvider, name: string, address: string, stillWanted: () => boolean): Promise<void> {
+/** Connects the wallet, lets it sign the server's text, and keeps the sign-in. Without `address` any account of the wallet may sign in. `said` tells the person what the wallet waits for. */
+export async function signIn(provider: VaultWalletProvider, name: string, address: string | null, stillWanted: () => boolean): Promise<void> {
   await loaded();
   if (!globalThis.crypto?.subtle) throw new Error('This browser can’t keep a sign-in safely. Try another one.');
   const wallet = async <T>(args: { method: string; params?: unknown[] }): Promise<T> => {
     try { return await provider.request(args) as T; }
     catch (e) { const code = (e as { code?: number })?.code; throw new Error(code === 4001 ? NOTHING : code === -32002 ? `${name} is already waiting for your answer. Open it to go on.` : `${name} did not answer as expected. ${NOTHING}`); }
   };
-  const accounts = await wallet<string[]>({ method: 'eth_requestAccounts' }), account = accounts?.find(a => same(a, address));
-  if (!account) throw new Error(accounts?.[0] ? `${name} is on ${shortAddress(accounts[0])}. This page is about ${shortAddress(address)}. Choose that account in ${name} and try again.` : `${name} gave no account. ${NOTHING}`);
+  const accounts = await wallet<string[]>({ method: 'eth_requestAccounts' }), account = address ? accounts?.find(a => same(a, address)) : accounts?.[0];
+  if (!account) throw new Error(address && accounts?.[0] ? `${name} is on ${shortAddress(accounts[0])}. This page is about ${shortAddress(address)}. Choose that account in ${name} and try again.` : `${name} gave no account. ${NOTHING}`);
   const chainId = Number(await wallet<string>({ method: 'eth_chainId' }));
-  if (vault.wallets.length >= parameters.signIn.walletsAtOnce && !vault.wallets.some(w => same(w.address, address))) throw new Error(`This browser is signed in with ${parameters.signIn.walletsAtOnce} wallets already. Sign out of one of them first.`);
+  if (vault.wallets.length >= parameters.signIn.walletsAtOnce && !vault.wallets.some(w => same(w.address, account))) throw new Error(`This browser is signed in with ${parameters.signIn.walletsAtOnce} wallets already. Sign out of one of them first.`);
   const key = vault.key ?? await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
   const { message, challenge } = await post<{ message: string; challenge: string }>('/api/auth/challenge', { address: account, chainId, key: text(await crypto.subtle.exportKey('raw', key.publicKey)) });
   if (!stillWanted()) return;
   const signature = await wallet<string>({ method: 'personal_sign', params: [`0x${[...new TextEncoder().encode(message)].map(b => b.toString(16).padStart(2, '0')).join('')}`, account] });
   if (!stillWanted()) return;
   const got = await post<{ session: string; address: string; until: number; now: number }>('/api/auth/session', { challenge, signature, proof: await sign(key, challenge) });
-  vault = { key, skew: got.now - Date.now(), wallets: [...vault.wallets.filter(w => !same(w.address, address)), { address: got.address, session: got.session, until: got.until }] };
+  vault = { key, skew: got.now - Date.now(), wallets: [...vault.wallets.filter(w => !same(w.address, account)), { address: got.address, session: got.session, until: got.until }] };
   show(); await keep(); await access(got.address).then(v => chosen(got.address, v)).catch(() => undefined);
 }
 

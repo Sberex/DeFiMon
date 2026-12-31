@@ -168,11 +168,14 @@ describe('the server', () => {
     const { call, login, d, load, base } = await start(), vault = `/api/morpho-vaults/ethereum/0x${'11'.repeat(20)}`;
     const all = async (send: typeof call, levels: string[]) => Promise.all(Object.entries(ROUTES).filter(([, level]) => levels.includes(level)).map(async ([route]) => { const [method, path] = route.split(' ') as [string, string]; const r = await send(path.replace(':address', key).replace(':kind', 'positions'), { method, ...(method === 'POST' ? { body: { enabled: false } } : {}) }); return { route, status: r.status, code: r.json?.code, json: r.json }; }));
     // Nobody is locked out before a sign-in worked: until then the wallet is as open as before.
-    expect((await call(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true); expect((await all(call, ['page', 'private'])).filter(r => r.code === 'secret')).toEqual([]);
+    expect((await call(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true); expect((await all(call, ['page', 'private'])).filter(r => r.code === 'secret')).toEqual([]); expect((await call('/api/ens/alice.eth')).json).toEqual({ name: 'alice.eth', address: key });
     const mine = await login(owner), other = await login(stranger); expect((await call(at('months'))).status).toBe(200);
     expect((await mine(at('access'))).json).toEqual({ visibleTo: null, secret: true }); expect(d.read(accessName(address)).firstSignIn).toMatch(/^20/); load.mockClear();
     for (const [send, status] of [[call, 401], [other, 403]] as const) for (const r of await all(send, ['page', 'private', 'owner'])) expect(r).toMatchObject({ status, code: 'secret', json: { error: PRIVATE_WALLET } });
     expect((await call(`${vault}?account=${key}`)).json.code).toBe('secret'); expect((await call(`${vault}/quote`, { method: 'POST', body: { account: address, amount: '1', mode: 'deposit', slippageBps: 10 } })).json.code).toBe('secret'); expect(load).not.toHaveBeenCalled();
+    // Its name leads nobody but the owner to the address.
+    for (const [send, status] of [[call, 401], [other, 403]] as const) { const r = await send('/api/ens/alice.eth'); expect(r).toMatchObject({ status, json: { error: PRIVATE_WALLET, code: 'secret' } }); expect(JSON.stringify(r.json).toLowerCase()).not.toContain(key.slice(2)); }
+    expect(await mine('/api/ens/alice.eth')).toMatchObject({ status: 200, json: { name: 'alice.eth', address: key } });
     // The plugins can't sign in, so they say nothing about it, by address or by name.
     const client = new Client({ name: 'test', version: '1' }); await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
     for (const [name, more] of [['get_portfolio', {}], ['get_rewards', {}], ['get_better_rates', {}], ['try_step', { step: 'borrow', amountUsd: 1 }]] as const) for (const asked of [key, 'alice.eth']) expect(await client.callTool({ name, arguments: { address: asked, ...more } })).toMatchObject({ isError: true, content: [{ text: 'This wallet is private. Its owner can see it on app.sberex.com after signing in.' }] });
