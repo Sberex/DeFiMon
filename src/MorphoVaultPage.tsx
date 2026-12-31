@@ -8,7 +8,7 @@ import {VaultWalletControl,type WalletChoice} from './VaultWalletControl';
 import {useWalletChoices} from './wallet-choices';
 import {useOwner,walletFetch} from './sign-in';
 import {SignInButton} from './SignIn';
-import {PRIVATE_WALLET} from './site';
+import {SIGN_IN_FIRST} from './site';
 const number=(raw:string,decimals:number)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:Math.min(8,decimals)}).format(Number(formatUnits(BigInt(raw),decimals)));
 const short=(a:string)=>`${a.slice(0,6)}…${a.slice(-4)}`;
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
@@ -65,7 +65,7 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
    const result=validateVaultQuote(await jsonResponse(response),network,vault,account);
    if(result.assets!==String(assets)||result.mode!==mode||result.slippageBps!==Math.round(Number(slippage)*100))throw Error('The quote does not match the entered action.');
    if(generation.current===token&&mounted.current){setQuote(result);setSnapshot(result.snapshot);}
-  }catch(e){if(generation.current===token&&mounted.current)setError(e instanceof Error&&/^(Enter |Slippage |The quote |The deposit |The withdrawal |The amount |A current |Choose |Vault |This wallet is private)/.test(e.message)?e.message:vaultWalletError(e));}
+  }catch(e){if(generation.current===token&&mounted.current)setError(e instanceof Error&&/^(Enter |Slippage |The quote |The deposit |The withdrawal |The amount |A current |Choose |Vault |Sign in with this wallet)/.test(e.message)?e.message:vaultWalletError(e));}
   finally{if(mounted.current)setReviewing(false);}
  }
  async function execute(){if(!provider||!quote||busy||transaction?.status==='pending')return;setBusy(true);setError('');setMessage('');let sent=false;
@@ -101,6 +101,6 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
     {!account?<p className="notice">Connect your wallet to review a deposit or withdrawal. Looking up a wallet in Wallet overview does not connect it here.</p>:<button className="vault-primary" disabled={disabled||loading||!snapshot||!amount||!actionAllowed} onClick={()=>void review()}>{reviewing?'Loading quote…':`Review ${mode==='deposit'?'deposit':'withdrawal'}`}</button>}
     {quote&&<section className="vault-quote" aria-label="Transaction review"><h3>Review transaction</h3><dl><div><dt>Asset</dt><dd>{quote.snapshot.symbol} {contractLink(quote.snapshot.asset,short(quote.snapshot.asset))}</dd></div><div><dt>{mode==='deposit'?'Deposit':'Receive'}</dt><dd>{formatUnits(BigInt(quote.assets),quote.snapshot.decimals)} {quote.snapshot.symbol}</dd></div><div><dt>{mode==='deposit'?'Minimum shares received':'Maximum shares spent'}</dt><dd title={formatUnits(BigInt(quote.limitShares),quote.snapshot.shareDecimals)}>{formatUnits(BigInt(quote.limitShares),quote.snapshot.shareDecimals)}</dd></div><div><dt>Recipient</dt><dd>{short(quote.snapshot.account)} (your wallet)</dd></div><div><dt>Approval spender</dt><dd>{contractLink(quote.snapshot.bundle,'Morpho VaultBundlesV1')}</dd></div><div><dt>Quote expires</dt><dd>{new Date(quote.deadline*1000).toLocaleTimeString()}</dd></div></dl><p>Approval is limited to {mode==='deposit'?'this deposit amount':'the maximum share amount shown'}. No unlimited approval is requested.</p><button className="vault-primary" disabled={disabled} onClick={()=>void execute()}>{busy?'Waiting for wallet…':quote.allowance===quote.approvalAmount?`Confirm ${mode==='deposit'?'deposit':'withdrawal'}`:BigInt(quote.allowance)>0n?'Reset allowance to zero':`Approve ${mode==='deposit'?quote.snapshot.symbol:'vault shares'}`}</button></section>}
     {transaction&&<p className="vault-tx-status"><a href={`${explorer}/tx/${transaction.hash}`} target="_blank" rel="noreferrer">Transaction {short(transaction.hash)} ↗</a> · {transaction.status}</p>}{pending&&!busy&&<button className="secondary" disabled={!provider} onClick={()=>void checkConfirmation()}>Check confirmation</button>}{pending&&!provider&&<p className="notice">Reconnect a wallet on {chain} to check confirmation, or follow the transaction link.</p>}
-    {message&&<p role="status" className="notice">{message}</p>}{error&&<p role="alert" className="error">{error}</p>}{error===PRIVATE_WALLET&&account&&<SignInButton address={account}/>}{loading&&<p role="status">Refreshing vault state…</p>}
+    {message&&<p role="status" className="notice">{message}</p>}{error&&<p role="alert" className="error">{error}</p>}{error===SIGN_IN_FIRST&&account&&<SignInButton address={account}/>}{loading&&<p role="status">Refreshing vault state…</p>}
    </section></div></main></div>;
 }

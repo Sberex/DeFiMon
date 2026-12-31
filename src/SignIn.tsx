@@ -67,14 +67,14 @@ export function OwnerBar({ address, page }: { address: string; page: 'History' |
 /** Instead of a page that its owner closed. `unknown`: the owner's choice could not be read, so the page stays closed for now. */
 export function PrivatePage({ address, page, unknown = false }: { address: string; page: 'History' | 'Alerts'; unknown?: boolean }) {
   const { others } = useOwner(address);
-  if (unknown) return <section className="owner-bar private-page" aria-label={page}><h2>This page can’t be shown right now</h2><p>DeFiMon could not check who may see it. Try again in a few minutes.</p></section>;
-  return <section className="owner-bar private-page" aria-label={page}><h2>The owner of this wallet keeps this page private</h2>
+  if (unknown) return <section className="owner-bar closed-page" aria-label={page}><h2>This page can’t be shown right now</h2><p>DeFiMon could not check who may see it. Try again in a few minutes.</p></section>;
+  return <section className="owner-bar closed-page" aria-label={page}><h2>The owner of this wallet keeps this page private</h2>
     <p>{others.length ? `You are signed in with ${others.map(short).join(', ')}. This page is about ${short(address)}. Sign in with that wallet to see it.` : 'If it is your wallet, sign in to see it.'}</p><SignInButton address={address} /></section>;
 }
-/** Instead of everything about a wallet that DeFiMon shows to its owner only. `address` is what was searched for, so it may be a name. `onSignedIn` reads the wallet again. */
+/** Instead of everything about a wallet that DeFiMon shows to its owner only. It asks for a sign-in and does not say that the wallet is private. `address` is what was searched for, so it may be a name. `onSignedIn` reads the wallet again. */
 export function PrivateWallet({ address, onSignedIn }: { address: string; onSignedIn: () => void }) {
   const { signedIn, others } = useOwner(address), done = useRef(onSignedIn), named = !isWalletAddress(address), wallets = others.join(), tried = useRef(wallets); done.current = onSignedIn;
   // Which wallet a private name stands for is known to the server only: ask again after each new sign-in.
   useEffect(() => { if (signedIn || (named && wallets.length > tried.current.length)) done.current(); tried.current = wallets; }, [signedIn, named, wallets]);
-  return <section className="owner-bar private-page" aria-label="Private wallet"><h2>This wallet is private</h2><p>{named && others.length ? `You are signed in with ${others.map(short).join(', ')}, which is another wallet. ` : ''}Sign in with {called(address)} to see it.</p><SignInButton address={address} /></section>;
+  return <section className="owner-bar closed-page" aria-label="Sign in"><p className="sign-in-first">{named && others.length ? `You are signed in with ${others.map(short).join(', ')}, which is another wallet. ` : ''}Sign in with {called(address)} to see this page.</p><SignInButton address={address} /></section>;
 }

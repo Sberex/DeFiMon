@@ -490,7 +490,7 @@ function App() {
     try {
       const response = await nameFetch(wanted, { signal: lookup.signal });
       const found = await response.json().catch(() => null) as { name?: unknown; address?: unknown; error?: unknown; code?: unknown } | null;
-      if (found?.code === 'secret') { if (!lookup.signal.aborted) { controller.current?.abort(); setRouteWallet(wanted); setCopyStatus(''); setData(null); setDemo(false); setRewards(null); setRewardsLoading(false); setPrivateWallet(wanted); setLoading(false); } return; }
+      if (found?.code === 'sign-in') { if (!lookup.signal.aborted) { controller.current?.abort(); setRouteWallet(wanted); setCopyStatus(''); setData(null); setDemo(false); setRewards(null); setRewardsLoading(false); setPrivateWallet(wanted); setLoading(false); } return; }
       if (!response.ok) throw new Error(typeof found?.error === 'string' ? found.error : 'Wallet names could not be looked up. Enter the wallet address.');
       if (typeof found?.name !== 'string' || typeof found.address !== 'string' || !isWalletAddress(found.address)) throw new Error('Wallet names could not be looked up. Enter the wallet address.');
       if (lookup.signal.aborted) return;
@@ -519,7 +519,7 @@ function App() {
     })();
     const query = new URLSearchParams({ chain: 'all', initiator: 'user' });
     if (watchedTokens.length) query.set('tokens', watchedTokens.map(t => `${t.network}:${t.address}`).join(','));
-    try { const response = await walletFetch(address, `/api/portfolio/${address}?${query}`, { signal: request.signal }); const body = await response.json(); if (body.code === 'secret') { if (!request.signal.aborted) setPrivateWallet(address); return; } if (!response.ok) throw new Error(body.error || 'Refresh failed.'); if (!request.signal.aborted) setData(body); }
+    try { const response = await walletFetch(address, `/api/portfolio/${address}?${query}`, { signal: request.signal }); const body = await response.json(); if (body.code === 'sign-in') { if (!request.signal.aborted) setPrivateWallet(address); return; } if (!response.ok) throw new Error(body.error || 'Refresh failed.'); if (!request.signal.aborted) setData(body); }
     catch (e) { if (!request.signal.aborted) setError(e instanceof Error ? e.message : 'Refresh failed.'); }
     finally { if (!request.signal.aborted) setLoading(false); }
     await rewardsLookup;

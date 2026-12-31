@@ -14,7 +14,7 @@ import { pickOf, toChange } from '../src/MyAnswers.js';
 import { questionsName, type QuestionPayment, type QuestionsFile } from '../src/address-questions.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { PRIVATE_WALLET } from '../src/site.js';
+import { SIGN_IN_FIRST } from '../src/site.js';
 import { WALLET_MONTHS_VERSION, walletMonthsName } from '../src/wallet-months.js';
 // Signing in with a wallet (docs/operations/wallet-sign-in.md). Every key here is made for one test and holds nothing.
 const SECRET = 'a-secret-only-this-test-knows', MINUTE = 60_000, text = (b: ArrayBuffer) => Buffer.from(b).toString('base64url');
@@ -168,24 +168,26 @@ describe('the server', () => {
     const { call, login, d, load, base } = await start(), vault = `/api/morpho-vaults/ethereum/0x${'11'.repeat(20)}`;
     const all = async (send: typeof call, levels: string[]) => Promise.all(Object.entries(ROUTES).filter(([, level]) => levels.includes(level)).map(async ([route]) => { const [method, path] = route.split(' ') as [string, string]; const r = await send(path.replace(':address', key).replace(':kind', 'positions'), { method, ...(method === 'POST' ? { body: { enabled: false } } : {}) }); return { route, status: r.status, code: r.json?.code, json: r.json }; }));
     // Nobody is locked out before a sign-in worked: until then the wallet is as open as before.
-    expect((await call(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true); expect((await all(call, ['page', 'private'])).filter(r => r.code === 'secret')).toEqual([]); expect((await call('/api/ens/alice.eth')).json).toEqual({ name: 'alice.eth', address: key });
+    expect((await call(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true); expect((await all(call, ['page', 'private'])).filter(r => r.code === 'sign-in')).toEqual([]); expect((await call('/api/ens/alice.eth')).json).toEqual({ name: 'alice.eth', address: key });
     const mine = await login(owner), other = await login(stranger); expect((await call(at('months'))).status).toBe(200);
     expect((await mine(at('access'))).json).toEqual({ visibleTo: null, secret: true }); expect(d.read(accessName(address)).firstSignIn).toMatch(/^20/); load.mockClear();
-    for (const [send, status] of [[call, 401], [other, 403]] as const) for (const r of await all(send, ['page', 'private', 'owner'])) expect(r).toMatchObject({ status, code: 'secret', json: { error: PRIVATE_WALLET } });
-    expect((await call(`${vault}?account=${key}`)).json.code).toBe('secret'); expect((await call(`${vault}/quote`, { method: 'POST', body: { account: address, amount: '1', mode: 'deposit', slippageBps: 10 } })).json.code).toBe('secret'); expect(load).not.toHaveBeenCalled();
+    for (const [send, status] of [[call, 401], [other, 403]] as const) for (const r of await all(send, ['page', 'private', 'owner'])) expect(r).toMatchObject({ status, code: 'sign-in', json: { error: SIGN_IN_FIRST } });
+    expect((await call(`${vault}?account=${key}`)).json.code).toBe('sign-in'); expect((await call(`${vault}/quote`, { method: 'POST', body: { account: address, amount: '1', mode: 'deposit', slippageBps: 10 } })).json.code).toBe('sign-in'); expect(load).not.toHaveBeenCalled();
     // Its name leads nobody but the owner to the address.
-    for (const [send, status] of [[call, 401], [other, 403]] as const) { const r = await send('/api/ens/alice.eth'); expect(r).toMatchObject({ status, json: { error: PRIVATE_WALLET, code: 'secret' } }); expect(JSON.stringify(r.json).toLowerCase()).not.toContain(key.slice(2)); }
+    for (const [send, status] of [[call, 401], [other, 403]] as const) { const r = await send('/api/ens/alice.eth'); expect(r).toMatchObject({ status, json: { error: SIGN_IN_FIRST, code: 'sign-in' } }); expect(JSON.stringify(r.json).toLowerCase()).not.toContain(key.slice(2)); }
     expect(await mine('/api/ens/alice.eth')).toMatchObject({ status: 200, json: { name: 'alice.eth', address: key } });
     // The plugins can't sign in, so they say nothing about it, by address or by name.
     const client = new Client({ name: 'test', version: '1' }); await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
-    for (const [name, more] of [['get_portfolio', {}], ['get_rewards', {}], ['get_better_rates', {}], ['try_step', { step: 'borrow', amountUsd: 1 }]] as const) for (const asked of [key, 'alice.eth']) expect(await client.callTool({ name, arguments: { address: asked, ...more } })).toMatchObject({ isError: true, content: [{ text: 'This wallet is private. Its owner can see it on app.sberex.com after signing in.' }] });
+    for (const [name, more] of [['get_portfolio', {}], ['get_rewards', {}], ['get_better_rates', {}], ['try_step', { step: 'borrow', amountUsd: 1 }]] as const) for (const asked of [key, 'alice.eth']) expect(await client.callTool({ name, arguments: { address: asked, ...more } })).toMatchObject({ isError: true, content: [{ text: 'DeFiMon can’t show this wallet here. Sign in with it on app.sberex.com to see it.' }] });
     await client.close(); expect(load).not.toHaveBeenCalled();
+    // Nobody learns that the wallet is private.
+    for (const send of [call, other]) for (const r of [...await all(send, ['page', 'private', 'owner']), await send('/api/ens/alice.eth')]) expect(JSON.stringify(r.json)).not.toMatch(/private|secret/i);
     // The owner sees everything, and our own jobs go on reading, but never the answers.
     expect((await all(mine, ['page', 'private', 'owner'])).filter(r => r.status === 401 || r.status === 403)).toEqual([]); expect((await mine(`/api/wallet-history/${key}`)).json.wallet.limitAlerts.enabled).toBe(true);
     const job = (path: string, method = 'GET') => call(path, { method, headers: jobHeaders(SECRET) }); expect((await job(`/api/portfolio/${key}?chain=all&initiator=monitor`)).json.code).toBeUndefined(); expect((await job(at('months'))).status).toBe(200); expect((await job(at('answers'))).status).toBe(401); expect((await job(at('rebuild'), 'POST')).status).toBe(401);
     expect((await job('/api/health')).json.jobKey).toBe(true); expect((await call('/api/health', { headers: jobHeaders('another') })).json.jobKey).toBe(false); expect((await call('/api/health')).json).not.toHaveProperty('jobKey');
     // "Everyone" opens History and Alerts of an ordinary wallet. This one stays closed.
-    await mine(at('access'), { method: 'POST', body: { visibleTo: 'everyone' } }); expect((await call(at('months'))).json.code).toBe('secret');
+    await mine(at('access'), { method: 'POST', body: { visibleTo: 'everyone' } }); expect((await call(at('months'))).json.code).toBe('sign-in');
   });
   it('keeps a private wallet closed when Google Drive does not answer, and all others open', async () => {
     vi.stubEnv('PRIVATE_WALLETS', key); const d = everything(), { call } = await start(d); d.state.fails = true;
