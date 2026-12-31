@@ -1,7 +1,7 @@
 import { ProtocolLogo } from './ProtocolLogo';
 import type { WalletHistoryResponse } from './wallet-history';
 import { useState } from 'react';
-import { apiUrl } from './api';
+import { walletFetch } from './sign-in';
 import { networkExplorers } from './networks';
 import { usd } from './components/institutional/position-rows';
 import { AssetName } from './SafetyScore';
@@ -54,7 +54,7 @@ function Watch({
     }
     setMessage('Saving…');
     try {
-      const response = await fetch(apiUrl('/api/wallet-history/' + p.owner + '/alerts'), {
+      const response = await walletFetch(p.owner, '/api/wallet-history/' + p.owner + '/alerts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -49,7 +49,7 @@ for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390,
   const tap = (await panel.locator('.questions-choices label').first().boundingBox())!; expect(tap.height).toBeGreaterThanOrEqual(56);
   await panel.getByText('See the 2 payments, largest first').click(); await expect(panel.getByRole('checkbox').first()).toHaveAccessibleName(/20 Nov 2026, \$5,000/); await panel.getByRole('checkbox', { name: /5 Nov 2026, \$3,000/ }).uncheck(); await expect(panel.getByRole('button', { name: 'Check my answer' })).toBeDisabled();
   await panel.getByLabel('What was the payment of 5 Nov 2026, $3,000?').selectOption({ label: 'New money, such as salary' }); await panel.getByRole('button', { name: 'Check my answer' }).click();
-  await expect(panel.getByRole('heading', { name: 'Check your answer' })).toBeFocused(); await expect(panel.locator('.questions-money')).toHaveText('Not explained now$15,900After you save$7,900'); await expect(panel).toContainText('nobody can see or change this answer, not even you'); await panel.screenshot({ path: `test-results/questions-check-${width}.png` });
+  await expect(panel.getByRole('heading', { name: 'Check your answer' })).toBeFocused(); await expect(panel.locator('.questions-money')).toHaveText('Not explained now$15,900After you save$7,900'); await expect(panel).toContainText('Only the owner can see and change it later, after signing in with this wallet.'); await panel.screenshot({ path: `test-results/questions-check-${width}.png` });
   await panel.getByRole('button', { name: 'Save my answer' }).click();
   // Saved on its own. The rebuild waits, and the next question goes on with the count.
   await expect(panel.getByRole('heading', { name: 'Your answer is saved' })).toBeFocused(); await expect(panel).toContainText('3 questions and 1 small payment are left, $7,900 in all.'); await panel.screenshot({ path: `test-results/questions-next-${width}.png` });
@@ -85,7 +85,7 @@ for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390,
   await page.route('**/api/wallet-history/*/questions', r => r.fulfill({ json: { ...reply(), ...(draft ? { draft: draft.savedAt } : {}) } }));
   await panel.getByRole('button', { name: 'Yes, ask me' }).click(); await expect(later).toHaveCount(0);
   await panel.getByText('Another person or a shop').click(); await panel.getByText('See the 2 payments, largest first').click(); await panel.getByRole('checkbox', { name: /5 Nov 2026, \$3,000/ }).uncheck();
-  await expect(panel).toContainText('anyone who enters this wallet address can open the draft'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await panel.screenshot({ path: `test-results/questions-later-${width}.png` });
+  await expect(panel).toContainText('Anyone who enters this wallet address can open the draft'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await panel.screenshot({ path: `test-results/questions-later-${width}.png` });
   await later.click(); await expect(panel.getByRole('alert')).toContainText('The draft was not changed'); await expect(panel.getByRole('checkbox', { name: /5 Nov 2026/ })).not.toBeChecked();
   down = false; await later.click(); await expect(panel.getByRole('heading', { name: 'Your draft is saved' })).toBeFocused(); expect(sent).toEqual([]);
   // After a reload the choices come back as they were.

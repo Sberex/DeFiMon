@@ -14,7 +14,7 @@ import { applyPeggedRisk, riskLevel } from '../server/risk.js';
 import { riskLevelBands } from '../src/app-config.js';
 import { counted, limits, overview } from '../server/chatgpt/plugin.js';
 import { bestPositions, positionDetails } from '../server/chatgpt/positions.js';
-import { simpleView } from '../server/chatgpt/simple-view.js';
+import { PRIVATE_HISTORY, simpleView } from '../server/chatgpt/simple-view.js';
 import { dangers, past, places, whatIfs } from '../src/simple-view.js';
 import { lossSummary } from '../src/losses.js';
 import { WALLET_MONTHS_VERSION } from '../src/wallet-months.js';
@@ -214,6 +214,10 @@ test('simpleView tells the saved history, and never takes a missing one or a fai
   const none = await simpleView(portfolio, totals, { checkExits: fail, monthsFor: async () => null });
   expect(none.whyItChanged.status).toBe('none');
   expect(none.earnedSoFar).toBeNull();
+  // The owner chose "Only me" on the website.
+  const closed = await simpleView(portfolio, totals, { checkExits: fail, monthsFor: async () => PRIVATE_HISTORY });
+  expect(closed.whyItChanged).toEqual({ status:'private', summary:'The owner of this wallet keeps its history private.' });
+  expect(closed.earnedSoFar).toBeNull();
   expect(none.whatCouldGoWrong.notCovered).toEqual(['How fast your coins can be sold could not be tested right now.']);
   // An answer that is already late leaves the slow test only a few seconds, and says that it is not finished.
   vi.useFakeTimers();

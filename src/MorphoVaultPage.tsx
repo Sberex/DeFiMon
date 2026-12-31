@@ -5,6 +5,7 @@ import {networkNames,networkExplorers} from './networks';
 import {parseVaultPage,vaultDeployments,type VaultActionSnapshot,type VaultActionQuote} from './morpho-vault-actions';
 import {checkWalletContext,sendVaultTransaction,validateVaultQuote,vaultWalletError,type VaultWalletProvider} from './vault-wallet';
 import {VaultWalletControl,type WalletChoice} from './VaultWalletControl';
+import {useWalletChoices} from './wallet-choices';
 const number=(raw:string,decimals:number)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:Math.min(8,decimals)}).format(Number(formatUnits(BigInt(raw),decimals)));
 const short=(a:string)=>`${a.slice(0,6)}…${a.slice(-4)}`;
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
@@ -15,7 +16,7 @@ export function MorphoVaultPage(){
  return <VaultPage network={route.network} vault={route.vault}/>;
 }
 function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>>){
- const [choices,setChoices]=useState<WalletChoice[]>([]),[provider,setProvider]=useState<VaultWalletProvider|null>(null),[account,setAccount]=useState<Address|null>(null);
+ const choices=useWalletChoices(),[provider,setProvider]=useState<VaultWalletProvider|null>(null),[account,setAccount]=useState<Address|null>(null);
  const [connectedWallet,setConnectedWallet]=useState<WalletChoice|null>(null),[connecting,setConnecting]=useState(false);
  const connectionAttempt=useRef(0),activeProvider=useRef<VaultWalletProvider|null>(null);
  const [snapshot,setSnapshot]=useState<VaultActionSnapshot|null>(null),[loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[error,setError]=useState('');
@@ -23,13 +24,6 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
  const [transaction,setTransaction]=useState<{hash:Hex;status:'pending'|'success'|'reverted';kind:'approval'|'action'}|null>(null);
  const generation=useRef(0),mounted=useRef(true),chain=networkNames[network],d=vaultDeployments[network]!,explorer=networkExplorers[chain];
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++;connectionAttempt.current++;};},[]);
- useEffect(()=>{
-  const discover=(e:Event)=>{const v=(e as CustomEvent<WalletChoice>).detail;if(typeof v?.provider?.request==='function'&&typeof v.info?.uuid==='string'&&v.info.uuid.length>0&&v.info.uuid.length<200&&typeof v.info.name==='string'&&v.info.name.trim()&&v.info.name.length<100)setChoices(old=>{const found=old.filter(x=>x.info.uuid!=='injected');return found.some(x=>x.info.uuid===v.info.uuid||x.provider===v.provider)?found:[...found,v];});};
-  window.addEventListener('eip6963:announceProvider',discover);window.dispatchEvent(new Event('eip6963:requestProvider'));
-  const injected=(window as any).ethereum as VaultWalletProvider|undefined;
-  if(typeof injected?.request==='function')setChoices(old=>old.length?old:[{provider:injected,info:{uuid:'injected',name:'Browser wallet'}}]);
-  return()=>window.removeEventListener('eip6963:announceProvider',discover);
- },[]);
  useEffect(()=>{if(!provider)return;
   const invalidate=()=>{generation.current++;setQuote(null);setSnapshot(null);};
   const accounts=(values:string[])=>{if(activeProvider.current!==provider)return;if(!values?.[0]){disconnect();return;}invalidate();setAmount('');try{setAccount(getAddress(values[0].toLowerCase()));}catch{disconnect();return;}setRefresh(n=>n+1);};

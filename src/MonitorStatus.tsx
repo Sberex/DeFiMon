@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SavedWallet } from './wallet-history';
 import { monitoredAlerts, monitorStatus, type MonitorKind } from './monitor-status';
-import { monitorStatusUrl } from './api';
+import { walletFetch } from './sign-in';
 export function MonitorStatus({ wallet, kind }: { wallet: SavedWallet; kind: MonitorKind }) {
   const enabled = monitoredAlerts(wallet, kind).length > 0;
   const [state, setState] = useState<unknown>(null), [now, setNow] = useState(Date.now);
@@ -10,7 +10,7 @@ export function MonitorStatus({ wallet, kind }: { wallet: SavedWallet; kind: Mon
     const abort = new AbortController();
     const load = async () => {
       try {
-        const response = await fetch(`${monitorStatusUrl(kind, wallet.address)}?minute=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store', signal: abort.signal });
+        const response = await walletFetch(wallet.address, `/api/monitor-status/${kind}/${wallet.address}?minute=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store', signal: abort.signal });
         if (!response.ok) throw new Error(); const result = await response.json(); if (!abort.signal.aborted) { setState(result); setNow(Date.now()); }
       } catch { if (!abort.signal.aborted) { setState(null); setNow(Date.now()); } }
     };

@@ -31,3 +31,6 @@
 .questions-more{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--dm-radius-md);background:var(--dm-surface-alt)}
 .questions-warning{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:var(--dm-radius-md);background:var(--dm-warning-soft)}
 @media(max-width:640px){.history .questions{padding:16px}.questions-choices{grid-template-columns:1fr}.questions-buttons button:not(.text-button){flex:1 1 100%}}
+.my-answers-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:start}.institutional .my-answers-list li>button{min-height:44px}
+.my-answers-list .my-answers-note{color:var(--dm-warning)}
+@media(max-width:640px){.my-answers-list li{grid-template-columns:minmax(0,1fr);gap:8px}.my-answers-list li>button{justify-self:start}}

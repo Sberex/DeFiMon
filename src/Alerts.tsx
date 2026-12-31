@@ -2,7 +2,7 @@ import { ProtocolLogo } from './ProtocolLogo';
 import { RyskView } from './Rysk';
 import { MonitorStatus } from './MonitorStatus';
 import { useEffect, useState, type ReactNode } from 'react';
-import { apiUrl } from './api';
+import { walletFetch } from './sign-in';
 import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, presentRules, retainedAlertPositions, rulesToSave, type PositionAlerts } from './alert-rules';
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
@@ -49,7 +49,7 @@ function AlertForm({ entry, address, saved, snapshot, disabled, watched, onSaved
     } catch { setError('Enter a percent for the alert about what the position earns. 0 means: tell me when it loses money.'); return; }
     setSaving(true); setError(''); setMessage('Saving alert preferences…');
     try {
-      const response = await fetch(apiUrl(`/api/wallet-history/${address}/alerts`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+      const response = await walletFetch(address, `/api/wallet-history/${address}/alerts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
       if (!response.ok) throw new Error();
       const result: WalletHistoryResponse = await response.json();
       if (!result.wallet || result.wallet.address.toLowerCase() !== address.toLowerCase() || !result.persistence || typeof result.persistence.synced !== 'boolean') throw new Error();
@@ -82,7 +82,7 @@ function WalletSwitch({ address, path, on, usable, legend, label, children, onSa
   async function save(enabled: boolean) {
     setSaving(true); setError('');
     try {
-      const response = await fetch(apiUrl(`/api/wallet-history/${address}/${path}`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) }), result: WalletHistoryResponse & { error?: string } = await response.json();
+      const response = await walletFetch(address, `/api/wallet-history/${address}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) }), result: WalletHistoryResponse & { error?: string } = await response.json();
       if (response.status === 409 && result.error) { setError(result.error); return; }
       if (!response.ok || result.wallet?.address.toLowerCase() !== address.toLowerCase()) throw new Error();
       result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0]; onSaved(result);

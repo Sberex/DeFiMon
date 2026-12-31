@@ -25,7 +25,7 @@ The settings are in 8 categories:
 | 5. History | Saved wallet checks, the monthly profit and loss, saved price forecasts | `walletHistory`, `manifest`, `predictionHistory` |
 | 6. Simple view and plugins | Short answers on the website and in Claude and ChatGPT | `simpleView`, `plugins` |
 | 7. Data sources | The services DeFiMon asks, and how often | `nodes`, `morpho`, `walletNames`, `dataRefresh` |
-| 8. Server and tests | How much the server does at once, and which wallets are kept as test cases | `server`, `testCases` |
+| 8. Server and tests | How much the server does at once, how long a sign-in lasts, and which wallets are kept as test cases | `server`, `signIn`, `testCases` |
 
 - Change the number and leave the names as they are. The unit is the end of the name: `Percent` (14 means 14%), `Usd`, `Seconds`, `Minutes`, `Days`.
 - A new setting needs its explanation, and a new group belongs under one of the categories. `npm run check:config` (part of the build) stops at a setting without one, and at numbers that would stop a part of DeFiMon.

@@ -4,6 +4,7 @@ import { improvedDrive, improvedView } from './options/v2/run.mjs';
 import parameters from '../config/config.json' with { type: 'json' };
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
+import { PRIVATE_HISTORY } from './chatgpt/simple-view.js';
 import { testScriptSource } from './chatgpt/check-source.js';
 import { Told } from './chatgpt/answers.js';
 import { nodeInUse } from './nodes.js';
@@ -34,7 +35,7 @@ import type { WalletMonthsStore } from './wallet-months-store.js';
 import { GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
 import { firstHistoryStart, historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
-import { parseManualPriceInput } from '../src/wallet-history.js';
+import { forVisitor, parseManualPriceInput, type WalletHistoryResponse } from '../src/wallet-history.js';
 import { parsePositionAlertInput, presentRules } from '../src/alert-rules.js';
 import { marketAlertsSupported } from '../src/alert-support.js';
 import type { TestCasesStore } from './test-cases.js';
@@ -45,6 +46,8 @@ import { applyMerklApr } from '../src/merkl-rates.js';
 import express from 'express';
 import { WalletNameError, resolveWalletName, type NameResolver } from './ens.js';
 import { apiCors } from './cors.js';
+import { createSignIn, sendSignInError, signInRouter, type SignIn } from './sign-in.js';
+import { createGate, isVisibleTo } from './wallet-access.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/monitor-status.js';
 import { searchMarkets } from './market-search.js';
@@ -61,7 +64,7 @@ import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
 import { useSavedRyskOpenings } from './rysk/saved-openings.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook, history }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>, loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook, history }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>, loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>, signIn: SignIn = createSignIn()) {
   const app = express();
   // Wallets with history on reuse their verified Rysk premium transactions instead of searching logs.
   useSavedRyskOpenings(history ?? null);
@@ -90,8 +93,17 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const from = testScriptSource(req.headers) ?? (req.get('Origin') || req.get('Sec-Fetch-Site') === 'same-origin' ? 'web' : 'other');
     if (typeof address === 'string' && validHistoryWallet(address)) void history?.recordSeen?.([address], from).catch(() => console.warn('Could not save a wallet address.'));
   };
-  // Runs for each route with a wallet in its path, new ones too. After the answer, so a wallet check has saved it first.
-  app.param('address', (req, res, next, address) => { res.once('close', () => seen(req, address)); next(); });
+  /** Who may see the private parts of a wallet (server/wallet-access.ts). */
+  const gate = createGate(signIn, walletMonths);
+  // Runs for each route with a wallet in its path, new ones too, before anything is read for that wallet. The address is kept
+  // after the answer, so a wallet check has saved it first.
+  app.param('address', (req, res, next, address) => {
+    res.once('close', () => seen(req, address)); if (!validHistoryWallet(address)) { next(); return; }
+    gate.check(req, address, `${req.method === 'HEAD' ? 'GET' : req.method} ${req.route.path}`).then(() => next(), error => { res.setHeader('Cache-Control', 'no-store'); sendSignInError(res, error); });
+  });
+  app.use('/api/auth', signInRouter(signIn));
+  /** A saved wallet as this person may see it: alerts and History settings are left out when the owner chose "Only me". */
+  const shownTo = async (req: express.Request, address: string, saved: WalletHistoryResponse) => { const closed = await gate.closed(address, req).catch(() => 'unknown' as const); return closed ? forVisitor(saved, closed) : saved; };
   app.use('/api/prediction-markets', predictionRouter());
   app.use('/api/options/v1', optionsRouter());
   app.use('/api/options/v2', optionsRouter(undefined, improvedView, improvedDrive));
@@ -205,7 +217,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   let activeExits = 0;
   const runExits = async (queries: ExitQuery[]) => { activeExits++; try { return await checkExits(queries); } finally { activeExits--; } };
   if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, loadExchanges, rewardsFor, cookbook, loadSafetyGrades, history, testCases,
-    monthsFor: walletMonths ? address => readMonths('months', address.toLowerCase()) : undefined,
+    monthsFor: walletMonths ? async address => await gate.closed(address) ? PRIVATE_HISTORY : readMonths('months', address.toLowerCase()) : undefined,
     checkExits: async queries => { if (activeExits >= parameters.server.exitChecksAtOnce) throw Error('Exit checks are busy.'); return runExits(queries); },
     searchRates: targets => recentSearch(targets),
     markets: { search: (query, scope) => oneMarketSearch(() => cachedDiscovery(query, scope)), pendleAssets: loadStrategyAssets },
@@ -327,7 +339,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
-    try { res.json(await history.readWallet(getAddress(req.params.address))); }
+    try { res.json(await shownTo(req, req.params.address, await history.readWallet(getAddress(req.params.address)))); }
     catch { res.status(503).json({ error: 'Saved wallet parameters are unavailable. Existing records have not been replaced.' }); }
   });
   // History page: the wallet's summary points (one per saved snapshot). Cached for 5 minutes per wallet; the
@@ -432,7 +444,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
     if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving prices is busy. Press Calculate again shortly.' }); return; }
     activeHistoryWrites++;
-    try { res.json(await history.savePrices(getAddress(req.params.address), input)); }
+    try { res.json(await shownTo(req, req.params.address, await history.savePrices(getAddress(req.params.address), input))); }
     catch { res.status(503).json({ error: 'Collateral price assumptions could not be saved. Your calculation is still available; press Calculate to retry.' }); }
     finally { activeHistoryWrites--; }
   });
@@ -529,9 +541,9 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.status(202).json({ rebuild, requestedAt: lastDispatch.get(key) });
     } catch { res.status(503).json({ error: 'Could not check this wallet’s rebuild status. Try again.' }); }
   });
-  // Monthly questions about addresses (docs/history/address-questions.md). The reply holds open questions only: what somebody answered
-  // is written to the wallet's private file and never sent back, and an error says no more than that it was not saved. Only a draft
-  // somebody kept with "Save and finish later" can be read again, until it is finished or deleted.
+  // Monthly questions about addresses (docs/history/address-questions.md). The reply holds open questions only. What somebody answered is
+  // written to the wallet's private file, and only the signed-in owner gets it back (`GET answers`). A draft kept with "Save and finish
+  // later" can be read again until it is finished or deleted.
   app.get('/api/wallet-history/:address/questions', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
@@ -550,13 +562,44 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const key = req.params.address.toLowerCase(); activeAnswers++;
     // `more`: the owner goes on with another question. The rebuild then waits until they stop, or for the daily one.
     const { more, ...input } = (req.body ?? {}) as { more?: unknown }; let draft: string | null = null;
-    try { draft = await walletMonths.answer(key, input); }
+    try { draft = await walletMonths.answer(key, input, await gate.isOwner(req, key)); }
     catch (error) { res.status(error instanceof AnswerError ? error.status : 503).json({ error: error instanceof AnswerError ? error.message : 'Nothing was saved, because the storage did not answer. Try again in a few minutes.' }); return; }
     finally { activeAnswers--; }
     // Saved. A rebuild that can't start now is no error: the next daily one reads the same file.
     if (more === true) { res.json({ saved: true, rebuild: 'later', ...(draft ? { draft } : {}) }); return; }
     const rebuild = await startRebuild(key, true).catch(() => 'next-daily' as const);
     res.json({ saved: true, rebuild, requestedAt: lastDispatch.get(key), ...(draft ? { draft } : {}) });
+  });
+  // "My answers": what was saved, for the signed-in owner only (the gate refuses everyone else), and a change of one answer.
+  app.get('/api/wallet-history/:address/answers', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+    if (!walletMonths?.myAnswers) { res.status(503).json({ error: 'Answers can’t be read on this server.' }); return; }
+    try { res.json(await walletMonths.myAnswers(req.params.address.toLowerCase())); }
+    catch { res.status(503).json({ error: 'Your answers could not be read right now. Try again in a few minutes.' }); }
+  });
+  app.post('/api/wallet-history/:address/answers/change', express.json({ limit: '512kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
+    if (!walletMonths?.changeAnswer) { res.status(503).json({ error: 'Answers can’t be changed on this server.' }); return; }
+    if (activeAnswers >= parameters.server.answerSavesAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Nothing was changed, because the server is busy. Try again shortly.' }); return; }
+    activeAnswers++;
+    // The rebuild that uses it starts when the owner is done with all changes, or at the next daily one.
+    try { await walletMonths.changeAnswer(req.params.address.toLowerCase(), req.body); res.json({ saved: true }); }
+    catch (error) { res.status(error instanceof AnswerError ? error.status : 503).json({ error: error instanceof AnswerError ? error.message : 'Nothing was changed, because the storage did not answer. Try again in a few minutes.' }); }
+    finally { activeAnswers--; }
+  });
+  // What the signed-in owner chose: who can see History and Alerts. `signOutEverywhere` ends every sign-in of this wallet.
+  app.get('/api/wallet-history/:address/access', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try { res.json({ visibleTo: (await gate.access(req.params.address))?.visibleTo ?? null }); } catch (error) { sendSignInError(res, error); }
+  });
+  app.post('/api/wallet-history/:address/access', express.json({ limit: '1kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const { visibleTo, signOutEverywhere } = (req.body ?? {}) as { visibleTo?: unknown; signOutEverywhere?: unknown };
+    if (Object.keys(req.body ?? {}).length !== 1 || !(isVisibleTo(visibleTo) || signOutEverywhere === true)) { res.status(400).json({ error: 'Choose who can see this wallet’s History and Alerts.' }); return; }
+    try { const file = await gate.save(req.params.address, signOutEverywhere ? { signedOutAt: new Date().toISOString() } : { visibleTo: visibleTo as 'everyone' | 'owner' }); res.json({ visibleTo: file.visibleTo }); }
+    catch (error) { sendSignInError(res, error); }
   });
   app.get('/api/wallet-history/:address/draft', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -655,7 +698,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
         catch { res.setHeader('X-Test-Cases-Save', 'unavailable'); }
       }
       const saved = await historySnapshot;
-      res.json(saved ? { ...portfolio, walletHistory: saved } : portfolio);
+      res.json(saved ? { ...portfolio, walletHistory: await shownTo(req, req.params.address, saved) } : portfolio);
     }
     catch {
       if (network === 'all') { res.status(503).json({ error: 'Could not complete the wallet lookup. Please refresh and try again.' }); return; }

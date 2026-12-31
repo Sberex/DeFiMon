@@ -23,7 +23,7 @@ it.each(['https://sberex.github.io', 'https://app.sberex.com'])('permits %s JSON
   const preflight = await fetch(`${base}/api/recommendations`, { method: 'OPTIONS', headers });
   expect(preflight.status).toBe(204);
   expect(preflight.headers.get('access-control-allow-origin')).toBe(headers.Origin);
-  expect(preflight.headers.get('access-control-allow-headers')).toBe('Content-Type');
+  expect(preflight.headers.get('access-control-allow-headers')).toBe('Content-Type, Authorization, X-DeFiMon-Proof');
   expect(preflight.headers.get('access-control-allow-credentials')).toBeNull();
   const response = await fetch(`${base}/api/recommendations`, { method: 'POST', headers: { Origin: headers.Origin, 'Content-Type': 'application/json' }, body: '{}' });
   expect(await response.json()).toEqual({ ok: true });

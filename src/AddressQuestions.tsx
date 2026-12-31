@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { ANSWERS, type AddressQuestion, type AnswerDraft, type AnswerId, type AnswerInput, type Direction, type DraftInput, type DraftReply, type QuestionPart, type QuestionsReply, type QuestionsSummary } from './address-questions';
-import { apiUrl } from './api';
 import { chain, dateText, dayFormat, money, monthName } from './history-format';
 import { placeExplorer } from './networks';
 import { REBUILD_STARTED_EVENT } from './RebuildTracker';
+import { useOwner, walletFetch } from './sign-in';
 import './styles/questions.css';
 /**
  * Monthly questions: who is behind each address (docs/history/address-questions.md). The answers live in this component's memory
- * until they are saved, and nowhere else on the person's device. They are sent once, to the wallet's private file; no
- * reply of the server ever holds them. Only a draft kept with "Save and finish later" comes back, and only when asked for.
+ * until they are saved, and nowhere else on the person's device. They go to the wallet's private file, which only its signed-in
+ * owner sees again (src/MyAnswers.tsx). A draft kept with "Save and finish later" comes back when asked for.
  */
-type Pick = { answer?: AnswerId; /** Unticked payments, each with its own answer once it is given. */ except: Record<string, AnswerId | undefined> };
+export type Pick = { answer?: AnswerId; /** Unticked payments, each with its own answer once it is given. */ except: Record<string, AnswerId | undefined> };
 type Picks = Record<string, Partial<Record<Direction, Pick>>>;
 type Rest = Partial<Record<Direction, AnswerId>>;
 type Step = 'ask' | 'no' | 'question' | 'check' | /** Between two questions. */ 'next' | 'rest' | 'saved' | 'drafted';
@@ -64,6 +64,7 @@ export const fromDraft = (draft: AnswerDraft): Picks => Object.fromEntries(draft
 
 /** One question on the screen at a time. Money from and to the same name is two of them, checked and saved together. History is corrected once, at the end. */
 export function AddressQuestions({ address, summary }: { address: string; summary: QuestionsSummary }) {
+  const { signedIn, visibleTo } = useOwner(address);
   const [reply, setReply] = useState<QuestionsReply | null>(null), [step, setStep] = useState<Step>('ask'), [current, setCurrent] = useState(''), [side, setSide] = useState<Direction | null>(null), [picks, setPicks] = useState<Picks>({}), [rest, setRest] = useState<Rest>({});
   /** Answers saved in this visit, so that the numbering goes on, and whether the rebuild that uses them was not started yet. */ const [count, setCount] = useState(0), [uncorrected, setUncorrected] = useState(false);
   const [problem, setProblem] = useState(''), [saving, setSaving] = useState(false), [when, setWhen] = useState<'started' | 'next-daily'>('started');
@@ -72,7 +73,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    fetch(apiUrl(`/api/wallet-history/${address}/questions`), { signal: controller.signal, cache: 'no-store' }).then(async r => r.ok ? await r.json() as QuestionsReply : null).then(r => { if (!r || controller.signal.aborted) return; setReply(r); setDraftAt(r.draft ?? null); }).catch(() => { /* The page works without the questions. */ });
+    walletFetch(address, `/api/wallet-history/${address}/questions`, { signal: controller.signal, cache: 'no-store' }).then(async r => r.ok ? await r.json() as QuestionsReply : null).then(r => { if (!r || controller.signal.aborted) return; setReply(r); setDraftAt(r.draft ?? null); }).catch(() => { /* The page works without the questions. */ });
     return () => controller.abort();
   }, [address, open]);
   /** After the new step is on the page, also when it follows a reply of the server. */ const [moves, setMoves] = useState(0);
@@ -90,12 +91,12 @@ export function AddressQuestions({ address, summary }: { address: string; summar
 
   const pick = (q: AddressQuestion, d: Direction, change: (p: Pick) => Pick) => setPicks(all => ({ ...all, [q.id]: { ...all[q.id], [d]: change(all[q.id]?.[d] ?? { except: {} }) } }));
   const begin = (requestedAt?: number) => window.dispatchEvent(new CustomEvent(REBUILD_STARTED_EVENT, { detail: { address, requestedAt: requestedAt ?? Date.now() } }));
-  /** Saves for good: one question, or one answer for everyone who is left. `input` is what the check screen showed. */
+  /** Saves one question, or one answer for everyone who is left. `input` is what the check screen showed. */
   async function save(input: AnswerInput, q: AddressQuestion | null, explained: number) {
     if (saving) return; setSaving(true); setProblem('');
     const others = q ? questions.filter(x => x.id !== q.id) : questions.filter(x => !answered(x, picks) && !x.parts.every(p => rest[p.direction])), more = !!q && others.length + small > 0;
     try {
-      const r = await fetch(apiUrl(`/api/wallet-history/${address}/answers`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, ...(more ? { more } : {}) }) }), body = await r.json().catch(() => ({})) as { saved?: boolean; rebuild?: string; requestedAt?: number; draft?: string; error?: string };
+      const r = await walletFetch(address, `/api/wallet-history/${address}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, ...(more ? { more } : {}) }) }), body = await r.json().catch(() => ({})) as { saved?: boolean; rebuild?: string; requestedAt?: number; draft?: string; error?: string };
       if (!r.ok || !body.saved) throw new Error(body.error);
       // From here on nothing on this device knows the saved answers.
       setRest({}); setPicks(all => q ? Object.fromEntries(Object.entries(all).filter(([id]) => id !== q.id)) : {}); setKept(k => ({ questions: q ? k.questions.filter(x => x.question !== q.id) : [] })); setDraftAt(body.draft ?? null);
@@ -107,7 +108,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   }
   /** One rebuild for all answers of this visit. When it can't start, the next daily one uses them. */
   async function correct() {
-    const body = await fetch(apiUrl(`/api/wallet-history/${address}/rebuild`), { method: 'POST' }).then(async r => r.ok ? await r.json() as { requestedAt?: number } : null).catch(() => null);
+    const body = await walletFetch(address, `/api/wallet-history/${address}/rebuild`, { method: 'POST' }).then(async r => r.ok ? await r.json() as { requestedAt?: number } : null).catch(() => null);
     setUncorrected(false); setWhen(body ? 'started' : 'next-daily'); if (body) begin(body.requestedAt);
   }
   const stop = async () => { if (!uncorrected) { cancel(); return; } if (saving) return; setSaving(true); await correct(); setPicks({}); setSaving(false); go('saved'); };
@@ -117,7 +118,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   async function draftRequest(body: DraftInput | null, done: (r: DraftReply) => void | Promise<void>) {
     if (saving) return; setSaving(true); setProblem('');
     try {
-      const r = await fetch(apiUrl(`/api/wallet-history/${address}/draft`), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }), json = await r.json().catch(() => ({})) as DraftReply & { error?: string };
+      const r = await walletFetch(address, `/api/wallet-history/${address}/draft`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }), json = await r.json().catch(() => ({})) as DraftReply & { error?: string };
       if (!r.ok || json.savedAt === undefined) throw new Error(json.error);
       await done(json);
     } catch (e) { setProblem(e instanceof Error && e.message && !/fetch|network/i.test(e.message) ? e.message : `The draft was not ${body ? 'saved or changed' : 'read'}. Check your connection and try again.`); }
@@ -129,7 +130,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   const finishLater = () => draftRequest({ ...draft, basedOn: draftAt }, async r => { setDraftAt(r.savedAt); setKept(draft); setRest({}); if (uncorrected) await correct(); go('drafted'); });
   const deleteDraft = () => draftRequest({ questions: [], basedOn: draftAt }, () => { setDraftAt(null); setDeleting(false); cancel(); });
   const later = unkept && <button type="button" className="secondary" onClick={() => { void finishLater(); }} disabled={saving}>Save and finish later</button>;
-  const laterNote = unkept && <p className="history-footnote">“Save and finish later” keeps a draft. DeFiMon has no login, so anyone who enters this wallet address can open the draft until you finish or delete it.</p>;
+  const laterNote = unkept && <p className="history-footnote">“Save and finish later” keeps a draft. {signedIn && visibleTo === 'owner' ? 'Only you can open it.' : 'Anyone who enters this wallet address can open the draft until you finish or delete it, unless you sign in and choose “Only me” at the top of this page.'}</p>;
   const alert = problem && <p className="error" role="alert">{problem}</p>;
 
   if (step === 'drafted') return <section className="history-log questions" aria-label="Questions about your money">
@@ -198,7 +199,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
       {DIRECTIONS.filter(d => rest[d]).map(d => <li key={d}><div><small>{d === 'in' ? 'From' : 'To'} everyone who is left, {whole(restUsd(d))}</small><strong>{ANSWERS[d][rest[d]!]!.name}</strong></div><button type="button" className="text-button" onClick={() => go('rest')} aria-label="Change the answer about everyone who is left">Change</button></li>)}
     </ul>
     <dl className="questions-money"><div><dt>Not explained now</dt><dd>{whole(reply.money.notExplained)}</dd></div><div><dt>After you save</dt><dd>{whole(after)}</dd></div></dl>
-    <div className="questions-warning"><p><strong>Please check {single ? 'it' : 'them'} carefully.</strong> After you save, nobody can see or change {single ? 'this answer' : 'these answers'}, not even you.</p><p>DeFiMon keeps {single ? 'it' : 'them'} in its private Google Drive and corrects your history with {single ? 'it' : 'them'}. Your history’s totals stay public: anyone who enters this address sees them. <a href="privacy.html">Privacy policy</a></p></div>
+    <div className="questions-warning"><p><strong>Please check {single ? 'it' : 'them'} carefully.</strong> {signedIn ? `Only you can see and change ${single ? 'it' : 'them'} later, under “My answers”.` : `Only the owner can see and change ${single ? 'it' : 'them'} later, after signing in with this wallet.`}</p><p>DeFiMon keeps {single ? 'it' : 'them'} in its private Google Drive and corrects your history with {single ? 'it' : 'them'}. {signedIn && visibleTo === 'owner' ? 'Only you see this history.' : 'Your history’s totals stay public: anyone who enters this address sees them, unless you choose “Only me”.'} <a href="privacy.html">Privacy policy</a></p></div>
     {alert}
     <div className="questions-buttons"><button type="button" onClick={() => { void save(toInput(reply, mine, rest), one, after); }} disabled={saving}>{saving ? 'Saving…' : `Save my ${word}`}</button>{later}<button type="button" className="text-button" onClick={() => { if (one) show(one.id, one.parts.at(-1)!.direction); else { setRest({}); go('next'); } }} disabled={saving}>Back</button></div>
     {laterNote}
@@ -221,10 +222,10 @@ function Choices({ id, direction, chosen, choose }: { id: string; direction: Dir
 }
 /** Payments shown when the list is opened. */ const FIRST = 20;
 /** Money that came in, or money that went out: what it was, and the payments, each of which can be answered on its own. */
-function Part({ id, part, named, each, pick, change }: { id: string; part: QuestionPart; named: boolean; /** Every payment shows its own choice at once. */ each: boolean; pick?: Pick; change: (f: (p: Pick) => Pick) => void }) {
+export function Part({ id, part, named, each, pick, change }: { id: string; part: QuestionPart; named: boolean; /** Every payment shows its own choice at once. */ each: boolean; pick?: Pick; change: (f: (p: Pick) => Pick) => void }) {
   const [shown, setShown] = useState(FIRST);
   const { payments, direction } = part, day = dayFormat([payments[0]!.time, payments.at(-1)!.time]), first = payments[0]!.time, last = payments.at(-1)!.time, on = ticked(part, pick), off = Object.keys(pick?.except ?? {}), missing = Object.values(pick?.except ?? {}).some(a => !a);
-  // An answer can't be changed once saved, so the payments that matter most stand where nobody can miss them.
+  // The payments that matter most stand where nobody can miss them.
   const largest = [...payments].sort((a, b) => b.usd - a.usd);
   return <fieldset className="questions-part">
     <legend>{direction === 'in' ? 'Came in' : 'Went out'} <strong>{whole(part.usd)}</strong><small>{many(payments.length, 'payment')}, {dateText(first) === dateText(last) ? dateText(last) : `${day(first)} to ${dateText(last)}`}</small></legend>

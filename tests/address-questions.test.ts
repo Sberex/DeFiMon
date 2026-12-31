@@ -154,7 +154,7 @@ describe('saving', () => {
     for (const w of wrong) expect(() => addAnswers(file(), null, w, new Date())).toThrow(AnswerError);
   });
   it('an answer is given once', () => {
-    const f = file(), saved = addAnswers(f, null, whole, new Date()); expect(() => addAnswers(f, saved, whole, new Date())).toThrow('A saved answer can’t be changed.');
+    const f = file(), saved = addAnswers(f, null, whole, new Date()); expect(() => addAnswers(f, saved, whole, new Date())).toThrow('One of these questions was answered already.');
     expect(openQuestions(f, saved)).toMatchObject({ waiting: true, now: 1, questions: [{ key: `address:${alice}` }] }); expect(parseAnswers(JSON.parse(JSON.stringify(saved)))).toEqual(saved); expect(() => parseAnswers({ version: 1 })).toThrow();
   });
 
@@ -206,10 +206,10 @@ describe('saving', () => {
     expect(openDraft(f, saved, kept)!.questions.map(q => q.question)).toEqual([`who|address:${alice}`]); expect(() => newDraft(f, saved, null, good, new Date())).toThrow('answered already');
     expect(openDraft({ ...f, questions: [] }, null, kept)).toBeNull();
   });
-  it('a draft that can’t be saved says so', async () => { const { draft, keep } = await api(new Map(), { fail: true }), r = await keep(half(file())), text = await r.text(); expect(r.status).toBe(503); expect(text).toContain('The draft was not changed'); expect(text).not.toContain('secret'); expect((await draft()).status).toBe(503); });
+  it('a draft that can’t be saved says so', async () => { const { draft, keep } = await api(new Map(), { fail: true }), r = await keep(half(file())), text = await r.text(); expect(r.status).toBe(503); expect(text).toContain('Nothing was changed'); expect(text).not.toContain('secret'); expect((await draft()).status).toBe(503); });
   it('saves nothing when the storage does not answer, and says so', async () => {
     const { dispatch, open, save } = await api(new Map(), { fail: true }), r = await save(whole), text = await r.text();
-    expect(r.status).toBe(503); expect(text).toContain('Nothing was saved'); expect(text).not.toContain('secret'); expect(dispatch).not.toHaveBeenCalled(); expect((await open()).status).toBe(503);
+    expect(r.status).toBe(503); expect(text).toContain('Nothing was changed'); expect(text).not.toContain('secret'); expect(dispatch).not.toHaveBeenCalled(); expect((await open()).status).toBe(503);
   });
   it('a rebuild that can’t start leaves the answers to the next daily one; a wallet without questions has none', async () => {
     const files = new Map([[questionsName(wallet), JSON.stringify(file())]]), { save } = await api(files, { dispatch: async () => { throw new Error('GitHub is down'); } });

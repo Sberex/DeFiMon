@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import parameters from '../config/config.json' with { type: 'json' };
-import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
 import { cents, chain, dateText, dayFormat, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
@@ -17,6 +16,7 @@ import { funding, notExplained, onExchanges, type Lines, type StatementTotals } 
 import { isNetworkId, placeExplorer, type HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 import { loadWalletMonths } from './load-wallet-months';
+import { walletFetch } from './sign-in';
 import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
 
 /**
@@ -341,7 +341,7 @@ function RecentTransactions({ report }: { report: WalletMonthsReport }) {
   useEffect(() => {
     const controller = new AbortController();
     setState(null);
-    fetch(apiUrl(`/api/wallet-history/${report.address}/recent`), { signal: controller.signal, cache: 'no-store' })
+    walletFetch(report.address, `/api/wallet-history/${report.address}/recent`, { signal: controller.signal, cache: 'no-store' })
       .then(async r => { const body = await r.json().catch(() => null); if (!r.ok || !Array.isArray(body?.rows)) throw new Error(body?.error || 'New transactions could not be read right now.'); setState({ address: report.address, recent: body as Recent }); })
       .catch(e => { if (!controller.signal.aborted) setState({ address: report.address, error: e instanceof Error ? e.message : 'New transactions could not be read right now.' }); });
     return () => controller.abort();
