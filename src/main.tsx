@@ -67,6 +67,7 @@ import { apiUrl, liveApiMissing, liveApiMessage } from './api';
 import { SectionBoundary } from './SectionBoundary';
 import { aboutWallet, isWalletAddress, isWalletName, readWalletRoute, walletRouteSearch } from './wallet-route';
 import { initAnalytics, trackPageView } from './analytics';
+import { countPage } from './count-page';
 import { ConsentBanner } from './ConsentBanner';
 import { ProtocolLogo } from './ProtocolLogo';
 import { portfolioMonth, positionMonthApr } from './month-figure';
@@ -413,7 +414,7 @@ function App({ notice }: { notice?: React.ReactNode } = {}) {
     return () => window.removeEventListener('popstate', back);
   }, []);
   // One Analytics page view per opened section, sent after the address above is updated (the wallet is stripped).
-  useEffect(() => { trackPageView(`DeFiMon · ${sectionNames[activeSection]}`); }, [activeSection]);
+  useEffect(() => { trackPageView(`DeFiMon · ${sectionNames[activeSection]}`); countPage(activeSection); }, [activeSection]);
   useEffect(() => {
     if (initialRoute.wallet) void searchWallet(initialRoute.wallet, initialRoute.tokens);
     return () => { controller.current?.abort(); nameLookup.current?.abort(); };
@@ -546,5 +547,9 @@ function MarketOutlook() {
   return <SectionBoundary name="Market outlook"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><MarketOutlookPage onDone={done} /></React.Suspense></SectionBoundary>;
 }
 const OptionsPage = React.lazy(() => import('./OptionsPage'));
-if (!optionsPage && initAnalytics()) { if (vaultPage) trackPageView('DeFiMon · Morpho vault'); else if (marketOutlookPage) trackPageView('DeFiMon · Market outlook'); }
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : marketOutlookPage ? <MarketOutlook /> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <><App /><ReportOffer /></>}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);
+// Hidden page /admin: for the owner of DeFiMon, after a sign-in. Neither Google Analytics nor our own counts hear of it.
+const AdminPage = React.lazy(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
+const adminPage = /^admin\/?$/.test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
+if (optionsPage || protocolsPage || marketOutlookPage || vaultPage) countPage(optionsPage ? 'options' : protocolsPage ? 'protocols' : marketOutlookPage ? 'marketoutlook' : 'vault');
+if (!optionsPage && !adminPage && initAnalytics()) { if (vaultPage) trackPageView('DeFiMon · Morpho vault'); else if (marketOutlookPage) trackPageView('DeFiMon · Market outlook'); }
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{adminPage ? <SectionBoundary name="Admin"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><AdminPage /></React.Suspense></SectionBoundary> : optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : marketOutlookPage ? <MarketOutlook /> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <><App /><ReportOffer /></>}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);

@@ -39,6 +39,8 @@ nothing about it to anyone else:
 `GDRIVE_REFRESH_TOKEN` (`X-DeFiMon-Job`, `jobHeaders()` in `server/sign-in.ts`), so Render and the GitHub secrets need the same token. The job "Keep the
 website's server awake" checks that every five minutes and warns when they differ. A new script that asks Render about a wallet must send `jobHeaders()`.
 
+**The [admin page](../website/admin.md)** opens with such a wallet and with no other. `checkAdmin` in `server/wallet-access.ts` guards all routes under `/api/admin`.
+
 ## Which wallets work
 
 Every wallet that shows itself to the page (EIP-6963, or the older `window.ethereum`) and signs with one private key, also with a Ledger or
@@ -113,6 +115,7 @@ and a test compares the list with the server's routes.
 | `POST /api/wallet-history/<wallet>/access` | `{ visibleTo: "owner" \| "everyone" }` or `{ signOutEverywhere: true }` |
 | `GET /api/wallet-history/<wallet>/answers` | The saved answers, for the owner |
 | `POST /api/wallet-history/<wallet>/answers/change` | Changes one of them, for the owner |
+| `/api/admin/…` | The [admin page](../website/admin.md), for the owner of a wallet in `PRIVATE_WALLETS` |
 
 A refusal is 401 when nobody is signed in and 403 when it is another wallet. Its `code` says why: `sign-in`, `private` ("Only me")
 or `unknown` (503, the choice could not be read). A private wallet answers `sign-in`, like any request that needs one.
