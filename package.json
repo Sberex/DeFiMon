@@ -22,6 +22,7 @@
     "check:euler": "tsx scripts/check-euler.ts",
     "check:fluid": "tsx scripts/check-fluid.ts",
     "track:free-money": "tsx scripts/track-free-money.ts",
+    "track:room": "tsx scripts/track-room-alerts.ts",
     "check:horizon": "tsx scripts/check-horizon.ts",
     "check:aave-v4": "tsx scripts/check-aave-v4.ts",
     "check:morpho": "tsx scripts/check-morpho.ts",

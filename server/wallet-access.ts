@@ -30,7 +30,7 @@ export const ROUTES: Record<string, Level> = {
   'GET /api/portfolio/:address': 'page', 'GET /api/rewards/:address': 'page',
   // Its handler leaves the alert and History settings out for a visitor of a closed wallet.
   [`GET ${WALLET}`]: 'page', [`POST ${WALLET}/liquidation-prices`]: 'page',
-  'GET /api/monitor-status/:kind/:address': 'private', [`POST ${WALLET}/alerts`]: 'private', [`POST ${WALLET}/limit-alerts`]: 'private', [`POST ${WALLET}/loan-alerts`]: 'private',
+  'GET /api/monitor-status/:kind/:address': 'private', [`POST ${WALLET}/alerts`]: 'private', [`POST ${WALLET}/limit-alerts`]: 'private', [`POST ${WALLET}/loan-alerts`]: 'private', [`POST ${WALLET}/room-alerts`]: 'private',
   [`GET ${WALLET}/summary`]: 'private', [`GET ${WALLET}/months`]: 'private', [`GET ${WALLET}/ledger`]: 'private', [`GET ${WALLET}/progress`]: 'private', [`GET ${WALLET}/recent`]: 'private',
   [`POST ${WALLET}/history-schedule`]: 'private', [`POST ${WALLET}/rebuild`]: 'private', [`POST ${WALLET}/extend-history`]: 'private',
   [`GET ${WALLET}/questions`]: 'private', [`POST ${WALLET}/answers`]: 'private', [`GET ${WALLET}/draft`]: 'private', [`POST ${WALLET}/draft`]: 'private',

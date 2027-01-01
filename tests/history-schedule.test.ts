@@ -108,6 +108,7 @@ describe('history schedule API', () => {
     extendHistory: vi.fn(async (_address: string, historyFrom: string) => { const at = new Date().toISOString(), old = current!.historySchedule; current = { ...current!, historySchedule: old?.enabled ? { ...old, historyFrom } : { ...old, intervalHours: 24, historyFrom, enabled: true, enabledAt: at, updatedAt: at } }; return response(); }),
     saveLimitAlerts: vi.fn(async (_address: string, enabled: boolean) => { current = { ...current!, limitAlerts: { enabled, updatedAt: new Date().toISOString() } }; return response(); }),
     saveLoanAlerts: vi.fn(async (_address: string, enabled: boolean) => { current = { ...current!, loanAlerts: { enabled, updatedAt: new Date().toISOString() } }; return response(); }),
+    saveRoomAlert: vi.fn(async () => response()),
     recordManualSave: vi.fn(async (_address: string, savedAt: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastManualSavedAt: savedAt } }; return response(); }),
   };
   const dispatch = vi.fn(async () => true);

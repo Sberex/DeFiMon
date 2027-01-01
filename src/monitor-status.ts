@@ -1,17 +1,19 @@
 import { presentRules, type PositionAlerts } from './alert-rules';
+import { roomPositionId } from './room-alerts';
 import type { SavedWallet } from './wallet-history';
 interface MonitorState {
   version: 1; lastRunAt: string | null; lastRunEvent?: string; lastScheduledRunAt?: string | null; lastExternalRunAt?: string | null;
   watches: { watch: { address: string; network: string; protocol: string; positionId: string; ruleUpdatedAt: string }; checkedAt: string; status: string }[];
 }
 const date = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v));
-/** The two parts of the 5-minute check: what a position owes and earns, and the free money of its market. */
-export type MonitorKind = 'positions' | 'free-money';
-const NAMES: Record<MonitorKind, string> = { positions: 'position', 'free-money': 'free money' };
+/** The parts of the 5-minute check: what a position owes and earns, the free money of its market, and the room in full markets. */
+export type MonitorKind = 'positions' | 'free-money' | 'room';
+const NAMES: Record<MonitorKind, string> = { positions: 'position', 'free-money': 'free money', room: 'full market' };
 const watchedBy = (kind: MonitorKind, saved: PositionAlerts) => { const r = presentRules(saved.rules); return !saved.rules.rysk && (kind === 'free-money' ? r.freeMoney || r.borrowMore : r.forcedSale || r.costsBelowPercent !== null); };
-export const monitoredAlerts = (wallet: SavedWallet, kind: MonitorKind) => (wallet.alerts ?? []).filter(a => watchedBy(kind, a));
+export const monitoredAlerts = (wallet: SavedWallet, kind: MonitorKind): Pick<PositionAlerts, 'network' | 'protocol' | 'positionId' | 'updatedAt'>[] => kind === 'room'
+  ? (wallet.roomAlerts ?? []).filter(a => a.enabled).map(a => ({ network: a.network, protocol: a.protocol, positionId: roomPositionId(a), updatedAt: a.updatedAt })) : (wallet.alerts ?? []).filter(a => watchedBy(kind, a));
 export function monitorStatus(value: unknown, wallet: SavedWallet, now = Date.now(), kind: MonitorKind = 'positions') {
-  const name = NAMES[kind], label = name[0].toUpperCase() + name.slice(1), rules = monitoredAlerts(wallet, kind);
+  const name = NAMES[kind], what = kind === 'room' ? 'markets' : 'enabled positions', label = name[0].toUpperCase() + name.slice(1), rules = monitoredAlerts(wallet, kind);
   if (!rules.length) return { warning: false, text: `No ${name} alerts are enabled for this wallet.`, lastRunAt: null, lastScheduledRunAt: null, lastExternalRunAt: null };
   const s = value as MonitorState;
   if (!s || s.version !== 1 || !(s.lastRunAt === null || date(s.lastRunAt)) || !(s.lastScheduledRunAt == null || date(s.lastScheduledRunAt)) || !(s.lastExternalRunAt == null || date(s.lastExternalRunAt)) || !Array.isArray(s.watches) || s.watches.some(w => !w?.watch || typeof w.watch.address !== 'string' || typeof w.watch.positionId !== 'string' || !date(w.checkedAt))) return { warning: true, text: `${label} monitoring status could not be verified.`, lastRunAt: null, lastScheduledRunAt: null, lastExternalRunAt: null };
@@ -22,7 +24,7 @@ export function monitorStatus(value: unknown, wallet: SavedWallet, now = Date.no
   const matched = rules.map(rule => s.watches.find(w => w.watch.address.toLowerCase() === wallet.address.toLowerCase() && w.watch.network === rule.network && w.watch.protocol === rule.protocol && w.watch.positionId.toLowerCase() === rule.positionId.toLowerCase() && w.watch.ruleUpdatedAt === rule.updatedAt));
   if (matched.some(w => !w || now - Date.parse(w.checkedAt) > 15 * 60000)) return { ...common, warning: true, text: `One or more enabled ${name} alerts are waiting for a recent check with their current preferences.` };
   if (matched.some(w => w?.status !== 'ok')) return { ...common, warning: true, text: `One or more enabled ${name} alerts could not be verified or are inactive.` };
-  return { ...common, warning: false, text: automaticAt === s.lastExternalRunAt ? `Recent externally triggered ${name} checks are recorded for your enabled positions.` : `Recent scheduled ${name} checks are confirmed for your enabled positions.` };
+  return { ...common, warning: false, text: automaticAt === s.lastExternalRunAt ? `Recent externally triggered ${name} checks are recorded for your ${what}.` : `Recent scheduled ${name} checks are confirmed for your ${what}.` };
 }
 /** The part of a monitor state file one wallet may see: run times and that wallet's own watches only. */
 export function walletMonitorState(value: unknown, address: string): unknown {

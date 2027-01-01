@@ -24,6 +24,9 @@ on:
     paths:
       - '.github/workflows/market-liquidity-monitor.yml'
       - 'scripts/track-free-money.ts'
+      - 'scripts/track-room-alerts.ts'
+      - 'server/room-*.ts'
+      - 'server/market-room.ts'
       - 'scripts/refresh-pharos-grades.ts'
       - 'server/pharos-safety.ts'
       - 'server/position-alert-*.ts'
@@ -76,8 +79,13 @@ jobs:
         run: npx tsx scripts/refresh-pharos-grades.ts --publish
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Check the free money in the markets of watched positions
-        run: npm run track:free-money -- --publish
+      - name: Check the free money in the markets of watched positions, and the room in full markets
+        # Two checks with the same nodes. The second one also runs when the first one failed.
+        run: |
+          status=0
+          npm run track:free-money -- --publish || status=$?
+          npm run track:room -- --publish || status=$?
+          exit "$status"
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TRACKER_DISPATCH_SOURCE: ${{ github.event.inputs.source || 'manual' }}

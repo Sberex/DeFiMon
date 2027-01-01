@@ -2,6 +2,7 @@ import { isNetworkId } from './networks';
 import type { NetworkId, Position } from './types';
 import { liquidationScenario } from './liquidation';
 import { alertScopeKey, parsePositionAlertInput, type PositionAlerts } from './alert-rules';
+import { mergeRoomAlerts, parseRoomAlert, type RoomAlert } from './room-alerts';
 import { mergeHistorySchedule, parseHistorySchedule, type HistorySchedule } from './history-schedule';
 export interface ManualLiquidationPrices {
   network: NetworkId; protocol: string; positionId: string; updatedAt: string;
@@ -32,7 +33,7 @@ export const firstSources = [...checkSources, 'borrowers'] as const;
 export type FirstSource = typeof firstSources[number];
 /** Never changes once saved. Wallets saved before 29 Dec 2026 have none. Private, like CheckedFrom. */
 export interface FirstSeen { at: string; from: FirstSource }
-export interface SavedWallet { address: string; lastCheckedAt: string; firstSeen?: FirstSeen; checkedFrom?: CheckedFrom; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[]; limitAlerts?: LimitAlertPreference; loanAlerts?: LimitAlertPreference }
+export interface SavedWallet { address: string; lastCheckedAt: string; firstSeen?: FirstSeen; checkedFrom?: CheckedFrom; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[]; limitAlerts?: LimitAlertPreference; loanAlerts?: LimitAlertPreference; /** Markets that are full, and the coins they are waited for with. */ roomAlerts?: RoomAlert[] }
 export interface WalletHistoryFile { version: 1; wallets: SavedWallet[] }
 export interface WalletHistoryResponse {
   wallet: SavedWallet | null;
@@ -41,7 +42,7 @@ export interface WalletHistoryResponse {
 }
 /** What a visitor gets when the wallet's owner chose "Only me", or when that is not known: no alerts and no History settings. */
 export function forVisitor(saved: WalletHistoryResponse, closed: true | 'unknown' = true): WalletHistoryResponse {
-  if (!saved.wallet) return { ...saved, closed }; const { alerts: _a, limitAlerts: _l, loanAlerts: _o, historySchedule: _h, ...wallet } = saved.wallet; return { ...saved, wallet, closed };
+  if (!saved.wallet) return { ...saved, closed }; const { alerts: _a, limitAlerts: _l, loanAlerts: _o, roomAlerts: _r, historySchedule: _h, ...wallet } = saved.wallet; return { ...saved, wallet, closed };
 }
 const validAddress = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-f]{40}$/i.test(v) && !/^0x0{40}$/i.test(v);
 const iso = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
@@ -115,7 +116,7 @@ function mergeWallet(a: SavedWallet, b: SavedWallet): SavedWallet {
   }
   const firstSeen = mergeFirstSeen(a, b);
   const latest = (x?: LimitAlertPreference, y?: LimitAlertPreference) => [x, y].filter(p => p !== undefined).sort((p, q) => p.updatedAt.localeCompare(q.updatedAt)).at(-1), limitAlerts = latest(a.limitAlerts, b.limitAlerts), loanAlerts = latest(a.loanAlerts, b.loanAlerts);
-  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, ...(firstSeen ? { firstSeen } : {}), ...(a.checkedFrom || b.checkedFrom ? { checkedFrom: mergeCheckedFrom(a.checkedFrom, b.checkedFrom) } : {}), manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}) };
+  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, ...(firstSeen ? { firstSeen } : {}), ...(a.checkedFrom || b.checkedFrom ? { checkedFrom: mergeCheckedFrom(a.checkedFrom, b.checkedFrom) } : {}), manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}), ...(a.roomAlerts || b.roomAlerts ? { roomAlerts: mergeRoomAlerts(a.roomAlerts, b.roomAlerts) } : {}) };
 }
 export function mergeWalletHistory(a: WalletHistoryFile, b: WalletHistoryFile): WalletHistoryFile {
   const wallets = new Map<string, SavedWallet>();
@@ -131,7 +132,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
   const v = value as Record<string, unknown>;
   if (!only(v, ['version', 'wallets']) || v.version !== 1 || !Array.isArray(v.wallets)) return fail();
   const wallets = v.wallets.map(w => {
-    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'firstSeen', 'checkedFrom', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings', 'limitAlerts', 'loanAlerts']) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
+    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'firstSeen', 'checkedFrom', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings', 'limitAlerts', 'loanAlerts', 'roomAlerts']) || w.roomAlerts !== undefined && !Array.isArray(w.roomAlerts) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
     const manualLiquidationPrices = w.manualLiquidationPrices.map((p: any) => {
       if (!p || typeof p !== 'object' || !iso(p.updatedAt)) return fail();
       const { updatedAt, ...input } = p;
@@ -146,7 +147,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
     const ryskOpenings = w.ryskOpenings === undefined ? undefined : mergeRyskOpenings([], w.ryskOpenings.map(parseRyskOpening));
     const preference = (p: any): LimitAlertPreference | undefined => p === undefined ? undefined : !p || typeof p !== 'object' || !only(p, ['enabled', 'updatedAt']) || typeof p.enabled !== 'boolean' || !iso(p.updatedAt) ? fail() : { enabled: p.enabled, updatedAt: p.updatedAt };
     const limitAlerts = preference(w.limitAlerts), loanAlerts = preference(w.loanAlerts);
-    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen === undefined ? {} : { firstSeen: parseFirstSeen(w.firstSeen) }), ...(w.checkedFrom === undefined ? {} : { checkedFrom: parseCheckedFrom(w.checkedFrom) }), manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}) };
+    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen === undefined ? {} : { firstSeen: parseFirstSeen(w.firstSeen) }), ...(w.checkedFrom === undefined ? {} : { checkedFrom: parseCheckedFrom(w.checkedFrom) }), manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}), ...(w.roomAlerts ? { roomAlerts: w.roomAlerts.map(parseRoomAlert) } : {}) };
   });
   return mergeWalletHistory({ version: 1, wallets: [] }, { version: 1, wallets });
 }

@@ -14,3 +14,5 @@ analysis/*.tmp
 
 /analysis/wallet-history.json
 /analysis/wallet-guard.json
+/analysis/room-alert-state.json
+/analysis/room-alert-notifications.json

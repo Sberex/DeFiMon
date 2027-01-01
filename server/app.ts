@@ -47,6 +47,9 @@ import express from 'express';
 import { WalletNameError, resolveWalletName, type NameResolver } from './ens.js';
 import { apiCors } from './cors.js';
 import { createSignIn, JOB_HEADER, sendSignInError, SignInError, signInRouter, type SignIn } from './sign-in.js';
+import { createRoomService } from './room-reader.js';
+import { roomMarket, roomMarkets } from './market-room.js';
+import { parseRoomAlertInput } from '../src/room-alerts.js';
 import { createGate, isVisibleTo } from './wallet-access.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/monitor-status.js';
@@ -64,7 +67,7 @@ import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
 import { useSavedRyskOpenings } from './rysk/saved-openings.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook, history }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>, loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>, signIn: SignIn = createSignIn()) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook, history }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>, loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>, signIn: SignIn = createSignIn(), loadRoom = createRoomService()) {
   const app = express();
   // Wallets with history on reuse their verified Rysk premium transactions instead of searching logs.
   useSavedRyskOpenings(history ?? null);
@@ -177,7 +180,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   // Alerts page: monitor status for one wallet. Only the tracker's run times and this wallet's own watches are returned.
   const monitorCache = new Map<string, { until: number; body: unknown }>();
-  const MONITOR_FILES: Record<string, string> = { positions: 'position-alert-state.json', 'free-money': 'free-money-state.json' };
+  const MONITOR_FILES: Record<string, string> = { positions: 'position-alert-state.json', 'free-money': 'free-money-state.json', room: 'room-alert-state.json' };
   app.get('/api/monitor-status/:kind/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const name = Object.hasOwn(MONITOR_FILES, req.params.kind) ? MONITOR_FILES[req.params.kind] : null;
@@ -339,6 +342,22 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try { res.json({ exits: await runExits(queries) }); }
     catch { res.status(503).json({ error: 'The exit check is unavailable. Your balances are unchanged.' }); }
   });
+  // The form of the alert "Room in a full market": the markets that have caps, and one of them with all its coins.
+  let activeRoomReads = 0;
+  app.get('/api/room-markets', (req, res) => {
+    if (Object.keys(req.query).length) { res.status(400).json({ error: 'No extra parameters are needed.' }); return; }
+    res.setHeader('Cache-Control', 'public, max-age=3600'); res.json({ markets: roomMarkets });
+  });
+  app.get('/api/room-markets/:network/:protocol/:market', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const market = Object.keys(req.query).length ? undefined : roomMarket(req.params.network, req.params.protocol, req.params.market);
+    if (!market) { res.status(400).json({ error: 'Choose a market from the list.' }); return; }
+    if (activeRoomReads >= parameters.server.vaultReadsAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Market reads are busy. Try again shortly.' }); return; }
+    activeRoomReads++;
+    try { res.json(await loadRoom(market)); }
+    catch { res.status(503).json({ error: 'The market could not be read. Try again shortly.' }); }
+    finally { activeRoomReads--; }
+  });
   let activeHistoryWrites = 0;
   app.get('/api/wallet-history/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -485,6 +504,29 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.status(503).json({ error: 'The alert setting could not be saved. Try again.' });
     }
     finally { activeHistoryWrites--; }
+  });
+  // "Room in a full market": one coin of one market, which the wallet need not hold (server/room-alerts.ts).
+  app.post('/api/wallet-history/:address/room-alerts', express.json({ limit: '1kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    let input;
+    try { if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) throw new Error(); input = parseRoomAlertInput(req.body); }
+    catch { res.status(400).json({ error: 'Choose a market, a coin and an amount above zero.' }); return; }
+    if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
+    if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving is busy. Try again shortly.' }); return; }
+    activeHistoryWrites++;
+    try {
+      let symbol: string | undefined;
+      if (input.enabled) {
+        // The coin has to be in the market and to have a cap. Its name in the message comes from the chain, never from the request.
+        const market = roomMarket(input.network, input.protocol, input.market), coin = market && (await loadRoom(market)).coins.find(c => c.reserve === input.reserve);
+        if (!coin || coin.cap === null) { res.status(400).json({ error: 'This market has no cap for that coin. Choose another one from the list.' }); return; }
+        symbol = coin.symbol;
+      }
+      res.json(await history.saveRoomAlert(getAddress(req.params.address), input, symbol));
+    } catch (error) {
+      if (error instanceof TooManyWatched) { res.status(409).json({ error: error.message }); return; }
+      res.status(503).json({ error: 'The alert could not be saved. Try again.' });
+    } finally { activeHistoryWrites--; }
   });
   // "Rebuild history daily" (History): only the preference is saved. Wallet snapshots are retired: the daily rebuild
   // (.github/workflows/wallet-history-rebuild.yml) runs its own fresh wallet check and replays transactions from it.
