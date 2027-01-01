@@ -1,0 +1,32 @@
+name: Save market report
+# Copies the PDF offered on app.sberex.com/marketoutlook into the private Google Drive folder "DeFiMon reports", where the
+# server reads it (docs/website/market-outlook.md).
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Id of the PDF in Google Drive, shared with "Anyone with the link" while this runs
+        required: true
+permissions:
+  contents: read
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Keep the file id out of this public log
+        run: echo "::add-mask::$(jq -r '.inputs.file' "$GITHUB_EVENT_PATH" | tr -d '\r\n')"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/save-market-report.ts
+        env:
+          REPORT_FILE_ID: ${{ inputs.file }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

@@ -50,6 +50,8 @@ import { createSignIn, JOB_HEADER, sendSignInError, SignInError, signInRouter, t
 import { createRoomService } from './room-reader.js';
 import { roomMarket, roomMarkets } from './market-room.js';
 import { parseRoomAlertInput } from '../src/room-alerts.js';
+import { MARKET_OUTLOOK } from '../src/market-report.js';
+import { marketReportRoutes, reportFromDrive, type ReportReader } from './market-report.js';
 import { createGate, isVisibleTo } from './wallet-access.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/monitor-status.js';
@@ -67,7 +69,7 @@ import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
 import { useSavedRyskOpenings } from './rysk/saved-openings.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook, history }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>, loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>, signIn: SignIn = createSignIn(), loadRoom = createRoomService()) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook, history }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>, loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>, signIn: SignIn = createSignIn(), loadRoom = createRoomService(), readReport: ReportReader = reportFromDrive()) {
   const app = express();
   // Wallets with history on reuse their verified Rysk premium transactions instead of searching logs.
   useSavedRyskOpenings(history ?? null);
@@ -104,7 +106,10 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.once('close', () => seen(req, address)); if (!validHistoryWallet(address)) { next(); return; }
     gate.check(req, address, `${req.method === 'HEAD' ? 'GET' : req.method} ${req.route.path}`).then(() => next(), error => { res.setHeader('Cache-Control', 'no-store'); sendSignInError(res, error); });
   });
-  app.use('/api/auth', signInRouter(signIn));
+  /** A wallet whose owner signed in on /marketoutlook. Said before any other request about it, so a new wallet is known to come from there. */
+  const fromMarketOutlook = (req: express.Request, address: string) => { void history?.recordCheck(getAddress(address), testScriptSource(req.headers) ?? MARKET_OUTLOOK).catch(() => console.warn('Could not save a wallet address.')); };
+  app.use('/api/auth', signInRouter(signIn, (req, address, page) => { if (page === MARKET_OUTLOOK) fromMarketOutlook(req, address); }));
+  marketReportRoutes(app, signIn, readReport, fromMarketOutlook);
   /** A saved wallet as this person may see it: alerts and History settings are left out when the owner chose "Only me". */
   const shownTo = async (req: express.Request, address: string, saved: WalletHistoryResponse) => { const closed = await gate.closed(address, req).catch(() => 'unknown' as const); return closed ? forVisitor(saved, closed) : saved; };
   app.use('/api/prediction-markets', predictionRouter());

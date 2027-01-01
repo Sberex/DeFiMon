@@ -14,7 +14,7 @@ import { SITE } from '../src/site.js';
 const LIMITS = config.signIn, MINUTE = 60_000, DAY = 86_400_000;
 export const SIGN_IN_STATEMENT = 'Sign in to DeFiMon to see your private pages. This proves that the wallet is yours. It is not a transaction and costs nothing.';
 export const PROOF_HEADER = 'X-DeFiMon-Proof', JOB_HEADER = 'X-DeFiMon-Job';
-type Kind = 'challenge' | 'session';
+type Kind = 'challenge' | 'session' | 'report';
 interface Challenge { address: Address; chainId: number; nonce: string; at: number; /** The browser's public key. */ key: string; /** The website, such as https://app.sberex.com. */ site: string }
 export interface Session { address: Address; /** When the wallet signed, in milliseconds. */ at: number; until: number; key: string }
 export class SignInError extends Error { constructor(message: string, readonly status: 400 | 401 | 403 | 503, readonly code: string) { super(message); } }
@@ -44,7 +44,7 @@ function newNonce() { let text = ''; while (text.length < 20) for (const b of ra
 
 export type SignIn = ReturnType<typeof createSignIn>;
 export function createSignIn(secret: string | null = signInSecret(), now: () => number = Date.now) {
-  const seals = secret ? { challenge: keyFor(secret, 'challenge'), session: keyFor(secret, 'session') } : null, job = secret ? Buffer.from(jobKey(secret)!) : null;
+  const seals = secret ? { challenge: keyFor(secret, 'challenge'), session: keyFor(secret, 'session'), report: keyFor(secret, 'report') } : null, job = secret ? Buffer.from(jobKey(secret)!) : null;
   const mac = (kind: Kind, body: string) => createHmac('sha256', seals![kind]).update(body).digest();
   const seal = (kind: Kind, value: object) => { const body = Buffer.from(JSON.stringify(value)).toString('base64url'); return `${body}.${mac(kind, body).toString('base64url')}`; };
   const open = <T>(kind: Kind, text: unknown): T | null => {
@@ -87,6 +87,9 @@ export function createSignIn(secret: string | null = signInSecret(), now: () => 
       const key = browserKey(s.key);
       try { return key && verify('sha256', Buffer.from(proofText(req.method, req.originalUrl, Number(at), token)), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sum, 'base64url')) ? s : null; } catch { return null; }
     },
+    /** A link to the report of /marketoutlook, which a browser opens without a session. It says only until when it works. */
+    reportTicket() { ready(); return seal('report', { until: now() + config.marketReport.linkMinutes * MINUTE }); },
+    opensReport(ticket: unknown) { const t = open<{ until: number }>('report', ticket); return !!t && t.until > now(); },
     /** One of our own jobs. It may read what a wallet's owner sees, except the answers. */
     isJob: (req: express.Request) => { const given = req.get(JOB_HEADER); return !!job && !!given && equal(Buffer.from(given), job); },
   };
@@ -101,13 +104,14 @@ function siteOf(req: express.Request): string {
 }
 export const sendSignInError = (res: express.Response, error: unknown) => { const known = error instanceof SignInError ? error : new SignInError('Signing in did not work. Try again in a few minutes.', 503, 'failed'); res.status(known.status).json({ error: known.message, code: known.code, now: Date.now() }); };
 
-export function signInRouter(signIn: SignIn): Router {
+/** `signedIn` is told which page the person signed in on, before the answer leaves. */
+export function signInRouter(signIn: SignIn, signedIn?: (req: express.Request, address: string, page: unknown) => void): Router {
   const router = Router();
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   // Render stands behind Cloudflare, which names the visitor. Without it the address of the connection counts.
   router.use(rateLimit({ windowMs: MINUTE, limit: LIMITS.triesPerMinute * 2, standardHeaders: true, legacyHeaders: false, keyGenerator: req => ipKeyGenerator(req.get('CF-Connecting-IP') ?? req.ip ?? 'unknown'), message: { error: 'Too many tries. Wait a minute and try again.', code: 'busy' } }));
   router.use(express.json({ limit: '8kb' }));
   router.post('/challenge', (req, res) => { try { res.json(signIn.challenge(req.body ?? {}, siteOf(req))); } catch (error) { sendSignInError(res, error); } });
-  router.post('/session', async (req, res) => { try { const { session, address, at, until } = await signIn.session(req.body ?? {}, siteOf(req)); res.json({ session, address, at, until, now: Date.now() }); } catch (error) { sendSignInError(res, error); } });
+  router.post('/session', async (req, res) => { try { const { session, address, at, until } = await signIn.session(req.body ?? {}, siteOf(req)); signedIn?.(req, address, req.body?.page); res.json({ session, address, at, until, now: Date.now() }); } catch (error) { sendSignInError(res, error); } });
   return router;
 }

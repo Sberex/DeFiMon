@@ -958,6 +958,15 @@
     "// accessCacheSeconds": "\"Only me\" and \"Sign out everywhere\" reach every page after at most this long",
     "accessCacheSeconds": 60
   },
+  "// marketReport": "The report offered on /marketoutlook to people who sign in with a wallet",
+  "marketReport": {
+    "// linkMinutes": "The download link works for this long",
+    "linkMinutes": 60,
+    "// downloadsPerHour": "Downloads of one visitor an hour. Each one is 4.2 MB of Render traffic",
+    "downloadsPerHour": 10,
+    "// keepHours": "The server keeps the file in memory for this long, then reads Google Drive again",
+    "keepHours": 24
+  },
   "// testCases": "Wallets kept as test cases",
   "testCases": {
     "// minimumPositions": "A wallet is added when it has at least this many positions of one kind",

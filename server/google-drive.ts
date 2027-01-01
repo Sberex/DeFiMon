@@ -42,17 +42,17 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
     if (typeof folderId !== 'string') throw new Error('Google Drive returned no folder id');
     return folderId;
   }
-  async function bytes(content: Uint8Array, metadata: object, id?:string): Promise<{id:string}> {
+  async function bytes(content: Uint8Array, metadata: object, id?:string, type = 'application/gzip'): Promise<{id:string}> {
     const boundary = 'defimon'+crypto.randomUUID();
-    const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/gzip\r\n\r\n`, Uint8Array.from(content), `\r\n--${boundary}--`]);
+    const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${type}\r\n\r\n`, Uint8Array.from(content), `\r\n--${boundary}--`]);
     return api('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+encodeURIComponent(id):'')+'?uploadType=multipart&fields=id',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body},'Saving compressed data');
   }
   return {
-    async uploadBytes(name:string, data:Uint8Array, appProperties:Record<string,string>) {
-      return bytes(data,{name,mimeType:'application/gzip',parents:[await folder()],appProperties});
+    async uploadBytes(name:string, data:Uint8Array, appProperties:Record<string,string>, type = 'application/gzip') {
+      return bytes(data,{name,mimeType:type,parents:[await folder()],appProperties},undefined,type);
     },
-    async replaceBytes(id:string,data:Uint8Array,appProperties:Record<string,string>) {
-      await bytes(data,{appProperties},id);
+    async replaceBytes(id:string,data:Uint8Array,appProperties:Record<string,string>, type = 'application/gzip') {
+      await bytes(data,{appProperties},id,type);
     },
     async downloadBytes(id:string) {
       const response=await raw('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media',{},'Downloading compressed data');
