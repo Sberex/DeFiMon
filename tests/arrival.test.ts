@@ -18,7 +18,7 @@ import { SITE } from '../src/site.js';
 import { emptyDay, usagePages } from '../src/usage.js';
 import { mergeWalletHistory, parseWalletHistory } from '../src/wallet-history.js';
 // How people reached DeFiMon (docs/website/where-people-come-from.md). Every address here is invented.
-const A = `0x${'a1'.repeat(20)}`, B = `0x${'b2'.repeat(20)}`, DAY = 86_400_000, isPage = (n: string) => Object.hasOwn(usagePages, n), from = (said: Record<string, unknown>) => arrivalFrom(said, isPage);
+const A = `0x${'a1'.repeat(20)}`, B = `0x${'b2'.repeat(20)}`, C = `0x${'c3'.repeat(20)}`, HIDDEN = `0x${'d4'.repeat(20)}`, DAY = 86_400_000, isPage = (n: string) => Object.hasOwn(usagePages, n), from = (said: Record<string, unknown>) => arrivalFrom(said, isPage);
 const undo: (() => unknown)[] = []; afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); for (const f of undo.splice(0).reverse()) await f(); });
 
 describe('what is said about the way here', () => {
@@ -61,9 +61,9 @@ describe('the page', () => {
 
 const at = '2027-02-01T10:00:00.000Z';
 describe('the saved record', () => {
-  async function start(hidden: string[] = []) {
+  async function start(hidden: string[] = [], arrivalWaitMs = 0) {
     const dir = await mkdtemp(join(tmpdir(), 'defimon-arrival-')), path = join(dir, 'history.json'), clock = { now: Date.parse(at) }, checks: string[] = []; undo.push(() => rm(dir, { recursive: true, force: true }));
-    const store = createWalletHistoryStore({ path, now: () => clock.now, dataFiles: null, privateWallets: () => new Set(hidden), onCheck: c => checks.push(c.source) });
+    const store = createWalletHistoryStore({ path, now: () => clock.now, dataFiles: null, privateWallets: () => new Set(hidden), onCheck: c => checks.push(c.source), arrivalWaitMs });
     return { store, clock, checks, saved: async (a = A) => parseWalletHistory(JSON.parse(await readFile(path, 'utf8'))).wallets.find(w => w.address === a) };
   }
   it('has how the first visitor came, and each later way with its days, and returns neither', async () => {
@@ -81,6 +81,16 @@ describe('the saved record', () => {
   it('adds to a first visit what is told a moment later: after an ENS name, or a sign-in', async () => {
     const { store, clock, saved } = await start(); await store.recordSeen!([A], 'web'); clock.now += 2000; store.noteArrival!(A, { came: { site: 'x.com', how: 'name' } }); await store.recordCheck(A, 'web'); expect((await saved())!.firstSeen).toEqual({ at, from: 'web', came: { site: 'x.com', how: 'name' } });
     await store.recordSeen!([B], 'web'); clock.now += DAY; store.noteArrival!(B, { came: { site: 'x.com' } }); await store.recordCheck(B, 'web'); expect((await saved(B))!.firstSeen).not.toHaveProperty('came');
+  });
+  it('waits a moment for what is told, when the check arrives first', async () => {
+    const { store, checks, saved } = await start([HIDDEN], 5_000), began = Date.now(), check = store.recordCheck(A, 'web'), own = store.recordCheck(B, 'web'); await new Promise(done => setTimeout(done, 20));
+    store.noteArrival!(A, { came: { site: 'x.com' } }); store.noteArrival!(B, { own: true }); await Promise.all([check, own]); expect((await saved())!.firstSeen).toMatchObject({ from: 'web', came: { site: 'x.com' } }); expect((await saved(B))!.firstSeen).toMatchObject({ from: 'admin' }); expect(checks.sort()).toEqual(['admin', 'web']);
+    // The page of a vault, or a wallet name: the address is saved without a check.
+    const seen = store.recordSeen!([C], 'web'); await new Promise(done => setTimeout(done, 20)); store.noteArrival!(C, { came: { site: 'x.com' } }); await seen; expect((await saved(C))!.firstSeen).toMatchObject({ came: { site: 'x.com' } });
+    // Told before, a plugin, or a private wallet: nothing to wait for.
+    await store.recordCheck(A, 'web'); await store.recordCheck(A, 'claude'); await store.recordCheck(HIDDEN, 'web'); expect(Date.now() - began).toBeLessThan(4_000);
+    // Nothing is told: somebody who declined the cookies. The check is saved all the same.
+    const short = await start([], 20); await short.store.recordCheck(A, 'web'); expect((await short.saved())!.firstSeen).toEqual({ at, from: 'web' });
   });
   it('tells checks of whoever runs DeFiMon from those of visitors', async () => {
     const { store, clock, checks, saved } = await start(); await store.recordSeen!([A], 'web'); clock.now += 1000; store.noteArrival!(A, { own: true }); await store.recordCheck(A, 'web'); expect(checks).toEqual(['admin']);

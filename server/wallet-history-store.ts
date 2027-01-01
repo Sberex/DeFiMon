@@ -1,3 +1,4 @@
+import { EventEmitter, once } from 'node:events';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +58,7 @@ export type ArrivalNote = { own: true } | { came: Arrival };
 const NOTE_MS = 30 * 60_000, MOST_NOTES = 5_000;
 /** Every message goes to one chat, so only a few wallets are watched as a whole, and only some full markets. */
 export class TooManyWatched extends Error { constructor(message = `Only ${parameters.alerts.mostWatchedWallets} wallets can be watched as a whole. Switch one off first.`) { super(message); } }
-export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string>; /** Told about each check, for the counts of server/usage.ts. */ onCheck?: (check: CheckEvent) => void } = {}): WalletHistoryStore {
+export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string>; /** Told about each check, for the counts of server/usage.ts. */ onCheck?: (check: CheckEvent) => void; /** How long a check of the website waits for what the page tells about its visitor. None unless given. */ arrivalWaitMs?: number } = {}): WalletHistoryStore {
   // PRIVATE_WALLETS: a check never adds or marks them. What the owner sets on the page (alerts, prices, History) is still saved.
   const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
@@ -135,7 +136,12 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     warning = 'Wallet history is saved locally. Cloud sync failed and will retry on the next check or calculation.';
     return result(key);
   }
-  const notes = new Map<string, { until: number; note: ArrivalNote }>();
+  const notes = new Map<string, { until: number; note: ArrivalNote }>(), noted = new EventEmitter().setMaxListeners(0);
+  /** The browser sends what it knows about the visit and the check together, so the check may arrive first. It goes on without the note after a moment. */
+  async function awaitNote(address: string) {
+    if (!options.arrivalWaitMs || (notes.get(address)?.until ?? 0) > now() || hidden().has(address)) return;
+    await once(noted, address, { signal: AbortSignal.timeout(options.arrivalWaitMs) }).catch(() => {});
+  }
   /** Who a check is from, with what the page told about that visitor. Only a visitor of the website has such a note. */
   function origin<T extends FirstSource>(address: string, from: T, came?: Arrival): { from: T | 'admin'; came?: Arrival } {
     const told = from === 'web' || from === MARKET_OUTLOOK ? notes.get(address) : undefined, note = told && told.until > now() ? told.note : undefined;
@@ -167,9 +173,9 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     noteArrival: (address, note) => {
       const key = walletKey(address); if (hidden().has(key)) return;
       if (notes.size >= MOST_NOTES) for (const [a, { until }] of notes) if (until <= now() || notes.size >= MOST_NOTES) notes.delete(a);
-      notes.set(key, { until: now() + NOTE_MS, note });
+      notes.set(key, { until: now() + NOTE_MS, note }); noted.emit(key);
     },
-    recordCheck: (address, source, said) => serial(async () => {
+    recordCheck: async (address, source, said) => { if (source === 'web') await awaitNote(walletKey(address)); return serial(async () => {
       if (hidden().has(walletKey(address))) return update(address);
       let check: CheckEvent | undefined;
       const saved = await update(address, old => {
@@ -181,13 +187,13 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       }, [], () => origin(walletKey(address), source, said));
       if (check) options.onCheck?.(check);
       return saved;
-    }),
+    }); },
     readAll: () => serial(async () => {
       // Reads the storage like any other question. Nobody has this address, so nothing is found for it or saved.
       const { persistence } = await update(`0x${'0'.repeat(39)}1`);
       return { wallets: structuredClone(current!.wallets.filter(w => !hidden().has(w.address))), persistence };
     }),
-    recordSeen: (addresses, from, came) => serial(async () => {
+    recordSeen: async (addresses, from, came) => { if (from === 'web') await Promise.all(addresses.map(a => awaitNote(walletKey(a)))); return serial(async () => {
       await load();
       const saved = new Set(current!.wallets.map(w => w.address));
       const wallets = [...new Set(addresses.map(walletKey))].filter(a => !saved.has(a) && !hidden().has(a)).map(address => ({ address, lastCheckedAt: timestamp(), manualLiquidationPrices: [] }));
@@ -195,7 +201,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       // The storage may already know them: update() reads it first, and the saved record then wins over the new one.
       const [first, ...rest] = wallets;
       await update(first.address, old => old ?? first, rest, address => origin(address, from, came));
-    }),
+    }); },
     saveAlerts: (address, input) => serial(() => {
       const parsed = parsePositionAlertInput(input);
       return update(address, old => {

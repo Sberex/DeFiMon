@@ -29,7 +29,8 @@ e-mail address or a long number are dropped, because they could name a person. N
 
 1. The page reads the address bar and the website before it once, when it opens (`src/count-page.ts`).
 2. Just before a wallet check it sends the address and these words to `POST /api/came`. The server keeps them in memory for half an hour and saves them
-   with the check. Without a check nothing is saved.
+   with the check. Without a check nothing is saved. The browser sends both together, so when the check arrives first, its record waits up to
+   `admin.arrivalWaitMs` for these words. The answer about the wallet is being put together meanwhile.
 3. An ENS name or a sign-in can save a new address a moment earlier. What is told within half an hour is then added to that first visit.
 4. A link from one DeFiMon page to another that loads anew takes the way along as `?came=…`. It is believed only when the page before was DeFiMon's own, and it is
    taken out of the address bar at once. Such a load is not a new visit.
