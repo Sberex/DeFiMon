@@ -3,6 +3,7 @@ import { apiUrl } from './api';
 import { CookieSettingsButton } from './ConsentBanner';
 import { MARKET_OUTLOOK, MARKET_REPORT, type ReportLink } from './market-report';
 import { SignInButton } from './SignIn';
+import { rememberOffer } from './report-offer';
 import { useOwner, walletFetch } from './sign-in';
 import './styles/institutional.css';
 import './styles/market-outlook.css';
@@ -15,7 +16,7 @@ const inside = ['Price ranges for the end of each quarter of 2027', 'What it wou
 
 export function MarketOutlookPage({ onDone }: { onDone: (address: string, link: string) => void }) {
   const { ready, others } = useOwner(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), gone = useRef(false);
-  useEffect(() => { gone.current = false; const before = document.title; document.title = `${MARKET_REPORT.title} · DeFiMon`; return () => { gone.current = true; document.title = before; }; }, []);
+  useEffect(() => { gone.current = false; rememberOffer(); const before = document.title; document.title = `${MARKET_REPORT.title} · DeFiMon`; return () => { gone.current = true; document.title = before; }; }, []);
   async function get(address: string) {
     setBusy(true); setProblem('');
     try {

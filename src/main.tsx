@@ -17,6 +17,7 @@ import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookboo
 import { Alerts } from './Alerts';
 import { MARKET_OUTLOOK } from './market-report';
 import { ReportNotice } from './ReportNotice';
+import { ReportOffer } from './ReportOffer';
 import { OwnerBar, PrivatePage, PrivateWallet, SignedIn } from './SignIn';
 import { nameFetch, useOwner, walletFetch } from './sign-in';
 import { savedManualPrices, parseManualPriceInput, mergeWalletHistory, type WalletHistoryResponse } from './wallet-history';
@@ -546,4 +547,4 @@ function MarketOutlook() {
 }
 const OptionsPage = React.lazy(() => import('./OptionsPage'));
 if (!optionsPage && initAnalytics()) { if (vaultPage) trackPageView('DeFiMon · Morpho vault'); else if (marketOutlookPage) trackPageView('DeFiMon · Market outlook'); }
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : marketOutlookPage ? <MarketOutlook /> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : marketOutlookPage ? <MarketOutlook /> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <><App /><ReportOffer /></>}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);
