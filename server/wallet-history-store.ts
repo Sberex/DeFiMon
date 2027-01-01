@@ -28,6 +28,8 @@ export interface WalletHistoryStore {
    * `from` says what brought them, and `came` what is known about that.
    */
   recordSeen?(addresses: readonly string[], from: FirstSource, came?: Arrival): Promise<void>;
+  /** Notes the time of a sign-in with this wallet. An address that is not saved yet is added. */
+  recordSignIn?(address: string): Promise<void>;
   savePrices(address: string, input: ManualPriceInput): Promise<WalletHistoryResponse>;
   saveAlerts(address: string, input: PositionAlertInput): Promise<WalletHistoryResponse>;
   /** Saves the "Save wallet history every N hours" preference. Checking the box re-anchors the schedule. */
@@ -102,7 +104,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
   function result(address: string): WalletHistoryResponse {
     const remoteOn = !!drive || !!token();
     // Responses are public for any address, so what brought it here and what checked it stay in the private file.
-    const { checkedFrom: _from, firstSeen: _first, ways: _ways, ...wallet } = structuredClone(current!.wallets.find(w => w.address === address)) ?? {} as SavedWallet;
+    const { checkedFrom: _from, firstSeen: _first, ways: _ways, signedInAt: _signed, ...wallet } = structuredClone(current!.wallets.find(w => w.address === address)) ?? {} as SavedWallet;
     return { wallet: wallet.address ? wallet : null, persistence: { mode: drive ? 'drive' : remoteOn ? 'github' : 'local', synced: remoteOn && !pending && !warning, message: !remoteOn ? 'Wallet history is saved locally. Google Drive sync is not configured.' : warning ?? (pending ? 'Wallet history is saved locally. Cloud sync will retry on the next check or calculation.' : undefined) } };
   }
   async function update(address: string, change?: (wallet: SavedWallet | undefined) => SavedWallet, unlessSaved: SavedWallet[] = [], first: (address: string) => Origin = () => ({ from: 'other' })) {
@@ -202,6 +204,10 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       const [first, ...rest] = wallets;
       await update(first.address, old => old ?? first, rest, address => origin(address, from, came));
     }); },
+    recordSignIn: address => serial(async () => {
+      const key = walletKey(address); if (hidden().has(key)) return;
+      await update(key, old => { const at = timestamp(); return { address: key, lastCheckedAt: at, manualLiquidationPrices: [], ...old, signedInAt: at }; }, [], () => origin(key, 'web'));
+    }),
     saveAlerts: (address, input) => serial(() => {
       const parsed = parsePositionAlertInput(input);
       return update(address, old => {

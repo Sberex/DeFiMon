@@ -101,7 +101,7 @@ describe('the server', () => {
   const everything = () => drive({ [answersName(address)]: saved(address), [questionsName(address)]: file(address), [walletMonthsName(address)]: months(address) });
   const wallet = () => ({ address: key, lastCheckedAt: '2026-12-01T00:00:00.000Z', manualLiquidationPrices: [], limitAlerts: { enabled: true, updatedAt: '2026-12-01T00:00:00.000Z' }, historySchedule: { enabled: true, intervalHours: 24, enabledAt: '2026-10-14T00:00:00.000Z', updatedAt: '2026-10-14T00:00:00.000Z' } });
   async function start(d = everything(), none = undefined) {
-    const history = { readWallet: async () => ({ wallet: wallet(), persistence: { mode: 'drive', synced: true } }), saveLimitAlerts: async () => ({ wallet: wallet(), persistence: { mode: 'drive', synced: true } }) } as never, dispatch = vi.fn(async () => true);
+    const signedIn: string[] = [], history = { recordSignIn: async (a: string) => { signedIn.push(a); }, readWallet: async () => ({ wallet: wallet(), persistence: { mode: 'drive', synced: true } }), saveLimitAlerts: async () => ({ wallet: wallet(), persistence: { mode: 'drive', synced: true } }) } as never, dispatch = vi.fn(async () => true);
     // Nothing is read from a network: a wallet check that the server lets through ends with 503.
     const load = vi.fn(async () => { throw new Error('not here'); }) as never, resolveName = async (name: string) => ({ name, address: key });
     server = createApp(load, load, none, none, none, history, none, none, none, none, none, none, none, null, null, createWalletMonthsStore(d), none, dispatch as never, none, none, resolveName as never, none, none, createSignIn(SECRET)).listen(0, '127.0.0.1');
@@ -112,7 +112,7 @@ describe('the server', () => {
       const s = await call('/api/auth/session', { method: 'POST', headers: { Origin: SITE }, body: { challenge, signature: await who.signMessage({ message }), proof: await b.sign(challenge) } }); expect(s.status).toBe(200);
       return async (path: string, init: { method?: string; body?: unknown } = {}) => call(path, { ...init, headers: await b.headers(s.json.session, init.method ?? 'GET', path) });
     }
-    return { d, base, call, login, dispatch, load: load as ReturnType<typeof vi.fn> };
+    return { d, base, call, login, signedIn, dispatch, load: load as ReturnType<typeof vi.fn> };
   }
   const at = (part: string) => `/api/wallet-history/${key}/${part}`;
 
@@ -122,6 +122,17 @@ describe('the server', () => {
     expect((await call('/api/auth/challenge', { method: 'POST', body })).status).toBe(403); expect((await call('/api/auth/challenge', { method: 'POST', headers: { Origin: 'https://evil.example' }, body })).status).toBe(403);
     const ask = await call('/api/auth/session', { method: 'OPTIONS', headers: { Origin: SITE } }); expect(ask.status).toBe(204); expect(ask.headers.get('access-control-allow-headers')).toBe('Content-Type, Authorization, X-DeFiMon-Proof');
     expect((await call('/api/auth/challenge', { method: 'POST', headers: { Origin: SITE }, body: { address: 'nobody', chainId: 1 } })).status).toBe(400);
+  });
+  it('notes the time of a sign-in, not one of our own tests, and not one that failed', async () => {
+    const { login, call, signedIn } = await start(); await login(owner); expect(signedIn).toEqual([key]);
+    const b = await browser(), headers = { Origin: SITE, 'User-Agent': 'Claude-test-script' }, { message, challenge } = (await call('/api/auth/challenge', { method: 'POST', headers, body: { address: stranger.address, chainId: 1, key: b.key } })).json, body = { challenge, signature: await stranger.signMessage({ message }), proof: await b.sign(challenge) };
+    expect((await call('/api/auth/session', { method: 'POST', headers: { Origin: SITE }, body: { ...body, signature: await owner.signMessage({ message }) } })).status).toBe(401); expect((await call('/api/auth/session', { method: 'POST', headers, body })).status).toBe(200); expect(signedIn).toEqual([key]);
+  });
+  it('lists every choice for the admin page, and reads a file again only when it changed', async () => {
+    const other = stranger.address.toLowerCase(), one = (a: string, visibleTo: string | null) => ({ version: 1, address: a, visibleTo, signedOutAt: null, updatedAt: '2026-12-31T00:00:00.000Z' }), d = drive({ [accessName(address)]: one(address, 'owner'), [accessName(other)]: one(other, null), [walletMonthsName(address)]: months(address) }), download = vi.fn(d.download);
+    const store = createWalletMonthsStore({ ...d, download, listContaining: async () => [...d.all].map(([name, f]) => ({ id: name, name, version: String(f.version) })) }), choices = async () => Object.fromEntries([...await store.allAccess!()].map(([a, f]) => [a, f.visibleTo]));
+    expect(await choices()).toEqual({ [address]: 'owner', [other]: null }); expect(await choices()).toEqual({ [address]: 'owner', [other]: null }); expect(download).toHaveBeenCalledTimes(2); await store.saveAccess!(other, { visibleTo: 'owner' }); download.mockClear(); expect(await choices()).toEqual({ [address]: 'owner', [other]: 'owner' }); expect(download).toHaveBeenCalledTimes(1);
+    await store.saveAccess!(other, { visibleTo: 'everyone' }); d.state.fails = true; await expect(store.allAccess!()).rejects.toThrow('Drive said no');
   });
   it('counts the tries of one visitor', async () => {
     const { call } = await start(), one = () => call('/api/auth/session', { method: 'POST', headers: { Origin: SITE }, body: { challenge: 'x' } }), first = await Promise.all(Array.from({ length: config.signIn.triesPerMinute * 2 }, one)); expect(first.every(r => r.status === 401)).toBe(true); expect((await one()).status).toBe(429);

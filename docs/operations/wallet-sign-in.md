@@ -95,6 +95,9 @@ A wallet compares the name in the text with the site that asks. People can sign 
 5. Each private request carries the session (`Authorization: DeFiMon …`) and a fresh signature of the browser key under the method, the path, the
    time and the session (`X-DeFiMon-Proof`). It is good for 2 minutes. A copied session is worth nothing without the key.
 
+**What is saved of a sign-in:** the time of the latest one, as `signedInAt` in the wallet's record in the private `wallet-history.json`, only to count sign-ins on the
+[admin page](../website/admin.md). Our own tests and private wallets are left out. Nobody's access depends on it.
+
 **No cookies, no database.** Safari blocks cookies between app.sberex.com and the server on onrender.com. The server restarts often and has no
 database, so everything it needs is in the sealed texts. It seals them with keys derived (HKDF-SHA256) from `GDRIVE_REFRESH_TOKEN`, which Render has
 already, so there is nothing to set up. A changed token ends every sign-in. `SIGN_IN_SECRET` is only for a server without Google Drive. Without

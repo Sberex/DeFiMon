@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import parameters from '../config/config.json' with { type: 'json' };
 import { parseSetting, sameSetting, settingGroups, settingText, type AdminService, type AdminSettings, type AdminUsage, type AdminWallet, type AdminWallets, type SettingChange, type SettingRow, type SettingValue } from './admin';
 import { wayName } from './arrival';
-import { broughtBy, moreAbout, featureRows, figures, isOurs, lastByPeople, ranked, standsOut, type Figures, type Row } from './admin-figures';
+import { broughtBy, moreAbout, featureRows, figures, lastByPeople, ranked, standsOut, walletLists, type Figures, type Row } from './admin-figures';
 import { NOT_COUNTED } from './count-page';
 import { PostLink } from './PostLink';
 import { SignInButton } from './SignIn';
 import { signOut, useOwner, walletFetch } from './sign-in';
 import type { UnsupportedProtocolsFile } from './unsupported-protocols';
 import { UnsupportedProtocols } from './UnsupportedProtocols';
-import { ownWork, sourceNames } from './usage';
+import { sourceNames } from './usage';
 import './styles/institutional.css';
 import './styles/admin.css';
 /**
@@ -84,9 +84,9 @@ function Admin({ wallet }: { wallet: string }) {
     </div></>;
 }
 
-function Tile({ name, n, before, period, note }: { name: string; n: number; before: number | null; period: number; note: string }) {
-  const change = before === null ? null : n - before;
-  return <div className="admin-tile"><span>{name}</span><strong>{count(n)}</strong>{change !== null && <b>{change > 0 ? '+' : change < 0 ? '−' : '±'}{count(Math.abs(change))} against the {period} days before</b>}<small>{note}</small></div>;
+function Tile({ name, n, before = null, period, note }: { name: string; /** Null when it is not known. */ n: number | null; before?: number | null; period?: number; note: string }) {
+  const change = before === null || n === null ? null : n - before;
+  return <div className="admin-tile"><span>{name}</span><strong>{n === null ? '—' : count(n)}</strong>{change !== null && <b>{change > 0 ? '+' : change < 0 ? '−' : '±'}{count(Math.abs(change))} against the {period} days before</b>}<small>{note}</small></div>;
 }
 const Card = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => <section className="admin-card" aria-label={title}><h2>{title}</h2>{note && <p>{note}</p>}{children}</section>;
 /** Parts of a whole, largest first, each with its number beside the bar, so no number hides behind a pointer. */
@@ -136,19 +136,24 @@ function Sources({ f }: { f: Figures }) {
 type WalletSort = 'first' | 'last';
 function Wallets({ data }: { data: AdminWallets }) {
   const [source, setSource] = useState('people'), [query, setQuery] = useState(''), [sort, setSort] = useState<WalletSort>('last'), [most, setMost] = useState(50);
-  const ours = useMemo(() => data.wallets.filter(isOurs).length, [data]), unknown = useMemo(() => data.wallets.filter(w => !w.firstSeen && !w.checkedFrom).length, [data]);
+  const n = useMemo(() => Object.fromEntries(Object.entries(walletLists).map(([name, has]) => [name, data.wallets.filter(has).length])) as Record<keyof typeof walletLists, number>, [data]), unknown = useMemo(() => data.wallets.filter(w => !w.firstSeen && !w.checkedFrom).length, [data]);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase(), when = (w: AdminWallet) => sort === 'first' ? w.firstSeen?.at ?? '' : (source === 'people' ? lastByPeople(w) : null) ?? w.lastCheckedAt;
-    return data.wallets.filter(w => (source === 'all' || (source === 'people' ? lastByPeople(w) || (w.firstSeen && !ownWork.has(w.firstSeen.from)) : source === 'ours' ? isOurs(w) : source === 'watched' ? w.history || w.alerts : w.firstSeen?.from === source || w.checkedFrom?.[source as 'web'])) && (!q || w.address.includes(q))).sort((a, b) => when(b).localeCompare(when(a)) || a.address.localeCompare(b.address));
+    return data.wallets.filter(w => (source in walletLists ? walletLists[source as 'all'](w) : w.firstSeen?.from === source || w.checkedFrom?.[source as 'web']) && (!q || w.address.includes(q))).sort((a, b) => when(b).localeCompare(when(a)) || a.address.localeCompare(b.address));
   }, [data, source, query, sort]);
   const head = (id: WalletSort, name: string) => <th scope="col" aria-sort={sort === id ? 'descending' : undefined}><button type="button" className="admin-sort" onClick={() => setSort(id)}>{name}{sort === id && <span aria-hidden="true"> ↓</span>}</button></th>;
-  return <><p>{count(data.wallets.length)} saved wallets. {count(ours)} came only from our own tests and your own checks, and {count(unknown)} are from the time before sources were noted.</p>
-    <div className="admin-filters"><label>Show<select value={source} onChange={e => { setSource(e.target.value); setMost(50); }}><option value="people">Checked by people</option>{(['web', 'marketoutlook', 'claude', 'chatgpt', 'other'] as const).map(s => <option key={s} value={s}>{sourceNames[s]}</option>)}<option value="watched">With History or alerts on</option><option value="ours">Only our own tests and your checks</option><option value="all">All</option></select></label>
+  return <><section className="admin-tiles admin-six" aria-label="Saved wallets"><Tile name="Saved wallets" n={n.all} note={`${count(unknown)} from the time before sources were noted`} />
+      <Tile name="Only our tests and your checks" n={n.ours} note="Nobody else has checked these" />
+      <Tile name="With History rebuild" n={n.history} note="History is rebuilt every day" />
+      <Tile name="Signed in" n={n.signed} note={data.choicesRead ? 'At least once. Sign-ins before 2 January 2027 are only partly known' : 'Some may be missing: a part of the sign-ins could not be read right now'} />
+      <Tile name="Signed in, History and Alerts closed" n={data.choicesRead ? n.closed : null} note={data.choicesRead ? 'The owner chose “Only me”' : 'Could not be read right now'} />
+      <Tile name="With alerts" n={n.alerts} note="At least one Telegram alert is on" /></section>
+    <div className="admin-filters"><label>Show<select value={source} onChange={e => { setSource(e.target.value); setMost(50); }}><option value="people">Checked by people</option>{(['web', 'marketoutlook', 'claude', 'chatgpt', 'other'] as const).map(s => <option key={s} value={s}>{sourceNames[s]}</option>)}<option value="history">With History rebuild</option><option value="signed">Signed in</option><option value="closed">History and Alerts closed</option><option value="alerts">With alerts</option><option value="ours">Only our tests and your checks</option><option value="all">All</option></select></label>
       <label>Address<input value={query} onChange={e => setQuery(e.target.value)} placeholder="0x…" autoCapitalize="none" spellCheck={false} /></label></div>
     <p role="status">{count(rows.length)} {rows.length === 1 ? 'wallet' : 'wallets'}{rows.length > 0 && '. Times are in GMT.'}</p>
     {rows.length > 0 && <div className="table-wrap admin-table"><table><caption className="sr-only">Saved wallets</caption><thead><tr><th scope="col">Wallet</th>{head('first', 'First seen')}<th scope="col">Came from</th>{head('last', 'Last check')}<th scope="col">Checked from</th><th scope="col">Turned on</th></tr></thead>
-      <tbody>{rows.slice(0, most).map(w => <tr key={w.address}><td><a href={`${BASE}?wallet=${w.address}`} target="_blank" rel="noreferrer" title={w.address}><code>{short(w.address)}</code></a></td><td className="when">{w.firstSeen ? dateTime(w.firstSeen.at) : 'Not noted'}</td><td>{w.firstSeen ? <>{broughtBy(w.firstSeen)}{w.firstSeen.came && <small>{moreAbout(w.firstSeen)}</small>}</> : 'Not noted'}</td><td className="when">{dateTime((source === 'people' ? lastByPeople(w) : null) ?? w.lastCheckedAt)}</td>
-        <td>{w.checkedFrom ? Object.entries(w.checkedFrom).sort((a, b) => b[1].localeCompare(a[1])).map(([s, at]) => <span key={s} className="admin-source" title={time(at)}>{sourceNames[s as 'web']}</span>) : 'Not noted'}{w.ways && (w.ways.length > 1 || w.ways[0]!.days > 1) && <small>{w.ways.map(x => `${x.from === 'web' || x.from === 'marketoutlook' ? wayName(x.came) : sourceNames[x.from as 'web']}: ${x.days} ${x.days === 1 ? 'day' : 'days'}`).join(' · ')}</small>}</td><td>{[w.history && 'History', w.alerts && 'Alerts'].filter(Boolean).join(', ') || '—'}</td></tr>)}</tbody></table></div>}
+      <tbody>{rows.slice(0, most).map(w => <tr key={w.address}><td><a href={`${BASE}?wallet=${w.address}`} target="_blank" rel="noreferrer" title={w.address}><code>{short(w.address)}</code></a>{w.signedInAt && <small>Signed in {dateTime(w.signedInAt)}</small>}</td><td className="when">{w.firstSeen ? dateTime(w.firstSeen.at) : 'Not noted'}</td><td>{w.firstSeen ? <>{broughtBy(w.firstSeen)}{w.firstSeen.came && <small>{moreAbout(w.firstSeen)}</small>}</> : 'Not noted'}</td><td className="when">{dateTime((source === 'people' ? lastByPeople(w) : null) ?? w.lastCheckedAt)}</td>
+        <td>{w.checkedFrom ? Object.entries(w.checkedFrom).sort((a, b) => b[1].localeCompare(a[1])).map(([s, at]) => <span key={s} className="admin-source" title={time(at)}>{sourceNames[s as 'web']}</span>) : 'Not noted'}{w.ways && (w.ways.length > 1 || w.ways[0]!.days > 1) && <small>{w.ways.map(x => `${x.from === 'web' || x.from === 'marketoutlook' ? wayName(x.came) : sourceNames[x.from as 'web']}: ${x.days} ${x.days === 1 ? 'day' : 'days'}`).join(' · ')}</small>}</td><td>{[w.history && 'History', w.alerts && 'Alerts', w.closed && 'Only me'].filter(Boolean).join(', ') || '—'}</td></tr>)}</tbody></table></div>}
     {rows.length > most && <button type="button" className="secondary" onClick={() => setMost(most + 100)}>Show 100 more</button>}</>;
 }
 

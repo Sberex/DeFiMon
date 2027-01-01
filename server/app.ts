@@ -121,7 +121,10 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   /** A wallet whose owner signed in on /marketoutlook. Said before any other request about it, so a new wallet is known to come from there. */
   const fromMarketOutlook = (req: express.Request, address: string) => { void history?.recordCheck(getAddress(address), testScriptSource(req.headers) ?? MARKET_OUTLOOK).catch(() => console.warn('Could not save a wallet address.')); };
-  app.use('/api/auth', signInRouter(signIn, (req, address, page) => { if (page === MARKET_OUTLOOK) fromMarketOutlook(req, address); }));
+  app.use('/api/auth', signInRouter(signIn, (req, address, page) => {
+    if (page === MARKET_OUTLOOK) fromMarketOutlook(req, address);
+    if (!isOurWork(req, signIn)) void history?.recordSignIn?.(address).catch(() => console.warn('Could not save the time of a sign-in.'));
+  }));
   marketReportRoutes(app, signIn, readReport, fromMarketOutlook);
   /** A saved wallet as this person may see it: alerts and History settings are left out when the owner chose "Only me". */
   const shownTo = async (req: express.Request, address: string, saved: WalletHistoryResponse) => { const closed = await gate.closed(address, req).catch(() => 'unknown' as const); return closed ? forVisitor(saved, closed) : saved; };

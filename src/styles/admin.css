@@ -21,6 +21,7 @@
 .institutional.admin-page .admin-filters input,.institutional.admin-page .admin-filters select,.institutional.admin-page .admin-setting input{font-family:inherit;font-weight:400}
 .admin-filters .admin-search{flex:1 1 320px;max-width:520px}.admin-filters .admin-search input{width:100%}
 .admin-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 16px}
+.admin-six{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
 .admin-tile{display:flex;flex-direction:column;gap:4px;padding:20px;border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);background:var(--dm-surface)}
 .admin-tile span{font-size:14px;color:var(--dm-muted)}.admin-tile strong{font-family:var(--dm-heading-font);font-size:30px;line-height:1.2;color:var(--dm-text)}.admin-tile b{font-size:13px;font-weight:600;color:var(--dm-text)}.admin-tile small{font-size:12px;line-height:1.45;color:var(--dm-muted)}
 .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}

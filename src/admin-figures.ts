@@ -15,6 +15,11 @@ export const isOurs = (w: AdminWallet) => w.firstSeen ? ownWork.has(w.firstSeen.
 /** The latest check by somebody who was not one of our tests. */
 export const lastByPeople = (w: AdminWallet): string | null => peopleSources.map(s => w.checkedFrom?.[s]).filter(at => at !== undefined).sort().at(-1) ?? null;
 
+/** The lists of the tab Wallets that are not about one source. */
+export const walletLists = {
+  people: (w: AdminWallet) => !!lastByPeople(w) || (!!w.firstSeen && !ownWork.has(w.firstSeen.from)), ours: isOurs, history: (w: AdminWallet) => !!w.history, signed: (w: AdminWallet) => !!w.signedInAt, closed: (w: AdminWallet) => !!w.closed, alerts: (w: AdminWallet) => !!w.alerts, all: (_w: AdminWallet) => true,
+} as const satisfies Record<string, (w: AdminWallet) => boolean>;
+
 const pageNames: Record<string, string> = { ...usagePages, /* A public page until 1 January 2027. */ protocols: 'Unsupported protocols' };
 /** Adds up under the names people see: `t.co` and `x.com` are both X. A name that stands already for people stays as it is. */
 const named = (counts: Counts, name: (key: string) => string): Counts => Object.entries(counts).reduce<Counts>((all, [key, n]) => { const to = name(key); all[to] = (all[to] ?? 0) + n; return all; }, {});

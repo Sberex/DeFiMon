@@ -9,7 +9,7 @@ import { SettingsError } from '../server/settings-file.js';
 import { createSignIn, jobHeaders, proofText, PROOF_HEADER } from '../server/sign-in.js';
 import { createUsage } from '../server/usage.js';
 import type { AdminUsage, AdminWallet } from '../src/admin.js';
-import { daysOf, featureRows, figures, isOurs, lastByPeople, standsOut } from '../src/admin-figures.js';
+import { daysOf, featureRows, figures, isOurs, lastByPeople, standsOut, walletLists } from '../src/admin-figures.js';
 import { SITE } from '../src/site.js';
 import { emptyDay, type UsageDay } from '../src/usage.js';
 // /admin (docs/website/admin.md): who gets in, what the server tells, and the figures on the page. Every key here is made for one test and holds nothing.
@@ -19,10 +19,10 @@ describe('the server', () => {
   let server: Server | null = null;
   afterEach(async () => { await new Promise(r => server ? server.close(r) : r(null)); server = null; vi.restoreAllMocks(); vi.unstubAllEnvs(); });
   async function start(secret: string | null = SECRET) {
-    const owner = privateKeyToAccount(generatePrivateKey()), stranger = privateKeyToAccount(generatePrivateKey()), none = undefined, state = { access: null as null | { signedOutAt: string | null }, unreadable: false, wallets: true, list: true }; vi.stubEnv('PRIVATE_WALLETS', `0x${'77'.repeat(20)},${owner.address}`);
-    const wallet = { address: `0x${'a1'.repeat(20)}`, lastCheckedAt: '2027-01-01T00:00:00.000Z', manualLiquidationPrices: [{ secretPrice: 1 }], historySchedule: { enabled: true } };
+    const owner = privateKeyToAccount(generatePrivateKey()), stranger = privateKeyToAccount(generatePrivateKey()), none = undefined, state = { access: null as null | { signedOutAt: string | null }, unreadable: false, wallets: true, list: true, choices: true }; vi.stubEnv('PRIVATE_WALLETS', `0x${'77'.repeat(20)},${owner.address}`);
+    const wallet = { address: `0x${'a1'.repeat(20)}`, lastCheckedAt: '2027-01-01T00:00:00.000Z', manualLiquidationPrices: [{ secretPrice: 1 }], historySchedule: { enabled: true }, signedInAt: '2027-01-02T00:00:00.000Z' };
     const history = { readAll: async () => { if (!state.wallets) throw new Error('Drive said no'); return { wallets: [wallet], persistence: { mode: 'drive', synced: true } }; }, recordSeen: async () => undefined } as never;
-    const months = { access: async (address: string) => { if (state.unreadable) throw new Error('Drive said no'); return state.access && { version: 1, address, visibleTo: null, updatedAt: '2026-12-01T00:00:00.000Z', ...state.access }; }, saveAccess: async () => undefined, unsupportedProtocols: async () => state.list && { version: 1, generatedAt: '2027-01-01T00:00:00.000Z', wallets: [{ address: owner.address.toLowerCase() }, { address: wallet.address }], protocols: [] } } as never;
+    const months = { access: async (address: string) => { if (state.unreadable) throw new Error('Drive said no'); return state.access && { version: 1, address, visibleTo: null, updatedAt: '2026-12-01T00:00:00.000Z', ...state.access }; }, saveAccess: async () => undefined, allAccess: async () => { if (!state.choices) throw new Error('Drive said no'); return new Map([[wallet.address, { version: 1, address: wallet.address, visibleTo: 'owner', signedOutAt: null, updatedAt: '2027-01-03T00:00:00.000Z' }], [owner.address.toLowerCase(), { version: 1, address: owner.address, visibleTo: 'owner', signedOutAt: null, updatedAt: '2027-01-03T00:00:00.000Z' }]]); }, unsupportedProtocols: async () => state.list && { version: 1, generatedAt: '2027-01-01T00:00:00.000Z', wallets: [{ address: owner.address.toLowerCase() }, { address: wallet.address }], protocols: [] } } as never;
     const settings = { read: vi.fn(async () => ({ settings: {}, version: 'one', waiting: [], log: [], canSave: true })), save: vi.fn(async (version: unknown) => { if (version !== 'one') throw new SettingsError('Changed.', 409); return { settings: {}, version: 'two', waiting: [], log: [], canSave: true }; }) }, usage = createUsage(null); usage.opened('simple', true, null);
     server = createApp(none, none, none, none, none, history, none, none, none, none, none, none, none, null, null, months, none, none, none, none, none, none, none, createSignIn(secret), none, none, usage, settings as never, async () => []).listen(0, '127.0.0.1');
     await new Promise(r => server!.once('listening', r)); const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -36,7 +36,7 @@ describe('the server', () => {
   }
   it('opens to the signed-in owner of a wallet in PRIVATE_WALLETS, and never names that wallet', async () => {
     const { owner, login, state } = await start(), mine = await login(owner); for (const p of PATHS) { const r = await mine(`/admin/${p}`); expect(r.status, p).toBe(200); expect(r.headers.get('cache-control')).toBe('no-store'); expect(r.headers.get('x-robots-tag')).toBe('noindex'); expect(JSON.stringify(r.json).toLowerCase()).not.toContain(owner.address.slice(2).toLowerCase()); }
-    expect((await mine('/admin/usage')).json).toMatchObject({ saved: false }); expect((await mine('/admin/usage')).json.days.at(-1).counts).toMatchObject({ visits: 1 }); expect((await mine('/admin/wallets')).json.wallets).toEqual([{ address: `0x${'a1'.repeat(20)}`, lastCheckedAt: '2027-01-01T00:00:00.000Z', history: true }]);
+    expect((await mine('/admin/usage')).json).toMatchObject({ saved: false }); expect((await mine('/admin/usage')).json.days.at(-1).counts).toMatchObject({ visits: 1 }); expect((await mine('/admin/wallets')).json).toMatchObject({ choicesRead: true, wallets: [{ address: `0x${'a1'.repeat(20)}`, lastCheckedAt: '2027-01-01T00:00:00.000Z', history: true, signedInAt: '2027-01-03T00:00:00.000Z', closed: true }] }); expect((await mine('/admin/wallets')).json.wallets).toHaveLength(1); state.choices = false; expect((await mine('/admin/wallets')).json).toMatchObject({ choicesRead: false, wallets: [{ signedInAt: '2027-01-02T00:00:00.000Z' }] });
     expect((await mine('/admin/protocols')).json.wallets).toEqual([{ address: `0x${'a1'.repeat(20)}` }]); state.list = false; expect((await mine('/admin/protocols')).status).toBe(404);
     expect((await mine('/admin/service')).json).toMatchObject({ storage: false, alerts: null, jobs: [] }); expect((await mine('/admin/more')).status).toBe(404);
   });
@@ -68,6 +68,12 @@ describe('our automatic jobs', () => {
 });
 it('a saved wallet is told without its prices and alert rules', () => {
   const w = { address: '0xa', lastCheckedAt: '2027-01-01T00:00:00.000Z', manualLiquidationPrices: [{}], limitAlerts: { enabled: true, updatedAt: 'x' }, firstSeen: { at: 'x', from: 'web' } } as never; expect(adminWallet(w)).toEqual({ address: '0xa', lastCheckedAt: '2027-01-01T00:00:00.000Z', firstSeen: { at: 'x', from: 'web' }, alerts: true });
+});
+it('a wallet counts as signed in by what only its owner can do, and never for our own tests', () => {
+  const w = (more: object) => ({ address: '0xa', lastCheckedAt: '2027-01-01T00:00:00.000Z', manualLiquidationPrices: [], ...more }) as never, choice = (visibleTo: 'everyone' | 'owner' | null) => ({ version: 1 as const, address: '0xa', visibleTo, signedOutAt: null, updatedAt: '2027-01-05T00:00:00.000Z' }), told = (...a: Parameters<typeof adminWallet>) => { const { signedInAt, closed } = adminWallet(...a); return [signedInAt?.slice(8, 10), closed]; };
+  expect(told(w({}))).toEqual([undefined, undefined]); expect(told(w({ signedInAt: '2027-01-04T00:00:00.000Z', checkedFrom: { web: 'x', marketoutlook: '2027-01-02T00:00:00.000Z' } }))).toEqual(['04', undefined]); expect(told(w({ checkedFrom: { marketoutlook: '2027-01-02T00:00:00.000Z' } }))).toEqual(['02', undefined]);
+  expect(told(w({}), choice('owner'))).toEqual(['05', true]); expect(told(w({}), choice('everyone'))).toEqual(['05', undefined]); expect(told(w({}), choice(null))).toEqual(['05', undefined]); expect(told(w({ checkedFrom: { 'claude-test-script': 'x' } }), choice('owner'))).toEqual([undefined, undefined]);
+  expect(Object.entries(walletLists).map(([name, has]) => [name, [{ ...adminWallet(w({ signedInAt: '2027-01-04T00:00:00.000Z', historySchedule: { enabled: true }, checkedFrom: { web: 'x' } }), choice('owner')) }, adminWallet(w({ checkedFrom: { 'claude-test-script': 'x' }, limitAlerts: { enabled: true } }))].map(has)])).toEqual([['people', [true, false]], ['ours', [false, true]], ['history', [true, false]], ['signed', [true, false]], ['closed', [true, false]], ['alerts', [false, true]], ['all', [true, true]]]);
 });
 
 describe('the figures', () => {
