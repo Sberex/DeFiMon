@@ -19,5 +19,5 @@ export function MonitorStatus({ wallet, kind }: { wallet: SavedWallet; kind: Mon
   }, [wallet.address, enabled, kind]);
   const status = monitorStatus(state, wallet, now, kind);
   const time = (value: string) => <time dateTime={value}>{new Date(value).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time>;
-  return <section className="monitoring-status" aria-label={kind === 'positions' ? 'Position monitoring status' : 'Free money monitoring status'}><strong>{status.text}</strong>{status.lastRunAt && <p>Last tracker check: {time(status.lastRunAt)}</p>}{status.lastScheduledRunAt && <p>Last scheduled check: {time(status.lastScheduledRunAt)}</p>}{status.lastExternalRunAt && <p>Last external trigger check: {time(status.lastExternalRunAt)}</p>}</section>;
+  return <section className="monitoring-status" aria-label={`${{ positions: 'Position', 'free-money': 'Free money', room: 'Full market' }[kind]} monitoring status`}><strong>{status.text}</strong>{status.lastRunAt && <p>Last tracker check: {time(status.lastRunAt)}</p>}{status.lastScheduledRunAt && <p>Last scheduled check: {time(status.lastScheduledRunAt)}</p>}{status.lastExternalRunAt && <p>Last external trigger check: {time(status.lastExternalRunAt)}</p>}</section>;
 }

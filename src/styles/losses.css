@@ -48,6 +48,14 @@
 .step-input{display:flex;align-items:center;gap:6px;padding:0 12px}.step-input i{font-style:normal;color:var(--dm-muted)}
 .step-input input{border:0;background:none;color:inherit;font:inherit;width:100%;min-width:0;padding:0;outline:none;font-variant-numeric:tabular-nums}
 .step-input input:focus,.step-input input:focus-visible{outline:none!important;box-shadow:none!important}
+.institutional .room-alerts .step-form{margin-top:14px}
+.institutional .room-alerts .step-field select,.institutional .room-alerts .step-form>button{height:44px;min-height:44px;margin:0}
+.institutional .room-alerts .step-field{margin:0}
+.institutional .room-alerts .step-input input{flex:1 1 0;width:0;min-width:0;height:auto;min-height:0;border:0;background:none;padding:0;border-radius:0;box-shadow:none}
+.room-now{flex:1 1 100%;margin:0}
+.room-list{list-style:none;margin:14px 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.room-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md);padding:10px 14px}
+.room-list small{display:block;color:var(--dm-muted);margin-top:2px}
 .step-input:focus-within,.step-field select:focus-visible{outline:2px solid var(--dm-primary);outline-offset:1px}
 .step-answer{font-size:14px}
 .health-state{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--dm-warning-soft);color:var(--dm-warning)}

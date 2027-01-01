@@ -1,6 +1,6 @@
 # Alerts
 
-What can be watched, how it is checked every five minutes, and how the message reaches Telegram. What each alert means and when it is sent: [the seven Telegram alerts](telegram-alerts.md). Setting up the trigger: [external scheduler](external-alert-scheduler.md).
+What can be watched, how it is checked every five minutes, and how the message reaches Telegram. What each alert means and when it is sent: [the eight Telegram alerts](telegram-alerts.md). Setting up the trigger: [external scheduler](external-alert-scheduler.md).
 
 With the `GDRIVE_*` settings, every `analysis/…` file named here is in the private [Google Drive folder](../operations/data-files.md). What is said about GitHub commits holds for a setup without Google Drive.
 
@@ -18,7 +18,7 @@ With the `GDRIVE_*` settings, every `analysis/…` file named here is in the pri
 
 - One run at a time. A check that fails makes the run fail visibly, after what was read has been saved. A value that could not be read never counts as zero.
 - The log and the summary are public, so they show counts and lenders, never a wallet, a position or an amount.
-- The Alerts page shows when the last automatic check was, apart for the positions and for free money. It warns when no automatic check has been recorded, when the last one is more than 15 minutes old, or when a saved position has no recent successful check.
+- The Alerts page shows when the last automatic check was, apart for the positions, for free money and for full markets. It warns when no automatic check has been recorded, when the last one is more than 15 minutes old, or when a saved position has no recent successful check.
 - The workflow writes with its own `GITHUB_TOKEN` or to Google Drive. Nodes without a key are the fallback for the Actions secrets `ETHEREUM_RPC_URL`, `ARBITRUM_RPC_URL` and so on. Render's variables are not Actions secrets.
 
 ## Free money in the market
@@ -33,6 +33,15 @@ With the `GDRIVE_*` settings, every `analysis/…` file named here is in the pri
 - Positions without a market that can be read (savings such as sUSDS, sUSDe or 3Jane, Curvance, Dolomite, Midnight) don't offer this alert: `src/alert-support.ts`, kept in step with the reader. The API refuses to save it for them.
 
 Until 31 December 2026 two trackers for liquidity and utilization told every change. Their files `liquidity-alert-*.json` and `utilization-alert-*.json` stay in the Google Drive folder and are not read any more.
+
+## Room in full markets
+
+`npm run track:room -- --publish` checks the alert about the caps of markets ([what is told and when](telegram-alerts.md#8-room-in-a-full-market)), in the same step of the workflow as free money. `-- --dry-run` prints the readings and saves nothing.
+
+- **The choice** is not about a position, so it has its own list `roomAlerts` in the wallet record: `network`, `protocol`, `market` (a Compound market, the address provider of an Aave pool, a Spoke of Aave v4, or a Compound v2 controller), `reserve` (the coin; `hub/number` at Aave v4), `least`, `symbol`, `enabled` and `updatedAt`. One that is turned off stays in the list with `enabled: false`, so an older copy can't turn it on again. `POST /api/wallet-history/<wallet>/room-alerts` saves one of them. The server reads the market first: the coin has to be there and have a cap, and its name comes from the chain.
+- **`server/market-room.ts`** has the list of markets and reads one of them at one block: each coin with its cap, what still fits, and whether the market takes it at all. A cap of one coin with nothing left is how lenders close a coin, so it counts as closed. `GET /api/room-markets` and `/api/room-markets/<network>/<protocol>/<market>` give this to the form, without any wallet, and keep an answer for a minute.
+- **`server/room-alerts.ts`** decides what to tell. `room-alert-state.json` keeps the last reading and the amount of the last message (`told`), which is forgotten when the market fills up. `room-alert-notifications.json` holds the last 200 messages with a ready text and `type: "room"`.
+- A failed reading keeps what was known. An older block changes nothing. A new amount starts anew. Only the first `alerts.mostRoomAlerts` are checked.
 
 ## What a position earns, and forced sales
 
@@ -62,7 +71,7 @@ Until 31 December 2026 this was one message below health factor 1.01 for every l
 
 ### The whole wallet: all loans and coins
 
-**Watch all my loans and coins** is one switch for each wallet (`loanAlerts` in `wallet-history.json`, saved by `POST /api/wallet-history/<wallet>/loan-alerts`, at most `alerts.mostWatchedWallets`). Its three alerts are described in [the seven Telegram alerts](telegram-alerts.md). `server/wallet-guard.ts` holds the rules, and the position check runs them:
+**Watch all my loans and coins** is one switch for each wallet (`loanAlerts` in `wallet-history.json`, saved by `POST /api/wallet-history/<wallet>/loan-alerts`, at most `alerts.mostWatchedWallets`). Its three alerts are described in [the eight Telegram alerts](telegram-alerts.md). `server/wallet-guard.ts` holds the rules, and the position check runs them:
 
 1. **Every check** reads the lenders where the wallet has a loan or a deposit, together with the positions that have rules of their own. A loan without a rule becomes a watch marked `auto` in `position-alert-state.json`, for the forced sale alert only, and is dropped when it is closed.
 2. **Every `alerts.newLoanHours` (6)** all lenders on all networks are read, for one wallet in each run and only through the server inside the workflow, never through Render. It finds new lenders and the coins held. When a lender did not answer, the reading is repeated after an hour, and what was known about it stays.

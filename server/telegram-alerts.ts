@@ -6,8 +6,10 @@ import type { FreeMoneyAlert } from './free-money.js';
 import type { PositionNotification } from './position-alert-tracker.js';
 import type { LimitAlert } from './limit-alerts.js';
 import type { GuardAlert } from './wallet-guard.js';
+import type { RoomNotification } from './room-alerts.js';
+import { roomPositionId } from '../src/room-alerts.js';
 import { ctokenLenders } from './deployments/ctoken-lenders.js';
-export type TelegramAlert = import('./rysk/alerts.js').RyskAlert | FreeMoneyAlert | PositionNotification | LimitAlert | GuardAlert;
+export type TelegramAlert = import('./rysk/alerts.js').RyskAlert | FreeMoneyAlert | PositionNotification | LimitAlert | GuardAlert | RoomNotification;
 const isPositionAlert = (n: TelegramAlert): n is PositionNotification => n.type.startsWith('position-');
 export type DeliveryError = 'unauthorized' | 'forbidden' | 'invalid_request' | 'rate_limited' | 'telegram_unavailable' | 'invalid_response' | 'network_error' | 'preference_changed';
 export interface TelegramReceipt {
@@ -38,6 +40,7 @@ export function parseTelegramState(value: unknown): TelegramState {
 export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFile) {
   const wallet = history.wallets.find(w => w.address.toLowerCase() === n.address.toLowerCase());
   if (n.type === 'limit') return !!wallet?.limitAlerts?.enabled && wallet.limitAlerts.updatedAt <= n.timestamp;
+  if (n.type === 'room') return !!wallet?.roomAlerts?.some(a => a.enabled && a.updatedAt <= n.timestamp && a.network === n.network && a.protocol === n.protocol && roomPositionId(a) === n.positionId);
   const watched = !!wallet?.loanAlerts?.enabled && wallet.loanAlerts.updatedAt <= n.timestamp;
   if (n.type === 'guard' || (n.type === 'position-health-factor-below' || n.type === 'position-forced-sale-close') && watched) return watched;
   const rule = wallet?.alerts?.find(a => a.network === n.network && a.protocol === n.protocol && a.positionId.toLowerCase() === n.positionId.toLowerCase());

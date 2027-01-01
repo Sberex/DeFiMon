@@ -6,6 +6,7 @@ import { privateWalletsFromEnv } from './cookbook-store.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import parameters from '../config/config.json' with { type: 'json' };
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
+import { parseRoomAlert, roomKey, type RoomAlertInput } from '../src/room-alerts.js';
 import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type CheckSource, type FirstSource, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
   readWallet(address: string): Promise<WalletHistoryResponse>;
@@ -24,6 +25,8 @@ export interface WalletHistoryStore {
   /** Turns the alert about crossed limits on or off. */
   saveLimitAlerts(address: string, enabled: boolean): Promise<WalletHistoryResponse>;
   saveLoanAlerts(address: string, enabled: boolean): Promise<WalletHistoryResponse>;
+  /** Turns the alert about one coin of a full market on or off, or changes its amount. `symbol` is the coin's name, needed to turn it on. */
+  saveRoomAlert(address: string, input: RoomAlertInput, symbol?: string): Promise<WalletHistoryResponse>;
   /** Records a completed snapshot without changing the user's preference. */
   recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
   /** Records an extra save from a person's Check wallet / Refresh, used to space those saves out. */
@@ -38,8 +41,8 @@ export interface WalletHistoryStore {
   /** Saves newly verified Rysk opening transactions, only for wallets with history on. */
   saveRyskOpenings?(address: string, openings: RyskOpening[]): Promise<void>;
 }
-/** Every message goes to one chat, so only a few wallets are watched as a whole. */
-export class TooManyWatched extends Error { constructor() { super(`Only ${parameters.alerts.mostWatchedWallets} wallets can be watched as a whole. Switch one off first.`); } }
+/** Every message goes to one chat, so only a few wallets are watched as a whole, and only some full markets. */
+export class TooManyWatched extends Error { constructor(message = `Only ${parameters.alerts.mostWatchedWallets} wallets can be watched as a whole. Switch one off first.`) { super(message); } }
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string> } = {}): WalletHistoryStore {
   // PRIVATE_WALLETS: a check never adds or marks them. What the owner sets on the page (alerts, prices, History) is still saved.
   const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
@@ -118,6 +121,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     return result(key);
   }
   const timestamp = () => { clock = Math.max(now(), clock + 1); return new Date(clock).toISOString(); };
+  const roomAlertsOn = () => current!.wallets.reduce((n, w) => n + (w.roomAlerts ?? []).filter(a => a.enabled).length, 0);
   const guarded = () => current!.wallets.filter(w => w.loanAlerts?.enabled).map(w => w.address);
   const saveSwitch = (address: string, name: 'limitAlerts' | 'loanAlerts', enabled: boolean) => serial(() => update(address, old => {
     if (!old) throw new Error('Check this wallet in Wallet overview first.');
@@ -170,6 +174,14 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     }),
     saveLimitAlerts: (address, enabled) => saveSwitch(address, 'limitAlerts', enabled),
     saveLoanAlerts: (address, enabled) => saveSwitch(address, 'loanAlerts', enabled),
+    saveRoomAlert: (address, input, symbol) => serial(() => update(address, old => {
+      if (!old) throw new Error('Check this wallet in Wallet overview first.');
+      const before = old.roomAlerts?.find(a => roomKey(a) === roomKey(input));
+      if (!before && !input.enabled || before && before.enabled === input.enabled && (before.least === input.least || !input.enabled)) return old;
+      if (input.enabled && !before?.enabled && roomAlertsOn() >= parameters.alerts.mostRoomAlerts) throw new TooManyWatched(`Only ${parameters.alerts.mostRoomAlerts} of these alerts can be on. Turn one off first.`);
+      const next = parseRoomAlert(input.enabled ? { ...input, symbol, updatedAt: timestamp() } : { ...before, enabled: false, updatedAt: timestamp() });
+      return { ...old, roomAlerts: [...(old.roomAlerts ?? []).filter(a => a !== before), next] };
+    })),
     extendHistory: (address, historyFrom) => serial(() => update(address, old => {
       if (!old) throw new Error('Check this wallet in Wallet overview first.');
       const previous = old.historySchedule, earlier = !previous?.historyFrom || historyFrom < previous.historyFrom ? historyFrom : previous.historyFrom;

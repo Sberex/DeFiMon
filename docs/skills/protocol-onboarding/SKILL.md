@@ -64,6 +64,8 @@ the owner's yes and an off switch in `config/config.json` (`exchanges.ask`).
    - **alert about free money:** `server/free-money-reader.ts` and `src/alert-support.ts` together. A deposit is read without the
      borrowing cap. Without a reader the page must not offer the alert. "You can borrow more" also needs the loan
      to pass through `loans(…)` there, with a position that `server/position-pools.ts` can read;
+   - **alert about room under a cap:** a lender with caps whose list of coins can be read from the market itself gets a line in the
+     list and a reader in `server/market-room.ts`. Copies of Aave v3 and of Compound v2 are in it without further work;
    - **copy of Aave v3:** one line in `server/deployments/aave-pools.ts` lets rates, markets and alerts know the pool. A short adapter,
      the names and the other places above are still needed ([HyperLend](https://github.com/Sberex/DeFiMon/pull/219) is the model);
    - **perp exchange:** a reader in `server/exchanges/`, its id in `src/exchanges.ts`, the switch in `exchanges.ask`, its color in `src/NetworksBreakdown.tsx`.

@@ -56,8 +56,8 @@ The same trigger also starts the [paper options worker](../options/README.md#run
 Existing files are unchanged:
 
 - `analysis/wallet-history.json`: saved alert preferences.
-- `analysis/position-alert-state.json` and `analysis/free-money-state.json`: what was read last and when each kind of run was.
-- `analysis/position-alert-notifications.json` and `analysis/free-money-notifications.json`: the messages.
+- `analysis/position-alert-state.json`, `analysis/free-money-state.json` and `analysis/room-alert-state.json`: what was read last and when each kind of run was.
+- `analysis/position-alert-notifications.json`, `analysis/free-money-notifications.json` and `analysis/room-alert-notifications.json`: the messages.
 
 GitHub's native cron remains enabled as a fallback. Workflow concurrency serializes native and external executions. Baselines and deterministic notification IDs avoid duplicate notifications from overlapping triggers. A 204 response means GitHub accepted the trigger, not that the tracker finished successfully; use the Actions result and JSON timestamps to verify completion.
 

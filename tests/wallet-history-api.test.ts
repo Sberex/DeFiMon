@@ -13,6 +13,7 @@ const store: WalletHistoryStore = {
   recordHistorySave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   saveLimitAlerts: vi.fn(async (address, enabled) => ({ wallet: { ...saved, address: address.toLowerCase(), limitAlerts: { enabled, updatedAt: '2026-12-22T11:00:00.000Z' } }, persistence: { mode: 'github' as const, synced: true } })),
   saveLoanAlerts: vi.fn(async (address, enabled) => ({ wallet: { ...saved, address: address.toLowerCase(), loanAlerts: { enabled, updatedAt: '2026-12-31T11:00:00.000Z' } }, persistence: { mode: 'github' as const, synced: true } })),
+  saveRoomAlert: vi.fn(async (address, input, symbol) => ({ wallet: { ...saved, address: address.toLowerCase(), roomAlerts: [{ ...input, symbol: symbol ?? 'cbBTC', updatedAt: '2027-01-01T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } })),
   recordManualSave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   extendHistory: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   savePrices: vi.fn(async (address, input) => { saves.push({ address, input }); return { wallet: { ...saved, address: address.toLowerCase(), manualLiquidationPrices: [{ ...input, updatedAt: '2026-11-21T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } }; }),

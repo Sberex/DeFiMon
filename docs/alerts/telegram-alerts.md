@@ -1,6 +1,6 @@
-# The seven Telegram alerts
+# The eight Telegram alerts
 
-What each alert says, when it is sent and when it stays silent. The owner chose the first six on 31 December 2026 and added the seventh the same day. How a check runs and how a message reaches Telegram is in [Alerts](alerts.md).
+What each alert says, when it is sent and when it stays silent. The owner chose the first six on 31 December 2026, added the seventh the same day and the eighth on 1 January 2027. How a check runs and how a message reaches Telegram is in [Alerts](alerts.md).
 
 Every alert asks for one action, and says in dollars what is at stake. An alert that only reports a change of a number is not sent.
 
@@ -13,6 +13,7 @@ Every alert asks for one action, and says in dollars what is at stake. An alert 
 | [5. DeFiMon can't see your loans](#5-defimon-cant-see-your-loans) | They could not be read for 1 hour, and again when it works | Look at the lender yourself | Built |
 | [6. Limits of the whole wallet](#6-limits-of-the-whole-wallet) | A limit is crossed or a position weakens | Spread or reduce | Built |
 | [7. You can borrow more](#7-you-can-borrow-more) | The lent out part of the market falls under its target | Borrow more while it is cheap | Built |
+| [8. Room in a full market](#8-room-in-a-full-market) | Your amount of a coin fits under the market's cap again | Deposit it before others do | Built |
 
 Alerts 2 and 3 replaced five older rules on 31 December 2026. A saved rule counts on as the alert that replaced it:
 
@@ -23,7 +24,7 @@ Alerts 2 and 3 replaced five older rules on 31 December 2026. A saved rule count
 | New liquidity | Alerts 3 and 7 |
 | Liquidity withdrawn, or utilization above X% | Alert 3 |
 
-**One switch for the whole wallet**, **Alerts → The whole wallet → Watch all my loans and coins**, turns on alerts 1, 4 and 5. It is off until you turn it on. Alerts 2, 3 and 7 stay a choice for each position, and alert 6 keeps its own switch.
+**One switch for the whole wallet**, **Alerts → The whole wallet → Watch all my loans and coins**, turns on alerts 1, 4 and 5. It is off until you turn it on. Alerts 2, 3 and 7 stay a choice for each position, and alert 6 keeps its own switch. Alert 8 needs no position: you choose a market and a coin for it.
 
 - A new loan at a lender where the wallet already has something is found by the next check, within minutes.
 - A new loan at another lender is found within 6 hours, when all lenders on all networks are read again.
@@ -223,6 +224,47 @@ Observed: 20 Dec, 12:10 (Kyiv)
 | 3 | 6 | 56 |
 
 With 0, some messages would have told of 3 ETH. With 2, openings of 12 to 23 ETH at Lido would be missed. The messages about twice as much add 2 at Lido, and about 34 a year at Morpho. The Morpho figures come from hourly readings. The numbers are in `alerts` of [config.json](../../config/config.json) (`borrowMore…`).
+
+## 8. Room in a full market
+
+Many lenders take only so much of each coin, up to a cap. When a market is full, nobody can add more of that coin, also not as collateral. Room appears when somebody takes coins out, or when the cap is raised.
+
+**Alerts → Room in full markets.** Choose the market, then the coin, then the smallest amount that is worth a message to you. The form shows the cap and what fits now, and suggests an amount worth about $10,000. You need no position in that market.
+
+- Sent when **at least your amount fits**.
+- **One reading is enough**, because such room can be gone within hours.
+- Then silence until less than your amount fitted in between. Sent once more when **twice as much** fits as the last message said.
+- Not more than one message an hour about the same coin in the same market. If there is still room after the hour, the message comes then.
+- If your amount fits already when you turn the alert on, the first message comes at the next check.
+- A raised cap, a cap that was taken away, and a market that takes deposits of the coin again are told in the same way. The message says what the cap was before.
+- Amounts are rounded down, because a deposit that is a little too large is refused.
+- At most 20 of these alerts can be on, all wallets together, because all messages go to one Telegram chat.
+- **Covered:** Compound, Aave v3 with its Horizon market, Aave v4, SparkLend, HyperLend, Venus and Moonwell, on every network where DeFiMon reads them. Not covered yet: Euler, Lista, Fluid and the deposit caps of vaults. BENQI, Compound v2 and Flux have no caps.
+
+The message, with invented figures:
+
+```text
+There is room for your cbBTC now
+Wallet: 0x1111…1111
+Chain: Ethereum
+Market: Compound · USDC market
+You can deposit up to 1.4 cbBTC (about $70,000)
+The cap of the market is 900 cbBTC
+At 20 Dec, 12:05 there was room for 0.00002
+Others can take this room before you. It can be gone within hours.
+https://app.compound.xyz/markets/usdc-mainnet
+Observed: 20 Dec, 12:10 (Kyiv)
+```
+
+**Tested on every change of cbBTC in Compound's USDC market on Ethereum**, 5 December 2026 to 1 January 2027, with a check every 5 minutes. The cap of 900 cbBTC was reached on 5 December and was not changed in the whole year before. Since then room came only from people who took coins out:
+
+| Your amount | Messages in 27 days |
+|---|---|
+| 0.01 cbBTC | 8, most of them about 0.01 to 0.04 cbBTC |
+| 0.1 to 0.5 cbBTC | 3 |
+| 1 cbBTC | 2 |
+
+The three larger openings were 1.4, 0.7 and 1 cbBTC, and lasted 4 days, 30 hours and less than 3 hours. The numbers are in `alerts` of [config.json](../../config/config.json) (`room…`).
 
 ## What no alert can do
 

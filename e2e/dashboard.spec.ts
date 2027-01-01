@@ -2517,6 +2517,31 @@ test('Alerts has one switch that watches all loans and coins, without the daily 
   await card.screenshot({ path: 'test-results/loan-switch.png' });
 });
 
+test('Alerts waits for room in a full market that the wallet has no position in', async ({ page }) => {
+  const comet = '0xc3d688b66703497daa19211eedff47f25384cdc3', market = { network: 'ethereum', protocol: 'compound', market: comet, name: 'Compound · USDC market', url: 'https://app.compound.xyz/markets/usdc-mainnet' };
+  const coin = (n: number, symbol: string, cap: number | null, free: number | null, open = true) => ({ reserve: `0x${String(n).repeat(40)}`, token: `0x${String(n).repeat(40)}`, symbol, cap, free, open, priceUsd: 50_000, suggested: 0.2 });
+  let wallet: Record<string, unknown> = { address: example.address.toLowerCase(), lastCheckedAt: '2027-01-01T08:00:00.000Z', manualLiquidationPrices: [] }, broken = true; const sent: any[] = [];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/room-markets', route => route.fulfill({ json: { markets: [market, { ...market, network: 'base', market: `0x${'9'.repeat(40)}`, name: 'Aave v3' }] } }));
+  await page.route(`**/api/room-markets/ethereum/compound/${comet}`, route => { if (broken) { broken = false; return route.fulfill({ status: 503, json: { error: 'x' } }); } return route.fulfill({ json: { market, complete: true, checkedAt: '2027-01-01T09:00:00.000Z', coins: [coin(1, 'WBTC', 10_000, 6_322.85), coin(2, 'tBTC', 0, 0, false), coin(3, 'cbBTC', 900, 0.00002347), coin(4, 'FREE', null, null)] } }); });
+  await page.route('**/api/wallet-history/*/room-alerts', async route => { const body = route.request().postDataJSON(); sent.push(body); wallet = { ...wallet, roomAlerts: [{ ...body, symbol: 'cbBTC', updatedAt: new Date().toISOString() }] }; await route.fulfill({ json: { wallet, persistence: { mode: 'github', synced: true } } }); });
+  await page.goto(`/?wallet=${example.address}&section=alerts`);
+  const card = page.getByRole('article', { name: 'Room in full markets' }); await card.getByRole('button', { name: 'Choose a market' }).click();
+  await card.getByLabel('Market', { exact: true }).selectOption({ label: 'Compound · USDC market' });
+  // A market that could not be read can be asked for again.
+  await expect(card.getByRole('alert')).toContainText('could not be read'); await card.getByRole('button', { name: 'Try again' }).click();
+  // The full ones first, closed ones last, and no coin without a cap.
+  await expect(card.getByLabel('Coin').locator('option')).toHaveText(['Choose a coin', 'cbBTC: full', 'WBTC: 6,322 fit', 'tBTC: takes no deposits']); await expect(card.getByRole('alert')).toHaveCount(0);
+  await card.getByLabel('Coin').selectOption({ label: 'cbBTC: full' });
+  await expect(card).toContainText('The market is full: only 0.00002347 cbBTC fits now. 0.2 cbBTC is worth about $10,000.'); await expect(card.getByRole('link', { name: 'Open the lender’s page' })).toHaveAttribute('href', market.url);
+  const amount = card.getByLabel('At least this much cbBTC'); await amount.fill('0'); await card.getByRole('button', { name: 'Tell me' }).click(); await expect(card.getByRole('alert')).toContainText('above zero'); expect(sent).toEqual([]);
+  await amount.fill('0,5'); await card.screenshot({ path: 'test-results/room-form.png' }); await card.getByRole('button', { name: 'Tell me' }).click();
+  await expect(card.getByRole('status')).toHaveText('Saved. You get a message when at least 0.5 cbBTC fits.'); expect(sent).toEqual([{ network: 'ethereum', protocol: 'compound', market: comet, reserve: `0x${'3'.repeat(40)}`, least: 0.5, enabled: true }]);
+  await expect(card.getByRole('listitem')).toContainText('cbBTC in Compound · USDC market on Ethereum'); await expect(card).toContainText('The first check comes in about 5 minutes.');
+  await page.setViewportSize({ width: 375, height: 812 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await card.screenshot({ path: 'test-results/room-saved-mobile.png' });
+  await card.getByRole('button', { name: 'Turn off cbBTC in Compound · USDC market on Ethereum' }).click(); await expect(card.getByRole('listitem')).toHaveCount(0); expect(sent.at(-1)).toMatchObject({ enabled: false, least: 0.5 }); await expect(card.getByRole('status')).toHaveText('The alert for cbBTC is off.');
+});
+
 test('Alerts saves and restores active loan and deposit preferences independently of other wallet data', async ({ page }) => {
   const { mergeWalletHistory } = await import('../src/wallet-history');
   const fixture = structuredClone(example); fixture.wallets = [];

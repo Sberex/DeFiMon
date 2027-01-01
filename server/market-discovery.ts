@@ -1,3 +1,4 @@
+import { aavePage, compoundPage } from './lender-pages.js';
 import parameters from '../config/config.json' with { type: 'json' };
 import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
 import type { PendlePtStrategyAsset } from '../src/pendle-strategy-assets.js';
@@ -502,16 +503,8 @@ export function createMarketDiscovery(
                   : null;
               return {
                 ...row,
-                ...(row.protocol === 'Aave v3'
-                  ? {
-                      url: `https://app.aave.com/?marketName=${{ ethereum: 'proto_mainnet_v3', plasma: 'proto_plasma_v3', arbitrum: 'proto_arbitrum_v3', base: 'proto_base_v3', bsc: 'proto_bnb_v3', arc: '', monad: 'proto_monad_v3', avalanche: 'proto_avalanche_v3', hyperevm: '', robinhood: '', polygon: 'proto_polygon_v3', optimism: 'proto_optimism_v3' }[network]}`,
-                    }
-                  : {}),
-                ...(row.protocol === 'Compound'
-                  ? {
-                      url: `https://app.compound.xyz/markets/${(networks[network].compoundMarkets.find((m) => m.address.toLowerCase() === row.market.toLowerCase())?.label.replace(/ market$/, '') ?? borrowAsset?.name ?? supplyAsset.name).toLowerCase()}-${network}`,
-                    }
-                  : {}),
+                ...(row.protocol === 'Aave v3' ? { url: aavePage(network) } : {}),
+                ...(row.protocol === 'Compound' ? { url: compoundPage(network, row.market) } : {}),
                 ...(row.protocol === 'Aave Horizon'
                   ? { url: 'https://app.aave.com/?marketName=proto_horizon_v3' }
                   : {}),
