@@ -965,7 +965,11 @@
     "// downloadsPerHour": "Downloads of one visitor an hour. Each one is 4.2 MB of Render traffic",
     "downloadsPerHour": 10,
     "// keepHours": "The server keeps the file in memory for this long, then reads Google Drive again",
-    "keepHours": 24
+    "keepHours": 24,
+    "// popupFirstDay": "The popup that offers the report is shown from this day on (GMT), written as year, month, day: 20270101 is 1 January 2027",
+    "popupFirstDay": 20270101,
+    "// popupLastDay": "The last day of the popup (GMT). A day in the past switches it off",
+    "popupLastDay": 20270115
   },
   "// testCases": "Wallets kept as test cases",
   "testCases": {

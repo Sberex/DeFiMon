@@ -9,6 +9,11 @@ visitor's own. The page is not in the menu: people come to it from a link.
 3. The download starts, and the page turns into [Simple view](dashboard.md) of that wallet. A line above it repeats the link, because some browsers
    inside wallet apps start no download by themselves.
 
+**The popup.** From 1 to 15 January 2027 (GMT) the dashboard greets a visitor with a popup that leads to this page. It is shown once in each browser:
+closing it, **Skip**, **Get the report** or a visit to `/marketoutlook` is remembered in the browser (`localStorage`, nothing about the person), and it
+does not come back. DeFiMon can't tell a new person from one who came before the popup existed, so an older visitor sees it once too. The days are
+`popupFirstDay` and `popupLastDay` in `marketReport`. It is not shown on the Morpho vault page and the hidden pages, or where the browser refuses storage.
+
 **What is saved.** In the private [wallet history](../operations/data-files.md#wallet-checks-and-manual-prices): `checkedFrom.marketoutlook` is the
 last time the wallet signed in or asked for the report there. `firstSeen.from` is `marketoutlook` when DeFiMon did not know the wallet before. So the
 new people the report brought are the wallets with that `firstSeen`. Simple view then checks the wallet, which adds `web` beside it.
@@ -23,13 +28,14 @@ contract wallets can't sign in yet.
 ## Another report
 
 1. Upload the PDF to Google Drive and share it with "Anyone with the link". DeFiMon can read only files it saved itself, so it needs a copy of its own.
-2. Change the name, title and number of pages in `src/market-report.ts`, the text in `src/MarketOutlookPage.tsx`, the title in `vite.config.ts`, and the
+2. Change the name, title and number of pages in `src/market-report.ts`, the text in `src/MarketOutlookPage.tsx`, the title in `vite.config.ts`, the days of the popup and `OFFER_KEY` in `src/report-offer.ts`, and the
    two pictures in `public/market-report/`.
 3. After the merge start the GitHub workflow **Save market report** with the id from the file's link. Then stop sharing your upload or remove it.
 
 | Part | File |
 | --- | --- |
 | The page, and the line above Simple view | `src/MarketOutlookPage.tsx`, `src/ReportNotice.tsx`, `MarketOutlook` in `src/main.tsx` |
+| The popup | `src/ReportOffer.tsx`, `src/report-offer.ts` |
 | The link, the file and the limit | `server/market-report.ts` |
 | The copy in Google Drive | `scripts/save-market-report.ts`, `.github/workflows/save-market-report.yml` |
 | Tests | `tests/market-report.test.ts`, `e2e/market-outlook.spec.ts` |

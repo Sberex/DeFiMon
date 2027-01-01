@@ -17,3 +17,19 @@
 .report-notice p{margin:0;font-size:14px;color:var(--dm-text)}.report-notice a{color:var(--dm-primary);text-decoration:underline}
 @media(max-width:900px){.market-outlook-offer{grid-template-columns:minmax(0,1fr);gap:24px}.market-outlook-cover{max-width:220px}}
 @media(max-width:640px){.market-outlook header{padding:16px}.institutional.market-outlook main{padding:16px 16px 40px}.market-outlook-cover{max-width:150px}}
+/* The popup that offers the report on the dashboard. */
+.report-offer{width:min(600px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow:auto;border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);background:var(--dm-surface);color:var(--dm-text);font-family:var(--dm-font);box-shadow:0 8px 24px rgba(20,45,88,.14)}
+.report-offer:focus{outline:none}
+.report-offer::backdrop{background:rgba(20,34,57,.5)}
+.report-offer-content{position:relative;display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:center;padding:24px}
+.report-offer img{display:block;width:100%;height:auto;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md)}
+.report-offer-kicker{margin:0 0 6px;font-size:11px;font-weight:650;letter-spacing:.1em;color:var(--dm-muted)}
+.report-offer h2{margin:0 0 10px;padding-right:28px;font-family:var(--dm-heading-font);font-size:22px;line-height:1.25;color:var(--dm-text)}
+.report-offer p:not(.report-offer-kicker){margin:0 0 18px;font-size:14px;line-height:1.55;color:var(--dm-muted)}
+.report-offer-actions{display:flex;flex-wrap:wrap;gap:10px}
+.report-offer-go,.report-offer button.report-offer-skip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border:1px solid var(--dm-primary);border-radius:var(--dm-radius-md);background:var(--dm-primary);color:#fff;font-size:14px;font-weight:650;text-decoration:none}
+.report-offer-go:hover{background:var(--dm-primary-hover)}
+.report-offer button.report-offer-skip{border-color:var(--dm-control-border);background:var(--dm-surface);color:var(--dm-text)}.report-offer button.report-offer-skip:hover{background:var(--dm-surface-hover)}
+.report-offer button.report-offer-close{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border:0;border-radius:var(--dm-radius-md);background:none;color:var(--dm-muted);font-size:24px;line-height:1}.report-offer button.report-offer-close:hover{background:var(--dm-surface-hover)}
+.report-offer :is(a,button):focus-visible{outline:3px solid var(--dm-focus);outline-offset:2px}
+@media(max-width:520px){.report-offer-content{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}.report-offer img{width:110px}.report-offer-actions>*{flex:1}}

@@ -7,6 +7,7 @@ import { createApp } from '../server/app.js';
 import { createDriveClient } from '../server/google-drive.js';
 import { createSignIn, proofText, PROOF_HEADER } from '../server/sign-in.js';
 import { MARKET_OUTLOOK, MARKET_REPORT } from '../src/market-report.js';
+import { offerIsOn, offerWasSeen, rememberOffer } from '../src/report-offer.js';
 import { SITE } from '../src/site.js';
 // /marketoutlook (docs/website/market-outlook.md): the report goes only to a wallet that signed in, and its address is kept with this source.
 const SECRET = 'a-secret-only-this-test-knows', PDF = Buffer.from('%PDF-1.4 test'), text = (b: ArrayBuffer) => Buffer.from(b).toString('base64url');
@@ -53,4 +54,10 @@ it('saves a PDF in Google Drive as a PDF', async () => {
   const bodies: string[] = [], fetcher = (async (url: string, init: RequestInit) => { if (init.body instanceof Blob) bodies.push(await init.body.text()); return Response.json(String(url).includes('oauth2') ? { access_token: 't' } : { id: 'x', files: [{ id: 'folder' }] }); }) as typeof fetch;
   await createDriveClient({ clientId: 'a', clientSecret: 'b', refreshToken: 'c' }, fetcher, 'DeFiMon reports').uploadBytes('r.pdf', PDF, {}, 'application/pdf');
   expect(bodies[0]).toContain('"mimeType":"application/pdf"'); expect(bodies[0]).toContain('Content-Type: application/pdf\r\n\r\n%PDF-'); expect(bodies[0]).not.toContain('gzip');
+});
+it('offers the report from the first moment of 1 January to the last of 15 January 2027, once', () => {
+  const days = { popupFirstDay: 20270101, popupLastDay: 20270115 }, on = (at: string) => offerIsOn(Date.parse(at), days);
+  expect(['2026-12-31T23:59:59Z', '2027-01-01T00:00:00Z', '2027-01-15T23:59:59Z', '2027-01-16T00:00:00Z'].map(on)).toEqual([false, true, true, false]);
+  const kept = new Map<string, string>(), storage = () => ({ getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } }), refused = () => { throw new Error('no storage'); };
+  expect(offerWasSeen(storage)).toBe(false); rememberOffer(storage); expect(offerWasSeen(storage)).toBe(true); expect(offerWasSeen(refused)).toBe(true); expect(() => rememberOffer(refused)).not.toThrow();
 });

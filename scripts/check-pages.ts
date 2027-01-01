@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
 import { chromium, expect } from '@playwright/test';
+import { OFFER_KEY } from '../src/report-offer.js';
 import { combinedExample } from '../src/example.js';
 const liveFixture = structuredClone(combinedExample);
 let tokenIndex = 1;
@@ -33,6 +34,8 @@ if (!address || typeof address === 'string') throw new Error('Missing test port'
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) });
 try {
   const page = await browser.newPage();
+  // The popup about the report would stand before the page on the days it is shown.
+  await page.addInitScript(key => localStorage.setItem(key, 'seen'), OFFER_KEY);
   const errors: string[] = [], assets: number[] = [], apiRequests: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => { if (response.url().includes('/assets/')) assets.push(response.status()); });
