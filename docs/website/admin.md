@@ -8,7 +8,7 @@ wallet and is in no menu, and search engines are asked to leave it out.
 | --- | --- |
 | Usage | How many visits, new wallets, checked wallets and wallets that came back, against the period before. Where new wallets came from, which pages were opened, what led people there |
 | Sources | Each [website, app or post that brings people](where-people-come-from.md): its visits, the new wallets, how many came back and how many use alerts or History. The first page, how the address was given, and a maker of links for posts |
-| Wallets | Every saved wallet: first seen, where it came from, last check, what checked it, whether History or alerts are on |
+| Wallets | Every saved wallet: first seen and last check with the time (GMT), where it came from, what checked it, whether History or alerts are on |
 | What to improve | What stands out, in sentences. How often each feature was asked for, answered, refused as busy or not answered, how long it took, and who left before the answer. Protocols that could not be read, protocols people use, and the five largest ones DeFiMon can't read yet |
 | Protocols | Every protocol DeFiMon does not support, [found while wallets were rebuilt](../history/wallet-history-months.md): networks, wallets, transactions, money in and out, contracts. Resolved ones stay with their date. This was the public page `/protocols` until 1 January 2027 |
 | Settings | Every value of [`config/config.json`](../operations/settings.md) with its explanation, a search, and saving |
