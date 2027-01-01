@@ -5,6 +5,7 @@ import type { AdminJob, AdminService, AdminUsage, AdminWallet, AdminWallets } fr
 import type { SavedWallet } from '../src/wallet-history.js';
 import { presentRules } from '../src/alert-rules.js';
 import type { DataFiles } from './data-files.js';
+import { privateWalletsFromEnv } from './cookbook-store.js';
 import { nodeInUse } from './nodes.js';
 import { SettingsError, type SettingsFile } from './settings-file.js';
 import { sendSignInError } from './sign-in.js';
@@ -12,6 +13,8 @@ import { parseTelegramState } from './telegram-alerts.js';
 import type { Usage } from './usage.js';
 import type { Gate } from './wallet-access.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
+import type { WalletMonthsStore } from './wallet-months-store.js';
+import { shownUnsupportedProtocols } from '../src/unsupported-protocols.js';
 /**
  * The private service behind app.sberex.com/admin (docs/website/admin.md). One guard stands in front of every route: only the signed-in
  * owner of a wallet in PRIVATE_WALLETS passes (`checkAdmin` in server/wallet-access.ts). The key of our own jobs opens nothing here.
@@ -50,8 +53,8 @@ export function githubJobs({ token = () => process.env.COOKBOOK_GITHUB_TOKEN, fe
 const alertsOn = (w: SavedWallet) => !!(w.limitAlerts?.enabled || w.loanAlerts?.enabled || w.roomAlerts?.some(a => a.enabled) || w.alerts?.some(a => { const r = presentRules(a.rules); return a.rules.rysk?.enabled || r.forcedSale || r.costsBelowPercent !== null || r.freeMoney || r.borrowMore; }));
 export const adminWallet = (w: SavedWallet): AdminWallet => ({ address: w.address, lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen ? { firstSeen: w.firstSeen } : {}), ...(w.checkedFrom ? { checkedFrom: w.checkedFrom } : {}), ...(w.historySchedule?.enabled ? { history: true as const } : {}), ...(alertsOn(w) ? { alerts: true as const } : {}) });
 
-export interface AdminParts { gate: Gate; history?: WalletHistoryStore; usage: Usage; files: DataFiles | null; settings: SettingsFile; jobs: JobsReader; now?: () => number }
-export function adminRouter({ gate, history, usage, files, settings, jobs, now = Date.now }: AdminParts): express.Router {
+export interface AdminParts { gate: Gate; history?: WalletHistoryStore; usage: Usage; files: DataFiles | null; settings: SettingsFile; jobs: JobsReader; /** Has the list of protocols DeFiMon does not support. */ months?: WalletMonthsStore | null; now?: () => number }
+export function adminRouter({ gate, history, usage, files, settings, jobs, months, now = Date.now }: AdminParts): express.Router {
   const router = express.Router(), startedAt = new Date(now() - process.uptime() * 1000).toISOString();
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex'); next(); });
   router.use((req, res, next) => { gate.checkAdmin(req).then(() => next(), error => { sendSignInError(res, error); }); });
@@ -63,6 +66,12 @@ export function adminRouter({ gate, history, usage, files, settings, jobs, now =
   router.get('/usage', async (_req, res) => { try { res.json({ at: new Date(now()).toISOString(), ...await usage.read(USAGE_DAYS) } satisfies AdminUsage); } catch { failed(res, 'The counts'); } });
   router.get('/wallets', async (_req, res) => {
     try { if (!history?.readAll) throw new Error(); const { wallets, persistence } = await history.readAll(); res.json({ at: new Date(now()).toISOString(), wallets: wallets.map(adminWallet), storage: persistence } satisfies AdminWallets); } catch { failed(res, 'The saved wallets'); }
+  });
+  router.get('/protocols', async (_req, res) => {
+    try {
+      if (!months?.unsupportedProtocols) throw new Error(); const file = await months.unsupportedProtocols();
+      if (file) res.json(shownUnsupportedProtocols(file, privateWalletsFromEnv())); else res.status(404).json({ error: 'The list has not been made yet. It is written after the daily rebuild of History.' });
+    } catch { failed(res, 'The list of protocols'); }
   });
   async function alerts(): Promise<AdminService['alerts']> {
     if (!files) return null;

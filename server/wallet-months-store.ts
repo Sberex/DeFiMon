@@ -28,7 +28,7 @@ export interface WalletMonthsStore extends AccessStore {
   draft?(address: string): Promise<DraftReply | null>;
   /** Saves or deletes the draft and returns the time it was saved, or null once there is none. Throws like `answer`. */
   keepDraft?(address: string, input: unknown): Promise<string | null>;
-  /** Protocols DeFiMon does not support, from every rebuilt wallet (hidden page /protocols). */
+  /** Protocols DeFiMon does not support, from every rebuilt wallet (tab Protocols of the admin page). */
   unsupportedProtocols?(): Promise<UnsupportedProtocolsFile | null>;
 }
 type Drive = Pick<ReturnType<typeof createDriveClient>, 'find' | 'download'> & Partial<Pick<ReturnType<typeof createDriveClient>, 'upload' | 'update' | 'remove'>>;

@@ -8,7 +8,8 @@ wallet and is in no menu, and search engines are asked to leave it out.
 | --- | --- |
 | Usage | How many visits, new wallets, checked wallets and wallets that came back, against the period before. Where new wallets came from, which pages were opened, which websites led there |
 | Wallets | Every saved wallet: first seen, where it came from, last check, what checked it, whether History or alerts are on |
-| What to improve | What stands out, in sentences. How often each feature was asked for, answered, refused as busy or not answered, how long it took, and who left before the answer. Protocols that could not be read, protocols people use, and the ones DeFiMon can't read yet |
+| What to improve | What stands out, in sentences. How often each feature was asked for, answered, refused as busy or not answered, how long it took, and who left before the answer. Protocols that could not be read, protocols people use, and the five largest ones DeFiMon can't read yet |
+| Protocols | Every protocol DeFiMon does not support, [found while wallets were rebuilt](../history/wallet-history-months.md): networks, wallets, transactions, money in and out, contracts. Resolved ones stay with their date. This was the public page `/protocols` until 1 January 2027 |
 | Settings | Every value of [`config/config.json`](../operations/settings.md) with its explanation, a search, and saving |
 | Server | The running version, blockchain nodes, Google Drive, Telegram alerts, and the last run of each automatic job |
 
@@ -65,6 +66,7 @@ The file is public, and so is each change.
 | Part | File |
 | --- | --- |
 | The page | `src/AdminPage.tsx`, `src/styles/admin.css`, the figures in `src/admin-figures.ts` |
+| The tab Protocols | `src/UnsupportedProtocols.tsx` |
 | The routes, the jobs | `server/admin.ts`, shared types in `src/admin.ts` |
 | Counting | `server/usage.ts`, `src/usage.ts`, `src/count-page.ts` |
 | Reading and saving settings | `server/settings-file.ts` |

@@ -40,7 +40,7 @@ export const gmtDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** Pages of the website that are counted, by the name the page sends. */
 export const usagePages = {
   simple: 'Simple view', overview: 'Wallet overview', history: 'History', alerts: 'Alerts', 'net-position': 'Net position', recommendations: 'Recommendations', cookbook: 'Cookbook', discovery: 'Market discovery', savings: 'Savings stablecoins', pegged: 'Pegged assets', 'prediction-markets': 'Prediction markets', risk: 'Risk assessment',
-  vault: 'Morpho vault page', marketoutlook: '2027 report page', protocols: 'Unsupported protocols', options: 'Options',
+  vault: 'Morpho vault page', marketoutlook: '2027 report page', options: 'Options',
 } as const satisfies Record<Section, string> & Record<string, string>;
 export type UsagePage = keyof typeof usagePages;
 /** What people ask the server for. The first rule that fits "METHOD /path" counts; anything else is not counted. */

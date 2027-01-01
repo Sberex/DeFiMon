@@ -26,7 +26,7 @@ export function figures(usage: AdminUsage, wallets: readonly AdminWallet[], peri
   const checked = wallets.filter(w => { const at = withOurs && w.checkedFrom ? Object.values(w.checkedFrom).sort().at(-1) : lastByPeople(w); return !!at && at.slice(0, 10) >= days[0]!; }).length;
   return {
     visits: all.visits, newWallets: now_.length, checked, back: sum(all.back, peopleSources), visitsBefore: before?.visits ?? null, newBefore: earlier[0]! >= NOTED ? fresh(earlier).length : null, backBefore: before ? sum(before.back, peopleSources) : null,
-    perDay: [...each].map(([day, n]) => ({ day, n })), bySource: ranked(sources, sourceNames), pages: ranked(all.pages, usagePages), from: ranked(all.from), countedFrom: firstCounted && firstCounted > days[0]! ? firstCounted : null, all,
+    perDay: [...each].map(([day, n]) => ({ day, n })), bySource: ranked(sources, sourceNames), pages: ranked(all.pages, { ...usagePages, /* A public page until 1 January 2027. */ protocols: 'Unsupported protocols' }), from: ranked(all.from), countedFrom: firstCounted && firstCounted > days[0]! ? firstCounted : null, all,
   };
 }
 export interface FeatureRow { name: string; used: number; busy: number; failed: number; left: number; asked: number; average: number | null; slowest: number | null }
@@ -47,7 +47,7 @@ export function standsOut(d: UsageDay): string[] {
   }
   const checks = d.used['Wallet check'] ?? 0;
   if (checks >= LIMITS.leastTimes) for (const { name, n } of ranked(d.gaps).slice(0, 3)) if (n / checks >= bad) said.push([1.5 + n / checks / 10, `${name.replace(' · ', ' on ')} could not be read in full in ${many(n)} of ${many(checks)} wallet checks.`]);
-  const opened = Object.values(d.pages).reduce((n, x) => n + x, 0), unused = Object.entries(usagePages).filter(([id]) => !['protocols', 'options', 'vault', 'marketoutlook'].includes(id) && !d.pages[id]).map(([, name]) => name);
+  const opened = Object.values(d.pages).reduce((n, x) => n + x, 0), unused = Object.entries(usagePages).filter(([id]) => !['options', 'vault', 'marketoutlook'].includes(id) && !d.pages[id]).map(([, name]) => name);
   if (opened >= LIMITS.leastTimes * 10 && unused.length) said.push([0.5, `Nobody opened ${unused.join(', ')}.`]);
   return said.sort((a, b) => b[0] - a[0]).slice(0, 8).map(([, text]) => text);
 }

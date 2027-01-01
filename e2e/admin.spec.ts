@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { createSignIn } from '../server/sign-in';
 import { settingGroups, type SettingChange } from '../src/admin';
 import { adminService, adminSettings, adminUsage, adminWallets } from './fixtures/admin';
 // /admin (docs/website/admin.md). The wallet is a key made for one test, and the real server checks its signature. Figures are invented.
-const guard = createSignIn('browser-tests-only');
+const guard = createSignIn('browser-tests-only'), list = JSON.parse(readFileSync(new URL('./fixtures/unsupported-protocols.json', import.meta.url), 'utf8'));
 async function open(page: Page, allowed = true, missing = true) {
   const owner = privateKeyToAccount(generatePrivateKey()), file = adminSettings(), seen = { asked: [] as string[], saved: [] as { version: string; changes: SettingChange[] }[], conflict: false };
   await page.exposeFunction('testSign', (raw: `0x${string}`) => owner.signMessage({ message: { raw } }));
@@ -14,7 +15,6 @@ async function open(page: Page, allowed = true, missing = true) {
   }, owner.address);
   const visitor = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join('.')}`;
   await page.route('**/api/auth/*', r => r.continue({ headers: { ...r.request().headers(), 'cf-connecting-ip': visitor } }));
-  await page.route('**/api/unsupported-protocols', r => missing ? r.fulfill({ path: 'e2e/fixtures/unsupported-protocols.json', contentType: 'application/json' }) : r.fulfill({ status: 503, json: {} }));
   await page.route('**/api/admin/*', r => {
     const q = r.request(), u = new URL(q.url()), h = q.headers(), part = u.pathname.split('/').at(-1)!, who = guard.who({ method: q.method(), originalUrl: u.pathname, get: (n: string) => h[n.toLowerCase()] } as never)?.address; seen.asked.push(part);
     if (who !== owner.address) return r.fulfill({ status: 401, json: { error: 'Sign in to see this page.' } }); if (!allowed) return r.fulfill({ status: 403, json: { error: 'This page is not for this wallet.' } });
@@ -22,7 +22,8 @@ async function open(page: Page, allowed = true, missing = true) {
       const body = q.postDataJSON() as typeof seen.saved[number]; if (seen.conflict) return r.fulfill({ status: 409, json: { error: 'The settings were changed somewhere else in the meantime. Load them again.' } }); seen.saved.push(body);
       for (const { path, value } of body.changes) { let at = file.settings as Record<string, unknown>; for (const name of path.slice(0, -1)) at = at[name] as Record<string, unknown>; file.waiting.push({ path, running: at[path.at(-1)!] as number, saved: value }); at[path.at(-1)!] = value; } file.version = 'two';
     }
-    return r.fulfill({ json: { open: { open: true }, usage: adminUsage, wallets: adminWallets, service: adminService, settings: file }[part] });
+    if (part === 'protocols' && !missing) return r.fulfill({ status: 503, json: { error: 'The list of protocols could not be read right now.' } });
+    return r.fulfill({ json: { open: { open: true }, usage: adminUsage, wallets: adminWallets, service: adminService, settings: file, protocols: list }[part] });
   });
   await page.goto('/admin'); await expect(page.getByRole('heading', { name: 'Admin', level: 1 })).toBeVisible();
   return { owner, seen, signIn: async () => { await page.getByRole('button', { name: 'Sign in with wallet' }).click(); await page.getByRole('button', { name: 'Sign in with Test wallet' }).click(); } };
@@ -37,7 +38,8 @@ for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390,
   const chart = page.getByRole('img', { name: /^New wallets each day/ }); await chart.focus(); await chart.press('ArrowLeft'); await expect(page.locator('.admin-columns figcaption')).toContainText('on 20 Mar 2027'); await page.getByLabel('Period').selectOption('90'); await expect(page.getByText('Visits, pages and returns are counted since 4 Jan 2027.')).toBeVisible();
   await tab('Usage').focus(); await page.keyboard.press('ArrowRight'); await expect(tab('Wallets')).toBeFocused(); await expect(page).toHaveURL(/#wallets$/); await expect(page.getByText('260 saved wallets.')).toBeVisible(); await expect(page.getByRole('row')).toHaveCount(51); await look('wallets');
   const known = adminWallets.wallets[0]!.address; await page.getByLabel('Show').selectOption('all'); await page.getByLabel('Address').fill(known.toUpperCase().replace('0X', '0x')); await expect(page.getByText('1 wallet', { exact: true })).toBeVisible(); await expect(page.getByRole('link', { name: `${known.slice(0, 6)}…${known.slice(-4)}` })).toHaveAttribute('href', `/?wallet=${known}`);
-  await tab('What to improve').click(); await expect(page.getByRole('region', { name: 'What stands out' })).toContainText('Recommendations: an answer takes 36 seconds on average'); await expect(page.getByRole('region', { name: 'Protocols people use' })).toContainText('Aave v3 · Ethereum'); if (width > 1000) expect(await page.getByRole('region', { name: 'Protocols DeFiMon can’t read yet' }).getByRole('row').count()).toBeGreaterThan(1); else await expect(page.getByText('The list could not be read right now.')).toBeVisible(); await look('improve');
+  await tab('What to improve').click(); await expect(page.getByRole('region', { name: 'What stands out' })).toContainText('Recommendations: an answer takes 36 seconds on average'); await expect(page.getByRole('region', { name: 'Protocols people use' })).toContainText('Aave v3 · Ethereum'); if (width > 1000) expect(await page.getByRole('region', { name: 'Protocols DeFiMon can’t read yet' }).getByRole('row').count()).toBeGreaterThan(1); else await expect(page.getByText('The list of protocols could not be read right now.')).toBeVisible(); await look('improve');
+  if (width > 1000) { await page.getByRole('button', { name: 'The whole list' }).click(); await expect(tab('Protocols')).toHaveAttribute('aria-selected', 'true'); } else { await tab('Protocols').click(); await expect(page.getByText('The list of protocols could not be read right now.')).toBeVisible(); }
   await tab('Server').click(); await expect(page.getByRole('row', { name: /Rebuild History/ })).toContainText('Failed'); await expect(page.getByText('Backup Alchemy key')).toBeVisible(); await look('server');
 });
 for (const [width, height] of [[1280, 900], [390, 844]] as const) test(`changes a setting after a look at it, ${width} wide`, async ({ page }) => {
@@ -49,6 +51,12 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) test(`changes 
   // Somebody else changed the file: nothing is saved, and the change is not lost.
   seen.conflict = true; await dialog.getByRole('button', { name: 'Save and publish' }).click(); await expect(dialog.getByRole('alert')).toContainText('changed somewhere else'); seen.conflict = false; await dialog.getByRole('button', { name: 'Save and publish' }).click(); await expect(dialog).toBeHidden();
   expect(seen.saved).toEqual([{ version: 'one', changes: [{ path: ['admin', 'pagesPerMinute'], value }] }]); await expect(page.getByText('Saved 1 setting. The tests are running now.')).toBeVisible(); await expect(page.getByRole('region', { name: 'Saved, but not on this server yet' })).toContainText('admin.pagesPerMinute'); await expect(input).toHaveValue(String(value)); expect(await wide(page)).toBeLessThanOrEqual(0);
+});
+for (const [width, height] of [[1280, 900], [390, 844]] as const) test(`lists protocols DeFiMon does not support once, and the resolved ones apart, ${width} wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); const { signIn } = await open(page); await signIn(); await page.getByRole('tab', { name: 'Protocols' }).click(); const table = page.getByRole('table');
+  await expect(table.getByRole('rowheader', { name: /InsuranceCapitalLayer/ })).toBeVisible(); await expect(table.getByRole('rowheader', { name: /VaultBundlesV1/ })).toHaveCount(0); expect(await wide(page)).toBeLessThanOrEqual(0); await page.screenshot({ path: `test-results/admin-protocols-${width}.png` });
+  await page.getByRole('button', { name: /Resolved \(1\)/ }).click(); await expect(table.getByRole('rowheader', { name: /VaultBundlesV1/ })).toBeVisible(); await expect(table.getByText('now Morpho, rebuilt in History')).toBeVisible();
+  await table.locator('summary', { hasText: '2' }).first().click(); await expect(table.getByText(/0x5ca1…beef/i)).toBeVisible(); await page.getByRole('button', { name: 'All' }).click(); await page.getByRole('searchbox', { name: 'Search protocols' }).fill('insurance'); await expect(table.locator('tbody tr')).toHaveCount(1);
 });
 test('stays closed to another wallet, and after signing out', async ({ page }) => {
   const { seen, signIn } = await open(page, false); await signIn(); await expect(page.getByText(/This page is not for this wallet\.$/)).toBeVisible(); await expect(page.getByRole('button', { name: 'Use another wallet' })).toBeVisible(); await expect(page.getByRole('tab')).toHaveCount(0); expect(new Set(seen.asked)).toEqual(new Set(['open']));
