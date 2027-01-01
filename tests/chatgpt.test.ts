@@ -320,7 +320,7 @@ test('public plugin records wallet checks once per address, with test cases and 
     // Every network read can be stopped, so one huge wallet can't hold a place for ever.
     expect(load.mock.calls.every(c => (c as unknown[])[3] && ((c as unknown[])[3] as { signal?: unknown }).signal instanceof AbortSignal)).toBe(true);
     const first = await wallets();
-    expect(first).toEqual([{address:address.toLowerCase(),lastCheckedAt:expect.any(String),firstSeen:{at:expect.any(String),from:'other'},checkedFrom:{other:expect.any(String)},manualLiquidationPrices:[]}]);
+    expect(first).toEqual([{address:address.toLowerCase(),lastCheckedAt:expect.any(String),firstSeen:{at:expect.any(String),from:'other',came:{app:'node',tool:'get_portfolio'}},checkedFrom:{other:expect.any(String)},ways:[{from:'other',came:{app:'node',tool:'get_portfolio'},first:expect.any(String),last:expect.any(String),days:1}],manualLiquidationPrices:[]}]);
     expect((await call('get_rewards',{address:address.toLowerCase()})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
     expect((await call('get_best_positions',{})).structuredContent).toMatchObject({
       matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],

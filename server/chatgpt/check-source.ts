@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http';
+import { arrivalFrom, type Arrival } from '../../src/arrival.js';
 import type { CheckSource } from '../../src/wallet-history.js';
 
 type Fields = Record<string, unknown>;
@@ -25,4 +26,10 @@ export function checkSource(headers: IncomingHttpHeaders, body: unknown): CheckS
   // ChatGPT adds "openai/…" keys to each tool call. Codex uses the same OpenAI plugin.
   if (headers.origin === 'https://chatgpt.com' || /openai|chatgpt|codex/i.test(names) || Object.keys(meta).some(k => k.startsWith('openai/'))) return 'chatgpt';
   return 'other';
+}
+
+/** The program that asks and, for a plugin, the tool it asked for, such as `claude-code` and `get_portfolio`. Only names, no versions. */
+export function callerOf(headers: IncomingHttpHeaders, body?: unknown): Arrival | undefined {
+  const params = fields(fields(body).params), program = text(fields(fields(params._meta)['io.modelcontextprotocol/clientInfo']).name) || (/^[\w.-]+/.exec(text(headers['user-agent']))?.[0] ?? '');
+  return arrivalFrom({ app: program === 'Mozilla' ? 'A browser' : program, tool: params.name }, () => false) ?? undefined;
 }

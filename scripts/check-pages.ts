@@ -39,12 +39,13 @@ try {
   const page = await browser.newPage();
   // The popup about the report would stand before the page on the days it is shown.
   await page.addInitScript(key => localStorage.setItem(key, 'seen'), OFFER_KEY);
-  const errors: string[] = [], assets: number[] = [], apiRequests: string[] = [], counted: string[] = [];
+  const errors: string[] = [], assets: number[] = [], apiRequests: string[] = [], counted: string[] = [], came: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => { if (response.url().includes('/assets/')) assets.push(response.status()); });
   await page.route('**/api/**', route => {
-    // Counts of opened pages for /admin (src/count-page.ts): only the page's name.
+    // Counts of opened pages for /admin (src/count-page.ts): the page's name, and once for a visit how it came.
     if (route.request().url().includes('/api/page-opened/')) { counted.push(route.request().url()); return route.fulfill({ status: 204 }); }
+    if (route.request().url().endsWith('/api/came')) { came.push(route.request().postData() ?? ''); return route.fulfill({ status: 204 }); }
     apiRequests.push(route.request().url());
     if (route.request().url().endsWith('/safety-grades')) return route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 87, ratingStatus: 'rated' }] } });
     return route.fulfill({ json: route.request().url().includes('/portfolio/') ? liveFixture : route.request().url().endsWith('/recommendations') ? { alternatives: [], coverage: [], checkedAt: new Date().toISOString() } : { address: combinedExample.address, status: 'ok', networks: [] } });
@@ -100,7 +101,9 @@ try {
     await expect.poll(() => apiRequests.length).toBe(4);
     expect(apiRequests.every(url => new URL(url).origin === new URL(apiOrigin).origin)).toBe(true);
   }
-  expect([...new Set(counted.map(url => url.replace(apiOrigin, '')))].sort()).toEqual(apiOrigin ? ['/api/page-opened/overview', '/api/page-opened/recommendations', '/api/page-opened/simple?visit=1'] : []);
+  expect([...new Set(counted.map(url => url.replace(apiOrigin, '')))].sort()).toEqual(apiOrigin ? ['/api/page-opened/overview', '/api/page-opened/recommendations', '/api/page-opened/simple?visit=1&came=landing%3Dsimple'] : []);
+  // How the visitor came is told once, for the wallet that was checked.
+  expect(came.map(body => Object.fromEntries(new URLSearchParams(body)))).toEqual(apiOrigin ? [{ address: combinedExample.address, landing: 'simple', page: 'overview', how: 'typed' }] : []);
   if (gaId) {
     expect(new Set(gaScripts)).toEqual(new Set([`https://www.googletagmanager.com/gtag/js?id=${gaId}`]));
     await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Risk assessment', exact: true }).click();

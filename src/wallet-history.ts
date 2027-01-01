@@ -2,6 +2,7 @@ import { isNetworkId } from './networks';
 import type { NetworkId, Position } from './types';
 import { liquidationScenario } from './liquidation';
 import { alertScopeKey, parsePositionAlertInput, type PositionAlerts } from './alert-rules';
+import { mergeWays, parseArrival, type Arrival, type Way } from './arrival';
 import { mergeRoomAlerts, parseRoomAlert, type RoomAlert } from './room-alerts';
 import { mergeHistorySchedule, parseHistorySchedule, type HistorySchedule } from './history-schedule';
 export interface ManualLiquidationPrices {
@@ -23,8 +24,8 @@ export interface RyskOpening {
 /** "Tell me when a limit is crossed or a position weakens": checked with the daily History rebuild. */
 /** Also the shape of "Watch all loans and coins of this wallet", checked every five minutes. */
 export interface LimitAlertPreference { enabled: boolean; /** When it was last changed. */ updatedAt: string }
-/** Where a wallet check came from. `claude-test-script`, `chatgpt-test-script`: our own scripts and tests, by the assistant that ran them. `marketoutlook`: the owner signed in on /marketoutlook to get the report. `other`: callers that do not identify themselves. */
-export const checkSources = ['web', 'marketoutlook', 'claude', 'chatgpt', 'claude-test-script', 'chatgpt-test-script', 'other'] as const;
+/** Where a wallet check came from. `claude-test-script`, `chatgpt-test-script`: our own scripts and tests, by the assistant that ran them. `marketoutlook`: the owner signed in on /marketoutlook to get the report. `admin`: the browser of whoever runs DeFiMon, known by /admin. `other`: callers that do not identify themselves. */
+export const checkSources = ['web', 'marketoutlook', 'claude', 'chatgpt', 'admin', 'claude-test-script', 'chatgpt-test-script', 'other'] as const;
 export type CheckSource = typeof checkSources[number];
 /** Latest check time per application. Private: kept in the saved file, never returned by the API. */
 export type CheckedFrom = Partial<Record<CheckSource, string>>;
@@ -32,8 +33,8 @@ export type CheckedFrom = Partial<Record<CheckSource, string>>;
 export const firstSources = [...checkSources, 'borrowers'] as const;
 export type FirstSource = typeof firstSources[number];
 /** Never changes once saved. Wallets saved before 29 Dec 2026 have none. Private, like CheckedFrom. */
-export interface FirstSeen { at: string; from: FirstSource }
-export interface SavedWallet { address: string; lastCheckedAt: string; firstSeen?: FirstSeen; checkedFrom?: CheckedFrom; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[]; limitAlerts?: LimitAlertPreference; loanAlerts?: LimitAlertPreference; /** Markets that are full, and the coins they are waited for with. */ roomAlerts?: RoomAlert[] }
+export interface FirstSeen { at: string; from: FirstSource; /** How that visitor reached DeFiMon, when it is known. */ came?: Arrival }
+export interface SavedWallet { address: string; lastCheckedAt: string; firstSeen?: FirstSeen; checkedFrom?: CheckedFrom; /** The ways people came who checked it, the latest first. Private, like CheckedFrom. */ ways?: Way[]; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[]; limitAlerts?: LimitAlertPreference; loanAlerts?: LimitAlertPreference; /** Markets that are full, and the coins they are waited for with. */ roomAlerts?: RoomAlert[] }
 export interface WalletHistoryFile { version: 1; wallets: SavedWallet[] }
 export interface WalletHistoryResponse {
   wallet: SavedWallet | null;
@@ -95,12 +96,19 @@ function mergeCheckedFrom(a: CheckedFrom = {}, b: CheckedFrom = {}): CheckedFrom
 }
 function parseFirstSeen(value: unknown): FirstSeen {
   const v = value as FirstSeen | null;
-  if (!v || typeof v !== 'object' || Array.isArray(v) || !only({ ...v }, ['at', 'from']) || !iso(v.at) || !firstSources.includes(v.from)) throw new Error('Invalid first wallet source.');
-  return { at: v.at, from: v.from };
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !only({ ...v }, ['at', 'from', 'came']) || !iso(v.at) || !firstSources.includes(v.from)) throw new Error('Invalid first wallet source.');
+  return { at: v.at, from: v.from, ...(v.came === undefined ? {} : { came: parseArrival(v.came) }) };
 }
+function parseWay(value: unknown): Way {
+  const v = value as Way | null;
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !only({ ...v }, ['from', 'came', 'first', 'last', 'days']) || !(checkSources as readonly string[]).includes(v.from) || !iso(v.first) || !iso(v.last) || !Number.isSafeInteger(v.days) || v.days < 1) throw new Error('Invalid way of arrival.');
+  return { from: v.from, came: parseArrival(v.came), first: v.first, last: v.last, days: v.days };
+}
+/** The same first visit is written again when more about it became known a moment later (server/wallet-history-store.ts). */
+const known = (f: FirstSeen) => (f.from === 'admin' ? 2 : 0) + (f.came ? 1 : 0);
 /** The earliest one. A record without it that was checked earlier shows the wallet is not new: a server that could not read the storage took it for new. */
 function mergeFirstSeen(a: SavedWallet, b: SavedWallet): FirstSeen | undefined {
-  const first = [a.firstSeen, b.firstSeen].filter(f => f !== undefined).sort((x, y) => x.at.localeCompare(y.at))[0];
+  const first = [a.firstSeen, b.firstSeen].filter(f => f !== undefined).sort((x, y) => x.at.localeCompare(y.at) || known(y) - known(x))[0];
   return first && [a, b].some(w => !w.firstSeen && w.lastCheckedAt < first.at) ? undefined : first;
 }
 function mergeWallet(a: SavedWallet, b: SavedWallet): SavedWallet {
@@ -116,7 +124,7 @@ function mergeWallet(a: SavedWallet, b: SavedWallet): SavedWallet {
   }
   const firstSeen = mergeFirstSeen(a, b);
   const latest = (x?: LimitAlertPreference, y?: LimitAlertPreference) => [x, y].filter(p => p !== undefined).sort((p, q) => p.updatedAt.localeCompare(q.updatedAt)).at(-1), limitAlerts = latest(a.limitAlerts, b.limitAlerts), loanAlerts = latest(a.loanAlerts, b.loanAlerts);
-  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, ...(firstSeen ? { firstSeen } : {}), ...(a.checkedFrom || b.checkedFrom ? { checkedFrom: mergeCheckedFrom(a.checkedFrom, b.checkedFrom) } : {}), manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}), ...(a.roomAlerts || b.roomAlerts ? { roomAlerts: mergeRoomAlerts(a.roomAlerts, b.roomAlerts) } : {}) };
+  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, ...(firstSeen ? { firstSeen } : {}), ...(a.checkedFrom || b.checkedFrom ? { checkedFrom: mergeCheckedFrom(a.checkedFrom, b.checkedFrom) } : {}), ...(a.ways || b.ways ? { ways: mergeWays(a.ways, b.ways) } : {}), manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}), ...(a.roomAlerts || b.roomAlerts ? { roomAlerts: mergeRoomAlerts(a.roomAlerts, b.roomAlerts) } : {}) };
 }
 export function mergeWalletHistory(a: WalletHistoryFile, b: WalletHistoryFile): WalletHistoryFile {
   const wallets = new Map<string, SavedWallet>();
@@ -132,7 +140,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
   const v = value as Record<string, unknown>;
   if (!only(v, ['version', 'wallets']) || v.version !== 1 || !Array.isArray(v.wallets)) return fail();
   const wallets = v.wallets.map(w => {
-    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'firstSeen', 'checkedFrom', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings', 'limitAlerts', 'loanAlerts', 'roomAlerts']) || w.roomAlerts !== undefined && !Array.isArray(w.roomAlerts) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
+    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'firstSeen', 'checkedFrom', 'ways', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings', 'limitAlerts', 'loanAlerts', 'roomAlerts']) || w.roomAlerts !== undefined && !Array.isArray(w.roomAlerts) || w.ways !== undefined && !Array.isArray(w.ways) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
     const manualLiquidationPrices = w.manualLiquidationPrices.map((p: any) => {
       if (!p || typeof p !== 'object' || !iso(p.updatedAt)) return fail();
       const { updatedAt, ...input } = p;
@@ -147,7 +155,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
     const ryskOpenings = w.ryskOpenings === undefined ? undefined : mergeRyskOpenings([], w.ryskOpenings.map(parseRyskOpening));
     const preference = (p: any): LimitAlertPreference | undefined => p === undefined ? undefined : !p || typeof p !== 'object' || !only(p, ['enabled', 'updatedAt']) || typeof p.enabled !== 'boolean' || !iso(p.updatedAt) ? fail() : { enabled: p.enabled, updatedAt: p.updatedAt };
     const limitAlerts = preference(w.limitAlerts), loanAlerts = preference(w.loanAlerts);
-    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen === undefined ? {} : { firstSeen: parseFirstSeen(w.firstSeen) }), ...(w.checkedFrom === undefined ? {} : { checkedFrom: parseCheckedFrom(w.checkedFrom) }), manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}), ...(w.roomAlerts ? { roomAlerts: w.roomAlerts.map(parseRoomAlert) } : {}) };
+    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen === undefined ? {} : { firstSeen: parseFirstSeen(w.firstSeen) }), ...(w.checkedFrom === undefined ? {} : { checkedFrom: parseCheckedFrom(w.checkedFrom) }), ...(w.ways === undefined ? {} : { ways: w.ways.map(parseWay) }), manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}), ...(limitAlerts ? { limitAlerts } : {}), ...(loanAlerts ? { loanAlerts } : {}), ...(w.roomAlerts ? { roomAlerts: w.roomAlerts.map(parseRoomAlert) } : {}) };
   });
   return mergeWalletHistory({ version: 1, wallets: [] }, { version: 1, wallets });
 }

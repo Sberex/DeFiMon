@@ -58,7 +58,7 @@ export const pluginTools: Record<string, string> = { get_portfolio: 'Plugin: wal
 export const featureOf = (method: string, path: string) => FEATURES.find(([rule]) => rule.test(`${method} ${path}`))?.[1] ?? null;
 
 /** Names of the sources for people. */
-export const sourceNames: Record<FirstSource, string> = { web: 'Website', marketoutlook: '2027 report page', claude: 'Claude', chatgpt: 'ChatGPT', other: 'Did not say', 'claude-test-script': 'Our tests (Claude)', 'chatgpt-test-script': 'Our tests (ChatGPT)', borrowers: 'Lists of borrowers' };
-/** Sources that our own work makes. All others can be a visitor, or the owner of DeFiMon. */
-export const ownWork: ReadonlySet<string> = new Set<FirstSource>(['claude-test-script', 'chatgpt-test-script', 'borrowers']);
+export const sourceNames: Record<FirstSource, string> = { web: 'Website', marketoutlook: '2027 report page', claude: 'Claude', chatgpt: 'ChatGPT', admin: 'You', other: 'Did not say', 'claude-test-script': 'Our tests (Claude)', 'chatgpt-test-script': 'Our tests (ChatGPT)', borrowers: 'Lists of borrowers' };
+/** Sources that our own work makes. All others can be a visitor, or the owner of DeFiMon in a browser that never opened /admin. */
+export const ownWork: ReadonlySet<string> = new Set<FirstSource>(['admin', 'claude-test-script', 'chatgpt-test-script', 'borrowers']);
 export const peopleSources = checkSources.filter((s): s is CheckSource => !ownWork.has(s));

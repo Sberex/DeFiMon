@@ -52,14 +52,14 @@ it('reports a wallet that was not saved, tries it again next time and never thro
 it('keeps addresses that reach the server without a check: rewards, names, the monitor and vaults', async () => {
   for (const path of [`/api/rewards/${a}`, `/api/portfolio/${a}?chain=base&initiator=monitor`]) {
     recordSeen.mockClear(); await fetch(new URL(path, origin));
-    await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a], 'other'));
+    await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a], 'other', { app: 'node' }));
   }
   recordSeen.mockClear(); await fetch(new URL('/api/ens/alice.eth', origin), { headers: { Origin: 'https://app.sberex.com' } });
   await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([b], 'web'));
   // The quote is refused for its missing action, before any network is asked. The wallet is kept all the same.
   recordSeen.mockClear();
   await fetch(new URL(`/api/morpho-vaults/ethereum/${b}/quote`, origin), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: a }) });
-  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a], 'other'));
+  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a], 'other', { app: 'node' }));
   expect(recordCheck).not.toHaveBeenCalled(); expect(cookbook).not.toHaveBeenCalled(); expect(testCase).not.toHaveBeenCalled();
   recordSeen.mockClear(); await fetch(new URL('/api/rewards/invalid', origin)); await new Promise(done => setTimeout(done, 50));
   expect(recordSeen).not.toHaveBeenCalled();

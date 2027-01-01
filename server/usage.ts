@@ -1,8 +1,8 @@
 import type express from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import config from '../config/config.json' with { type: 'json' };
+import { appName, arrivalFrom, NOT_SAID, wayName, type Arrival } from '../src/arrival.js';
 import { MARKET_OUTLOOK } from '../src/market-report.js';
-import { SITE } from '../src/site.js';
 import type { Portfolio } from '../src/types.js';
 import { addDay, emptyDay, featureOf, gmtDay, ownWork, parseUsage, pluginTools, usagePages, type Counts, type UsageDay, type UsageFile } from '../src/usage.js';
 import type { CheckSource } from '../src/wallet-history.js';
@@ -56,7 +56,8 @@ export function createUsage(drive: Drive | null = null, now: () => number = Date
         if (isNew && r.positions.some(x => x.assets.some(a => a.supplied > 0 || a.borrowed > 0))) plus(d.found, place(r));
       }
     },
-    opened(page: string, visit: boolean, from: string | null) { const d = today(); plus(d.pages, page); if (visit) { d.visits++; plus(d.from, from ?? 'Typed in, or not said'); } },
+    /** `came`: for a new visit, how it came. */
+    opened(page: string, visit: boolean, came: Arrival | null) { const d = today(); plus(d.pages, page); if (visit) { d.visits++; plus(d.from, came ? wayName(came) : NOT_SAID); } },
     /** `status` 0: the person left before the answer came. */
     answered(feature: string, status: number, ms: number) {
       const d = today(); if (!status) { plus(d.left, feature); return; } if (status === 429) { plus(d.busy, feature); return; } if (status >= 500) { plus(d.failed, feature); return; } if (status >= 400) return;
@@ -72,13 +73,15 @@ export function createUsage(drive: Drive | null = null, now: () => number = Date
   };
 }
 
-/** Where a visit came from: the name of a website, without the page. Null for none, our own, or nonsense. */
-export function refererName(value: unknown): string | null {
-  const name = typeof value === 'string' ? value.toLowerCase().replace(/^www\./, '') : ''; return /^(?=.{4,60}$)([a-z\d-]+\.)+[a-z]{2,24}$/.test(name) && name !== new URL(SITE).host ? name : null;
-}
+/** What a page of the website said about its visitor's way here. The app is taken from the browser's own name, never from the page. */
+export const arrivalOf = (req: express.Request, said: Record<string, unknown>): Arrival | null => arrivalFrom({ ...said, app: appName(req.get('User-Agent')), tool: undefined }, name => Object.hasOwn(usagePages, name));
+/** Requests that only tell something, and are never answered with more than "received". */
+export const tellingLimit = () => rateLimit({ windowMs: 60_000, limit: config.admin.pagesPerMinute, standardHeaders: false, legacyHeaders: false, keyGenerator: req => ipKeyGenerator(req.get('CF-Connecting-IP') ?? req.ip ?? 'unknown'), handler: (_req, res) => { res.sendStatus(204); } });
+/** Our own tests, jobs and alert monitor. */
+export const isOurWork = (req: express.Request, signIn: SignIn) => !!testScriptSource(req.headers) || signIn.isJob(req) || req.query.initiator === 'monitor';
 /** Watches what the website and the plugins ask for. Stands before every route, and never holds up or changes an answer. */
 export function countUsage(app: express.Express, usage: Usage, signIn: SignIn) {
-  const ours = (req: express.Request) => !!testScriptSource(req.headers) || signIn.isJob(req) || req.query.initiator === 'monitor';
+  const ours = (req: express.Request) => isOurWork(req, signIn);
   app.use(['/api', '/mcp'], (req, res, next) => {
     const began = performance.now(), path = req.originalUrl.split('?')[0]!, plugin = path.startsWith('/mcp');
     res.once('close', () => {
@@ -88,10 +91,9 @@ export function countUsage(app: express.Express, usage: Usage, signIn: SignIn) {
     });
     next();
   });
-  const limit = rateLimit({ windowMs: 60_000, limit: config.admin.pagesPerMinute, standardHeaders: false, legacyHeaders: false, keyGenerator: req => ipKeyGenerator(req.get('CF-Connecting-IP') ?? req.ip ?? 'unknown'), handler: (_req, res) => { res.sendStatus(204); } });
   // Sent by the public website each time a page is opened (src/count-page.ts). Nothing about the person is in it, and nothing is kept in the browser.
-  app.post('/api/page-opened/:page', limit, (req, res) => {
+  app.post('/api/page-opened/:page', tellingLimit(), (req, res) => {
     const page = String(req.params.page); res.setHeader('Cache-Control', 'no-store'); res.sendStatus(204);
-    if (Object.hasOwn(usagePages, page) && req.get('Origin') && !ours(req)) usage.opened(page, req.query.visit === '1', refererName(req.query.from));
+    if (Object.hasOwn(usagePages, page) && req.get('Origin') && !ours(req)) usage.opened(page, req.query.visit === '1', arrivalOf(req, { site: req.query.from, ...Object.fromEntries(new URLSearchParams(typeof req.query.came === 'string' ? req.query.came : '')) }));
   });
 }

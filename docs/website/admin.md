@@ -6,7 +6,8 @@ wallet and is in no menu, and search engines are asked to leave it out.
 
 | Tab | What it answers |
 | --- | --- |
-| Usage | How many visits, new wallets, checked wallets and wallets that came back, against the period before. Where new wallets came from, which pages were opened, which websites led there |
+| Usage | How many visits, new wallets, checked wallets and wallets that came back, against the period before. Where new wallets came from, which pages were opened, what led people there |
+| Sources | Each [website, app or post that brings people](where-people-come-from.md): its visits, the new wallets, how many came back and how many use alerts or History. The first page, how the address was given, and a maker of links for posts |
 | Wallets | Every saved wallet: first seen, where it came from, last check, what checked it, whether History or alerts are on |
 | What to improve | What stands out, in sentences. How often each feature was asked for, answered, refused as busy or not answered, how long it took, and who left before the answer. Protocols that could not be read, protocols people use, and the five largest ones DeFiMon can't read yet |
 | Protocols | Every protocol DeFiMon does not support, [found while wallets were rebuilt](../history/wallet-history-months.md): networks, wallets, transactions, money in and out, contracts. Resolved ones stay with their date. This was the public page `/protocols` until 1 January 2027 |
@@ -29,8 +30,8 @@ folder "DeFiMon usage", one file a month (`usage-2027-01.json`). The server adds
 
 | Count | What it is |
 | --- | --- |
-| Visits | The website was loaded. Somebody who comes twice is two visits |
-| Pages opened | The page sends its name, and with the first one the website that led there, without the page or the words that were searched |
+| Visits | The website was loaded, and not from another page of DeFiMon. Somebody who comes twice is two visits |
+| Pages opened | The page sends its name, and with the first one the website that led there, without the page or the words that were searched, and the words in the link that was followed |
 | New wallets | From `firstSeen` in the wallet history, known since 29 December 2026 |
 | Wallets checked | Wallets whose last check by people was in the period |
 | Came back | A wallet that people had checked on an earlier day was checked again. Once a day for each wallet and source |
@@ -42,8 +43,8 @@ Things to know when reading them:
 - **Visits, pages, features, protocols and "Came back" start with the day this was published.** Earlier days are empty, and a period that began before the
   first count is not compared with the one before.
 - Our own tests (`Claude-test-script`, `ChatGPT-test-script`), our jobs and the alert monitor are left out. New wallets from our tests can be added with a tick.
-- The website can't tell the owner from a visitor. A browser that opened `/admin` once is no longer counted as a visitor for visits and pages
-  (`defimon-not-counted` in its storage). Its wallet checks are.
+- The website can't tell the owner from a visitor in a browser that never opened this page. One that did is no longer counted as a visitor for visits and pages
+  (`defimon-not-counted` in its storage), and its wallet checks are marked "You". Its other requests still count under features.
 - A plugin's answer that says "could not be read" counts as an answer, because the connection worked.
 - Anybody can send a made-up count. `pagesPerMinute` limits it for one visitor, and only names the server knows are counted.
 
@@ -69,5 +70,6 @@ The file is public, and so is each change.
 | The tab Protocols | `src/UnsupportedProtocols.tsx` |
 | The routes, the jobs | `server/admin.ts`, shared types in `src/admin.ts` |
 | Counting | `server/usage.ts`, `src/usage.ts`, `src/count-page.ts` |
+| The tab Sources | [Where people come from](where-people-come-from.md) |
 | Reading and saving settings | `server/settings-file.ts` |
 | Tests | `tests/admin.test.ts`, `tests/usage.test.ts`, `tests/settings-file.test.ts`, `e2e/admin.spec.ts` |

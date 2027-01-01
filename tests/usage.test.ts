@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server/app.js';
 import { createSignIn, jobHeaders } from '../server/sign-in.js';
-import { createUsage, refererName, USAGE_FOLDER, usageName } from '../server/usage.js';
+import { createUsage, USAGE_FOLDER, usageName } from '../server/usage.js';
 import { createWalletHistoryStore } from '../server/wallet-history-store.js';
 import { example } from '../src/example.js';
 import { SITE } from '../src/site.js';
@@ -24,10 +24,10 @@ afterEach(() => { vi.restoreAllMocks(); });
 describe('the counts', () => {
   it('are added to one file a month, and a later save adds to the earlier one', async () => {
     let now = Date.parse('2027-01-31T23:00:00Z'); const d = drive(), u = createUsage(d, () => now);
-    u.opened('simple', true, 'x.com'); u.opened('history', false, null); u.check({ source: 'web', first: true, back: false }); now += 2 * HOUR; u.opened('simple', true, null);
+    u.opened('simple', true, { site: 'x.com' }); u.opened('history', false, null); u.check({ source: 'web', first: true, back: false }); now += 2 * HOUR; u.opened('simple', true, null);
     await u.flush(); expect([...d.all.keys()].sort()).toEqual(['usage-2027-01.json', 'usage-2027-02.json']); await u.flush(); expect(d.state.writes).toBe(2);
     u.opened('simple', false, null); await u.flush(); expect(d.file(usageName('2027-02-01')).days['2027-02-01']).toMatchObject({ visits: 1, pages: { simple: 2 }, from: { 'Typed in, or not said': 1 } });
-    const { days, saved } = await u.read(3); expect(saved).toBe(true); expect(days.map(x => [x.day, x.counts?.visits ?? null])).toEqual([['2027-01-30', null], ['2027-01-31', 1], ['2027-02-01', 1]]); expect(days[1]!.counts).toMatchObject({ pages: { simple: 1, history: 1 }, from: { 'x.com': 1 }, checks: { web: 1 }, wallets: { web: 1 }, back: {} });
+    const { days, saved } = await u.read(3); expect(saved).toBe(true); expect(days.map(x => [x.day, x.counts?.visits ?? null])).toEqual([['2027-01-30', null], ['2027-01-31', 1], ['2027-02-01', 1]]); expect(days[1]!.counts).toMatchObject({ pages: { simple: 1, history: 1 }, from: { X: 1 }, checks: { web: 1 }, wallets: { web: 1 }, back: {} });
   });
   it('wait when Drive does not answer, and none is counted twice', async () => {
     const d = drive(), now = Date.parse('2027-01-05T12:00:00Z'), u = createUsage(d, () => now); vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -50,9 +50,7 @@ describe('the counts', () => {
     u.portfolio(p); u.portfolio(p); u.portfolio({ ...p, address: B as `0x${string}` }); const c = (await u.read(1)).days[0]!.counts!; expect(Object.values(c.found).reduce((n, x) => n + x, 0)).toBe(used.length * 2); expect(Object.values(c.gaps)).toEqual([3]); expect(Object.keys(c.gaps)[0]).toMatch(/^.+ · [A-Z][a-z]+$/); expect(JSON.stringify(c)).not.toContain('0x');
   });
   it('fold names over a limit into "others", so that no file grows without end', () => { const d = emptyDay(), many = emptyDay(); for (let i = 0; i < 400; i++) many.from[`site-${i}.com`] = 1; addDay(d, many); expect(Object.keys(d.from)).toHaveLength(301); expect(d.from.others).toBe(100); });
-  it('name a website without its page, and nothing that is not one', () => {
-    expect(refererName('www.Google.com')).toBe('google.com'); expect(refererName('t.co')).toBe('t.co'); for (const bad of [new URL(SITE).host, 'localhost', '1.2.3.4', 'x.com/page', '<b>.com', `${'a'.repeat(80)}.com`, '', null, ['x.com']]) expect(refererName(bad)).toBeNull(); expect(USAGE_FOLDER).toBe('DeFiMon usage');
-  });
+  it('have a folder of their own', () => { expect(USAGE_FOLDER).toBe('DeFiMon usage'); });
   it('every rule for what people ask has a name of its own, and the first that fits counts', () => {
     expect(new Set(FEATURES.map(([, n]) => n)).size).toBe(FEATURES.length); expect(featureOf('GET', `/api/portfolio/${A}`)).toBe('Wallet check'); expect(featureOf('POST', `/api/wallet-history/${A}/rebuild`)).toBe('History rebuild started'); expect(featureOf('GET', '/api/health')).toBeNull(); expect(featureOf('GET', '/api/admin/usage')).toBeNull();
   });
@@ -92,6 +90,9 @@ describe('the server', () => {
   it('counts pages that the website names, and always gives the same answer', async () => {
     const { ask, counts } = await start(), from = { Origin: SITE };
     expect(await ask('/api/page-opened/simple?visit=1&from=www.google.com', 'POST', from)).toBe(204); for (const [path, headers] of [['simple', {}], ['nothing', from], ['constructor', from], ['simple', { ...from, 'User-Agent': 'Claude-test-script' }]] as [string, Record<string, string>][]) expect(await ask(`/api/page-opened/${path}`, 'POST', headers)).toBe(204);
-    expect(await ask('/api/page-opened/history', 'POST', from)).toBe(204); expect(await counts()).toMatchObject({ visits: 1, pages: { simple: 1, history: 1 }, from: { 'google.com': 1 } }); expect(Object.keys(usagePages)).toContain('simple');
+    expect(await ask('/api/page-opened/history', 'POST', from)).toBe(204); expect(await counts()).toMatchObject({ visits: 1, pages: { simple: 1, history: 1 }, from: { Google: 1 } }); expect(Object.keys(usagePages)).toContain('simple');
+    // The words of a link count on their own, and an app names itself in every request.
+    await ask(`/api/page-opened/simple?visit=1&came=${encodeURIComponent('site=reddit.com&source=Reddit&campaign=Launch')}`, 'POST', from); await ask('/api/page-opened/simple?visit=1&came=', 'POST', { ...from, 'User-Agent': 'Mozilla/5.0 Telegram-Android/11' });
+    expect(await counts()).toMatchObject({ visits: 3, from: { Google: 1, 'Reddit · launch': 1, Telegram: 1 } });
   });
 });

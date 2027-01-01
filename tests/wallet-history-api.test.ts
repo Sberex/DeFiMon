@@ -95,7 +95,7 @@ it('marks website checks as web, named test scripts by assistant and other direc
   await fetch(`${base}/api/portfolio/${example.address}?initiator=user`);
   expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'web');
   await fetch(`${base}/api/portfolio/${example.address}`);
-  expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'other');
+  expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'other', { app: 'node' });
   for (const [name, source, query] of [['Claude-test-script', 'claude-test-script', ''], ['ChatGPT-test-script', 'chatgpt-test-script', '?initiator=user']]) {
     await fetch(`${base}/api/portfolio/${example.address}${query}`, { headers: { 'User-Agent': name } });
     expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, source);
