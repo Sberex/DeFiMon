@@ -977,6 +977,8 @@
     "usageSaveMinutes": 10,
     "// pagesPerMinute": "Opened pages of one visitor counted in a minute. More are not counted",
     "pagesPerMinute": 30,
+    "// waysPerWallet": "Different ways people came that are kept for one wallet, such as Reddit, X or a link of yours. The oldest is dropped first",
+    "waysPerWallet": 10,
     "// requestsPerMinute": "Requests of the admin page answered in a minute",
     "requestsPerMinute": 60,
     "// jobsCacheMinutes": "GitHub is asked about our automatic jobs again after this long",

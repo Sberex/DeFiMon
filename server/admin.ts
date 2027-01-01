@@ -51,7 +51,7 @@ export function githubJobs({ token = () => process.env.COOKBOOK_GITHUB_TOKEN, fe
 }
 
 const alertsOn = (w: SavedWallet) => !!(w.limitAlerts?.enabled || w.loanAlerts?.enabled || w.roomAlerts?.some(a => a.enabled) || w.alerts?.some(a => { const r = presentRules(a.rules); return a.rules.rysk?.enabled || r.forcedSale || r.costsBelowPercent !== null || r.freeMoney || r.borrowMore; }));
-export const adminWallet = (w: SavedWallet): AdminWallet => ({ address: w.address, lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen ? { firstSeen: w.firstSeen } : {}), ...(w.checkedFrom ? { checkedFrom: w.checkedFrom } : {}), ...(w.historySchedule?.enabled ? { history: true as const } : {}), ...(alertsOn(w) ? { alerts: true as const } : {}) });
+export const adminWallet = (w: SavedWallet): AdminWallet => ({ address: w.address, lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen ? { firstSeen: w.firstSeen } : {}), ...(w.checkedFrom ? { checkedFrom: w.checkedFrom } : {}), ...(w.ways ? { ways: w.ways } : {}), ...(w.historySchedule?.enabled ? { history: true as const } : {}), ...(alertsOn(w) ? { alerts: true as const } : {}) });
 
 export interface AdminParts { gate: Gate; history?: WalletHistoryStore; usage: Usage; files: DataFiles | null; settings: SettingsFile; jobs: JobsReader; /** Has the list of protocols DeFiMon does not support. */ months?: WalletMonthsStore | null; now?: () => number }
 export function adminRouter({ gate, history, usage, files, settings, jobs, months, now = Date.now }: AdminParts): express.Router {

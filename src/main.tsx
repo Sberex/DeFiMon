@@ -67,7 +67,8 @@ import { apiUrl, liveApiMissing, liveApiMessage } from './api';
 import { SectionBoundary } from './SectionBoundary';
 import { aboutWallet, isWalletAddress, isWalletName, readWalletRoute, walletRouteSearch } from './wallet-route';
 import { initAnalytics, trackPageView } from './analytics';
-import { countPage } from './count-page';
+import type { How } from './arrival';
+import { countPage, tellArrival } from './count-page';
 import { ConsentBanner } from './ConsentBanner';
 import { ProtocolLogo } from './ProtocolLogo';
 import { portfolioMonth, positionMonthApr } from './month-figure';
@@ -402,6 +403,8 @@ function App({ notice }: { notice?: React.ReactNode } = {}) {
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);
   const nameLookup = useRef<AbortController | null>(null);
+  /** How the address on screen got here. After /marketoutlook the page opens with the wallet that signed in. */
+  const how = useRef<How>(notice ? 'wallet' : 'link');
   const [walletName, setWalletName] = useState<{ name: string; address: string } | null>(null);
   useEffect(() => {
     const next = walletRouteSearch(window.location.search, { wallet: routeWallet, section: activeSection, tokens: customTokens });
@@ -424,7 +427,7 @@ function App({ notice }: { notice?: React.ReactNode } = {}) {
     event?.preventDefault();
     const wanted = input.trim();
     if (!isWalletAddress(wanted) && !isWalletName(wanted)) { setError('Enter a valid wallet address (0x followed by 40 letters and numbers) or an ENS name such as vitalik.eth.'); return; }
-    await searchWallet(wanted);
+    how.current = isWalletAddress(wanted) ? 'typed' : 'name'; await searchWallet(wanted);
   }
 
   function addToken(event: React.FormEvent) {
@@ -448,7 +451,7 @@ function App({ notice }: { notice?: React.ReactNode } = {}) {
   return <AppShell active={activeSection} onSection={setActiveSection} toolbar={predictions ? <span className="prediction-toolbar">Market research · Read only</span> : <section className="search-panel" aria-label="Wallet lookup">{liveApiMissing && <p className="notice" role="status">{liveApiMessage}</p>}<form onSubmit={search}><label htmlFor="address">Wallet address</label><div className="search-row"><span className="search-icon" aria-hidden="true">⌕</span><input id="address" name="address" value={input} onChange={e => setInput(e.target.value)} placeholder="0x… or name.eth" autoCapitalize="none" autoComplete="off" spellCheck={false} aria-describedby={error ? 'search-error' : undefined} /><button disabled={loading} type="submit">{loading ? 'Reading all networks…' : 'Check wallet'}<span aria-hidden="true"> <Arrow /></span></button></div></form>{data && !demo && <button type="button" className="secondary toolbar-refresh" onClick={() => { setInput(loadedName ?? data.address); void searchAddress(data.address); }}>Refresh</button>}<div className="toolbar-context" aria-live="polite"><strong>{loading ? 'Checking' : !data ? error ? 'Unavailable' : 'No wallet loaded' : demo ? 'Illustrative example' : partialCoverage ? 'Partial coverage' : 'Checked'}</strong>{data && <small>{demo ? 'Fictional balances and rates' : `${checked}/${data.protocols.length} protocol readers · ${new Date(data.updatedAt).toLocaleTimeString()}`}</small>}</div>{data && <button type="button" className="text-button" onClick={() => { setActiveSection('overview'); requestAnimationFrame(() => { const el = document.getElementById('data-details') as HTMLDetailsElement | null; if(el) { el.open = true; el.scrollIntoView({block:'start'}); } }); }}>Data details</button>}{error && <p id="search-error" role="alert" className="error">{error}</p>}</section>}>
     {notice}
     {!predictions && <>
-    {privateWallet && !data && !loading && <PrivateWallet key={privateWallet} address={privateWallet} onSignedIn={() => { void searchWallet(privateWallet); }} />}
+    {privateWallet && !data && !loading && <PrivateWallet key={privateWallet} address={privateWallet} onSignedIn={() => { how.current = 'wallet'; void searchWallet(privateWallet); }} />}
     {!data && !loading && !privateWallet && <section className="institutional-welcome">{activeSection === 'simple' ? <><h2>Your DeFi money in plain words.</h2><p className="simple-note">{simpleViewNote} Enter a wallet address or ENS name above to see yours.</p></> : <><h2>A clear view of your on-chain portfolio.</h2><p>Inspect equity, estimated income, debt exposure and native liquidation risk across supported networks.</p></>}<p>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad · Avalanche · HyperEVM · Robinhood Chain · Polygon · Optimism</p><div className="search-help"><span id="address-help">Checks Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM, Robinhood Chain, Polygon and Optimism together. Enter an address or an ENS name such as vitalik.eth.</span></div></section>}
     <div className="lookup-disclosures"><button className="text-button" onClick={showExample}>Explore an example <Arrow /></button><p className="privacy">Read-only · No wallet needed · Public Cookbook snapshots</p>
     <p className="cookbook-disclosure">Wallet checks save qualifying lending positions with Health factor above 1 and APR above {cookbookMinimumAprPercent}% ({cookbookSavingsEthMinimumAprPercent}% for Savings ETH supply with ETH borrow, {cookbookSavingsBtcMinimumAprPercent}% for Savings BTC supply with BTC borrow) to the public Cookbook, including their source wallet and snapshot time.</p><details className="custom-tokens"><summary>Advanced · Add another token</summary><p>Common tokens are checked automatically. Add a token contract to check others on a supported network.</p><form className="token-form" onSubmit={addToken}><label>Token network<select value={tokenNetwork} onChange={e => setTokenNetwork(e.target.value as NetworkId)}>{networkOrder.map(network => <option key={network} value={network}>{networkNames[network]}</option>)}</select></label><label>Token contract address<input value={tokenInput} onChange={e => setTokenInput(e.target.value)} placeholder="0x…" spellCheck={false} /></label><button type="submit">Add token</button></form>{tokenError && <p className="error" role="alert">{tokenError}</p>}{customTokens.map(token => <div className="added-token" key={`${token.network}:${token.address}`}><span>{networkNames[token.network]} · {token.address.slice(0, 8)}…{token.address.slice(-6)}</span><button type="button" onClick={() => { const next = customTokens.filter(t => t !== token); setCustomTokens(next); if (data && !demo) void searchAddress(data.address, next); }}>Remove</button></div>)}</details></div>
@@ -509,6 +512,7 @@ function App({ notice }: { notice?: React.ReactNode } = {}) {
     // Refresh the displayed wallet even if the search input has been edited.
     nameLookup.current?.abort(); controller.current?.abort(); const request = new AbortController(); controller.current = request;
     setRouteWallet(address); setCopyStatus(''); setLoading(true); setError(''); setData(null); setDemo(false); setRewards(null); setRewardsLoading(true); setPrivateWallet(null);
+    tellArrival(address, how.current);
     const rewardsLookup = (async () => {
       try {
         const response = await walletFetch(address, `/api/rewards/${address}`, { signal: request.signal });

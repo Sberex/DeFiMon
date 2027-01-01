@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {formatUnits,parseUnits,getAddress,zeroAddress,type Address,type Hex} from 'viem';
 import {apiUrl} from './api';
+import {tellArrival} from './count-page';
 import {networkNames,networkExplorers} from './networks';
 import {parseVaultPage,vaultDeployments,vaultPageHref,type VaultActionSnapshot,type VaultActionQuote} from './morpho-vault-actions';
 import {checkWalletContext,sendVaultTransaction,changeWalletNetwork,validateVaultQuote,vaultWalletError,type VaultWalletProvider} from './vault-wallet';
@@ -39,7 +40,7 @@ function VaultPage({network,vault}:NonNullable<ReturnType<typeof parseVaultPage>
   return()=>{provider.removeListener?.('accountsChanged',accounts);provider.removeListener?.('chainChanged',chains);provider.removeListener?.('disconnect',disconnected);};
  },[provider]);
  useEffect(()=>{const request=new AbortController();generation.current++;setQuote(null);setLoading(true);setError('');
-  const path=`/api/morpho-vaults/${network}/${vault}${account?`?account=${account}`:''}`;
+  const path=`/api/morpho-vaults/${network}/${vault}${account?`?account=${account}`:''}`;if(account)tellArrival(account,'wallet');
   void (account?walletFetch(account,path,{signal:request.signal}):fetch(apiUrl(path),{signal:request.signal})).then(jsonResponse).then((s:VaultActionSnapshot)=>{if(s.network!==network||!same(s.vault,vault)||s.chainId!==d.chainId||!same(s.bundle,d.bundle))throw Error('The vault response did not match this page.');if(!request.signal.aborted)setSnapshot(s);}).catch(e=>{if(!request.signal.aborted){setSnapshot(null);setError(e.message==='Failed to fetch'?'Vault data could not be loaded. Retry shortly.':e.message);}}).finally(()=>{if(!request.signal.aborted)setLoading(false);});
   return()=>request.abort();
  },[network,vault,account,signedIn,refresh,d.chainId,d.bundle]);

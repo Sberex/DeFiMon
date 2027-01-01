@@ -1,6 +1,9 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import type { AdminUsage, AdminWallet } from './admin';
-import { addDay, emptyDay, gmtDay, ownWork, peopleSources, sourceNames, usagePages, type Counts, type UsageDay } from './usage';
+import { howNames, placeName, wayName } from './arrival';
+import { MARKET_OUTLOOK } from './market-report';
+import type { FirstSeen } from './wallet-history';
+import { addDay, emptyDay, gmtDay, ownWork, peopleSources, pluginTools, sourceNames, usagePages, type Counts, type UsageDay } from './usage';
 /** The figures of the admin page, worked out from what the server sends (docs/website/admin.md). */
 const DAY = 86_400_000, NOTED = '2026-12-29';
 export type Row = { name: string; n: number };
@@ -12,21 +15,40 @@ export const isOurs = (w: AdminWallet) => w.firstSeen ? ownWork.has(w.firstSeen.
 /** The latest check by somebody who was not one of our tests. */
 export const lastByPeople = (w: AdminWallet): string | null => peopleSources.map(s => w.checkedFrom?.[s]).filter(at => at !== undefined).sort().at(-1) ?? null;
 
+const pageNames: Record<string, string> = { ...usagePages, /* A public page until 1 January 2027. */ protocols: 'Unsupported protocols' };
+/** Adds up under the names people see: `t.co` and `x.com` are both X. A name that stands already for people stays as it is. */
+const named = (counts: Counts, name: (key: string) => string): Counts => Object.entries(counts).reduce<Counts>((all, [key, n]) => { const to = name(key); all[to] = (all[to] ?? 0) + n; return all; }, {});
+const byWebsite = (from: FirstSeen['from']) => from === 'web' || from === MARKET_OUTLOOK;
+/** What brought a new wallet, in the same words as its visit, so that the two can stand in one row. */
+export const broughtBy = (f: FirstSeen): string => byWebsite(f.from) ? f.came ? wayName(f.came) : 'Website, not known how' : f.from === 'other' && f.came?.app ? `${sourceNames.other} · ${f.came.app}` : f.from === 'claude' || f.from === 'chatgpt' ? `${sourceNames[f.from]} plugin` : sourceNames[f.from];
+/** The rest that is known about it, for a second line. */
+export const moreAbout = ({ came: c, from }: FirstSeen): string => c ? [[c.medium, c.content, c.term].filter(Boolean).join(', '), c.source && c.site && placeName(c.site) !== placeName(c.source) ? `from ${placeName(c.site)}` : '', c.app && (c.source || c.site) ? `in ${c.app}` : from === 'claude' || from === 'chatgpt' ? c.app : '', c.landing && `first page: ${pageNames[c.landing] ?? c.landing}`, c.page && c.page !== c.landing ? `address given on: ${pageNames[c.page] ?? c.page}` : '', c.how && howNames[c.how], c.tool && (pluginTools[c.tool] ?? c.tool)].filter(Boolean).join(' · ') : '';
+/** One row of "What brings people". `visits`: null where DeFiMon is asked by a program and nobody opens the website. */
+export interface WayRow { name: string; visits: number | null; wallets: number; /** Checked by people again on a later day. */ back: number; /** Has alerts or the daily History on. */ on: number }
+function wayRows(from: Counts, fresh: readonly AdminWallet[]): WayRow[] {
+  const rows = new Map<string, WayRow>(), row = (name: string, visits: number | null) => { let r = rows.get(name); if (!r) rows.set(name, r = { name, visits, wallets: 0, back: 0, on: 0 }); return r; };
+  for (const [name, n] of Object.entries(from)) row(name, 0).visits = n;
+  for (const w of fresh) { const r = row(broughtBy(w.firstSeen!), byWebsite(w.firstSeen!.from) && w.firstSeen!.came ? 0 : null); r.wallets++; if ((lastByPeople(w)?.slice(0, 10) ?? '') > w.firstSeen!.at.slice(0, 10)) r.back++; if (w.history || w.alerts) r.on++; }
+  return [...rows.values()].sort((a, b) => b.wallets - a.wallets || (b.visits ?? 0) - (a.visits ?? 0) || a.name.localeCompare(b.name));
+}
+
 export interface Figures {
   visits: number; newWallets: number; checked: number; back: number;
   /** Against the period before. Null when that one was not counted in full. */ visitsBefore: number | null; newBefore: number | null; backBefore: number | null;
   perDay: { day: string; n: number }[]; bySource: Row[]; pages: Row[]; from: Row[];
+  /** What brought visitors and new wallets, without our own tests. */ ways: WayRow[]; /** First page and way of giving the address, of the new wallets for which it is known. */ landings: Row[]; hows: Row[];
   /** The first day of the period with counts, when it did not begin with one. */ countedFrom: string | null; /** All days of the period together. */ all: UsageDay;
 }
 export function figures(usage: AdminUsage, wallets: readonly AdminWallet[], period: number, withOurs: boolean, now = Date.parse(usage.at)): Figures {
   const days = daysOf(now, period), earlier = daysOf(now, period, 1), counts = new Map(usage.days.map(d => [d.day, d.counts])), firstCounted = usage.days.find(d => d.counts)?.day ?? null;
   const total = (list: string[]) => list.reduce((all, day) => addDay(all, counts.get(day) ?? emptyDay()), emptyDay()), all = total(days), before = firstCounted && firstCounted <= earlier[0]! ? total(earlier) : null;
-  const fresh = (list: string[]) => wallets.filter(w => { const at = w.firstSeen?.at.slice(0, 10); return at && at >= list[0]! && at <= list.at(-1)! && (withOurs || !ownWork.has(w.firstSeen!.from)); });
+  const fresh = (list: string[], ours = withOurs) => wallets.filter(w => { const at = w.firstSeen?.at.slice(0, 10); return at && at >= list[0]! && at <= list.at(-1)! && (ours || !ownWork.has(w.firstSeen!.from)); });
   const now_ = fresh(days), sources: Counts = {}, each = new Map(days.map(day => [day, 0])); for (const w of now_) { sources[w.firstSeen!.from] = (sources[w.firstSeen!.from] ?? 0) + 1; const at = w.firstSeen!.at.slice(0, 10); each.set(at, each.get(at)! + 1); }
+  const people = fresh(days, false), led = named(all.from, placeName), count = (key: 'landing' | 'how') => people.reduce<Counts>((n, w) => { const v = w.firstSeen!.came?.[key]; if (v) n[v] = (n[v] ?? 0) + 1; return n; }, {});
   const checked = wallets.filter(w => { const at = withOurs && w.checkedFrom ? Object.values(w.checkedFrom).sort().at(-1) : lastByPeople(w); return !!at && at.slice(0, 10) >= days[0]!; }).length;
   return {
     visits: all.visits, newWallets: now_.length, checked, back: sum(all.back, peopleSources), visitsBefore: before?.visits ?? null, newBefore: earlier[0]! >= NOTED ? fresh(earlier).length : null, backBefore: before ? sum(before.back, peopleSources) : null,
-    perDay: [...each].map(([day, n]) => ({ day, n })), bySource: ranked(sources, sourceNames), pages: ranked(all.pages, { ...usagePages, /* A public page until 1 January 2027. */ protocols: 'Unsupported protocols' }), from: ranked(all.from), countedFrom: firstCounted && firstCounted > days[0]! ? firstCounted : null, all,
+    perDay: [...each].map(([day, n]) => ({ day, n })), bySource: ranked(sources, sourceNames), pages: ranked(all.pages, pageNames), from: ranked(led), ways: wayRows(led, people), landings: ranked(count('landing'), pageNames), hows: ranked(count('how'), howNames), countedFrom: firstCounted && firstCounted > days[0]! ? firstCounted : null, all,
   };
 }
 export interface FeatureRow { name: string; used: number; busy: number; failed: number; left: number; asked: number; average: number | null; slowest: number | null }

@@ -17,6 +17,7 @@ does not come back. DeFiMon can't tell a new person from one who came before the
 **What is saved.** In the private [wallet history](../operations/data-files.md#wallet-checks-and-manual-prices): `checkedFrom.marketoutlook` is the
 last time the wallet signed in or asked for the report there. `firstSeen.from` is `marketoutlook` when DeFiMon did not know the wallet before. So the
 new people the report brought are the wallets with that `firstSeen`. Simple view then checks the wallet, which adds `web` beside it.
+`firstSeen.came` says [what led that person to the page](where-people-come-from.md), for example the post whose link they followed.
 A [private wallet](../operations/wallet-sign-in.md#private-wallets) gets the report and is not marked.
 
 **Where the PDF is.** In the private Google Drive folder "DeFiMon reports", never in this public repository. The server keeps it in memory for a day.

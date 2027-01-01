@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from './api';
 import { CookieSettingsButton } from './ConsentBanner';
+import { tellArrival } from './count-page';
 import { MARKET_OUTLOOK, MARKET_REPORT, type ReportLink } from './market-report';
 import { SignInButton } from './SignIn';
 import { rememberOffer } from './report-offer';
@@ -18,7 +19,7 @@ export function MarketOutlookPage({ onDone }: { onDone: (address: string, link: 
   const { ready, others } = useOwner(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), gone = useRef(false);
   useEffect(() => { gone.current = false; rememberOffer(); const before = document.title; document.title = `${MARKET_REPORT.title} · DeFiMon`; return () => { gone.current = true; document.title = before; }; }, []);
   async function get(address: string) {
-    setBusy(true); setProblem('');
+    setBusy(true); setProblem(''); tellArrival(address, 'wallet');
     try {
       const r = await walletFetch(address, `/api/market-report/${address}`, { cache: 'no-store' }), body = await r.json().catch(() => ({})) as Partial<ReportLink> & { error?: string };
       if (gone.current) return; if (!r.ok || !body.path) throw new Error(r.status === 401 ? 'Your sign-in has ended. Sign in again to get the report.' : body.error);
@@ -39,7 +40,7 @@ export function MarketOutlookPage({ onDone }: { onDone: (address: string, link: 
           <SignInButton key="sign-in" address={null} label={last ? 'Use another wallet' : 'Sign in with wallet to get the report'} page={{ path: `/${MARKET_OUTLOOK}`, name: MARKET_OUTLOOK, onSignedIn: address => { void get(address); } }} /></>}</div>
         {problem && <p role="alert" className="error">{problem}</p>}
         <p>You sign a short text to show that the wallet is yours. It is not a transaction, costs nothing and moves no coins. Then the download starts, and DeFiMon shows you your wallet in plain words.</p>
-        <p className="market-outlook-small">DeFiMon saves the address of your wallet and that it came from this page. Lending positions with a high return may appear in the public Cookbook with the address. <a href={`${BASE}privacy.html`}>Privacy policy</a></p>
+        <p className="market-outlook-small">DeFiMon saves the address of your wallet, that it came from this page and what led you here. Lending positions with a high return may appear in the public Cookbook with the address. <a href={`${BASE}privacy.html`}>Privacy policy</a></p>
         <p className="market-outlook-small">The forecasts are estimates of a model and can be wrong. Not financial advice. <CookieSettingsButton /></p></div>
     </div></main></div>;
 }

@@ -78,7 +78,7 @@ describe('the figures', () => {
   ];
   it('count new, checked and returned wallets, without our own tests unless asked', () => {
     const u = usage({ '2027-01-27': day({ visits: 4 }), '2027-02-04': day({ visits: 3, back: { web: 1, 'claude-test-script': 9 }, pages: { simple: 2, history: 5 }, from: { 'x.com': 1 } }), '2027-02-10': day({ visits: 2, back: { claude: 2 } }) }), f = figures(u, wallets, 7, false);
-    expect(f).toMatchObject({ visits: 5, visitsBefore: 0, newWallets: 1, newBefore: 1, checked: 1, back: 3, backBefore: 0, bySource: [{ name: 'Website', n: 1 }], pages: [{ name: 'History', n: 5 }, { name: 'Simple view', n: 2 }], from: [{ name: 'x.com', n: 1 }], countedFrom: null }); expect(f.perDay).toHaveLength(7); expect(f.perDay.filter(d => d.n)).toEqual([{ day: '2027-02-09', n: 1 }]);
+    expect(f).toMatchObject({ visits: 5, visitsBefore: 0, newWallets: 1, newBefore: 1, checked: 1, back: 3, backBefore: 0, bySource: [{ name: 'Website', n: 1 }], pages: [{ name: 'History', n: 5 }, { name: 'Simple view', n: 2 }], from: [{ name: 'X', n: 1 }], countedFrom: null }); expect(f.perDay).toHaveLength(7); expect(f.perDay.filter(d => d.n)).toEqual([{ day: '2027-02-09', n: 1 }]);
     expect(figures(u, wallets, 7, true)).toMatchObject({ newWallets: 2, checked: 3 });
     // A period that was not counted from its first day says so, and is not compared.
     expect(figures(u, wallets, 30, false)).toMatchObject({ visits: 9, countedFrom: '2027-01-27', visitsBefore: null, newBefore: null });

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import parameters from '../config/config.json' with { type: 'json' };
 import { parseSetting, sameSetting, settingGroups, settingText, type AdminService, type AdminSettings, type AdminUsage, type AdminWallet, type AdminWallets, type SettingChange, type SettingRow, type SettingValue } from './admin';
-import { featureRows, figures, isOurs, lastByPeople, ranked, standsOut, type Figures, type Row } from './admin-figures';
+import { wayName } from './arrival';
+import { broughtBy, moreAbout, featureRows, figures, isOurs, lastByPeople, ranked, standsOut, type Figures, type Row } from './admin-figures';
 import { NOT_COUNTED } from './count-page';
+import { PostLink } from './PostLink';
 import { SignInButton } from './SignIn';
 import { signOut, useOwner, walletFetch } from './sign-in';
 import type { UnsupportedProtocolsFile } from './unsupported-protocols';
@@ -33,7 +35,7 @@ function usePart<T>(wallet: string, path: string, round: number) {
 const Problem = ({ text }: { text: string }) => text ? <p role="alert" className="error">{text}</p> : null;
 const Waiting = ({ part, name }: { part: { data: unknown; problem: string }; name: string }) => part.problem ? <Problem text={part.problem} /> : part.data ? null : <p role="status">Loading {name}…</p>;
 
-const TABS = { usage: 'Usage', wallets: 'Wallets', improve: 'What to improve', protocols: 'Protocols', settings: 'Settings', server: 'Server' } as const;
+const TABS = { usage: 'Usage', sources: 'Sources', wallets: 'Wallets', improve: 'What to improve', protocols: 'Protocols', settings: 'Settings', server: 'Server' } as const;
 type Tab = keyof typeof TABS;
 const tabNow = (): Tab => { const t = window.location.hash.slice(1); return Object.hasOwn(TABS, t) ? t as Tab : 'usage'; };
 
@@ -69,9 +71,10 @@ function Admin({ wallet }: { wallet: string }) {
   return <><div className="admin-heading"><h1>Admin</h1><button type="button" className="secondary" onClick={() => setRound(n => n + 1)}>Refresh</button></div>
     <div className="admin-tabs" role="tablist" aria-label="Admin" onKeyDown={keys}>{(Object.keys(TABS) as Tab[]).map(t => <button key={t} ref={b => { buttons.current[t] = b; }} type="button" role="tab" id={`tab-${t}`} aria-selected={tab === t} aria-controls="admin-panel" tabIndex={tab === t ? 0 : -1} onClick={() => open(t)}>{TABS[t]}</button>)}</div>
     <div id="admin-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-      {(tab === 'usage' || tab === 'improve') && <div className="admin-filters"><label>Period<select value={period} onChange={e => setPeriod(Number(e.target.value))}>{[7, 30, 90].map(n => <option key={n} value={n}>Last {n} days</option>)}</select></label>
+      {(tab === 'usage' || tab === 'sources' || tab === 'improve') && <div className="admin-filters"><label>Period<select value={period} onChange={e => setPeriod(Number(e.target.value))}>{[7, 30, 90].map(n => <option key={n} value={n}>Last {n} days</option>)}</select></label>
         {tab === 'usage' && <label className="admin-check"><input type="checkbox" checked={withOurs} onChange={e => setWithOurs(e.target.checked)} />Count wallets from our own tests too</label>}</div>}
       {tab === 'usage' && (f ? <Usage f={f} period={period} saved={usage.data!.saved} /> : <><Waiting part={usage} name="the counts" /><Waiting part={wallets} name="the wallets" /></>)}
+      {tab === 'sources' && (f ? <Sources f={f} /> : <><Waiting part={usage} name="the counts" /><Waiting part={wallets} name="the wallets" /></>)}
       {tab === 'wallets' && (wallets.data ? <Wallets data={wallets.data} /> : <Waiting part={wallets} name="the wallets" />)}
       {tab === 'improve' && (f ? <Improve f={f} wallet={wallet} round={round} onProtocols={() => open('protocols')} /> : <><Waiting part={usage} name="the counts" /><Waiting part={wallets} name="the wallets" /></>)}
       {tab === 'protocols' && <Protocols wallet={wallet} round={round} />}
@@ -114,9 +117,19 @@ function Usage({ f, period, saved }: { f: Figures; period: number; saved: boolea
       <Tile name="Wallets checked" n={f.checked} before={null} period={period} note="Different wallets, old and new" />
       <Tile name="Came back" n={f.back} before={f.backBefore} period={period} note="Checked again on a later day, once a day for each wallet" /></div>
     <div className="admin-grid"><Card title="New wallets each day">{f.newWallets ? <Columns rows={f.perDay} what="New wallets" /> : <p className="admin-empty">No new wallets in this period.</p>}</Card>
-      <Card title="Where new wallets came from" note="The website can be a visitor or you: DeFiMon can’t tell them apart."><Bars rows={f.bySource} empty="No new wallets in this period." /></Card>
+      <Card title="Where new wallets came from" note="Your own checks are left out in each browser in which you have opened this page."><Bars rows={f.bySource} empty="No new wallets in this period." /></Card>
       <Card title="Pages people opened"><Bars rows={f.pages} empty="Nothing counted in this period yet." /></Card>
-      <Card title="Websites that led people here"><Bars rows={f.from} empty="Nothing counted in this period yet." /></Card></div></>;
+      <Card title="What led people here" note="Visits. The tab Sources shows which of them brought wallets."><Bars rows={f.from} empty="Nothing counted in this period yet." /></Card></div></>;
+}
+
+const share = (n: number, of: number) => <>{count(n)}{of > 0 && n > 0 && <small> {Math.round(n / of * 100)}%</small>}</>;
+function Sources({ f }: { f: Figures }) {
+  const known = f.ways.length > 0;
+  return <><Card title="What brings people" note="Visits are counted when the website opens. A new wallet counts for what led its first visitor here, and “Came back” means that people checked it again on a later day.">{known ? <div className="table-wrap admin-table admin-brought"><table><caption className="sr-only">What brings people</caption><thead><tr><th scope="col">What led here</th><th scope="col" className="n">Visits</th><th scope="col" className="n">New wallets</th><th scope="col" className="n">Came back</th><th scope="col" className="n">Use alerts or History</th></tr></thead>
+      <tbody>{f.ways.map(r => <tr key={r.name}><td>{r.name}</td><td className="n">{r.visits === null ? '—' : count(r.visits)}</td><td className="n">{count(r.wallets)}</td><td className="n">{share(r.back, r.wallets)}</td><td className="n">{share(r.on, r.wallets)}</td></tr>)}</tbody></table></div> : <p className="admin-empty">Nothing counted in this period yet.</p>}</Card>
+    <div className="admin-grid"><Card title="First page they opened" note="Of the visitors who brought a new wallet."><Bars rows={f.landings} empty="Not known for any new wallet in this period yet." /></Card>
+      <Card title="How they gave the address" note="A link with the address in it was often sent by somebody who uses DeFiMon."><Bars rows={f.hows} empty="Not known for any new wallet in this period yet." /></Card></div>
+    <Card title="Make a link for a post" note="Most apps don’t say that they led somebody here. A link made here does: its visits and wallets get a row of their own above."><PostLink /></Card></>;
 }
 
 type WalletSort = 'first' | 'last';
@@ -128,13 +141,13 @@ function Wallets({ data }: { data: AdminWallets }) {
     return data.wallets.filter(w => (source === 'all' || (source === 'people' ? lastByPeople(w) || (w.firstSeen && !ownWork.has(w.firstSeen.from)) : source === 'ours' ? isOurs(w) : source === 'watched' ? w.history || w.alerts : w.firstSeen?.from === source || w.checkedFrom?.[source as 'web'])) && (!q || w.address.includes(q))).sort((a, b) => when(b).localeCompare(when(a)) || a.address.localeCompare(b.address));
   }, [data, source, query, sort]);
   const head = (id: WalletSort, name: string) => <th scope="col" aria-sort={sort === id ? 'descending' : undefined}><button type="button" className="admin-sort" onClick={() => setSort(id)}>{name}{sort === id && <span aria-hidden="true"> ↓</span>}</button></th>;
-  return <><p>{count(data.wallets.length)} saved wallets. {count(ours)} came only from our own tests, and {count(unknown)} are from the time before sources were noted.</p>
-    <div className="admin-filters"><label>Show<select value={source} onChange={e => { setSource(e.target.value); setMost(50); }}><option value="people">Checked by people</option>{(['web', 'marketoutlook', 'claude', 'chatgpt', 'other'] as const).map(s => <option key={s} value={s}>{sourceNames[s]}</option>)}<option value="watched">With History or alerts on</option><option value="ours">Only our own tests</option><option value="all">All</option></select></label>
+  return <><p>{count(data.wallets.length)} saved wallets. {count(ours)} came only from our own tests and your own checks, and {count(unknown)} are from the time before sources were noted.</p>
+    <div className="admin-filters"><label>Show<select value={source} onChange={e => { setSource(e.target.value); setMost(50); }}><option value="people">Checked by people</option>{(['web', 'marketoutlook', 'claude', 'chatgpt', 'other'] as const).map(s => <option key={s} value={s}>{sourceNames[s]}</option>)}<option value="watched">With History or alerts on</option><option value="ours">Only our own tests and your checks</option><option value="all">All</option></select></label>
       <label>Address<input value={query} onChange={e => setQuery(e.target.value)} placeholder="0x…" autoCapitalize="none" spellCheck={false} /></label></div>
     <p role="status">{count(rows.length)} {rows.length === 1 ? 'wallet' : 'wallets'}</p>
     {rows.length > 0 && <div className="table-wrap admin-table"><table><caption className="sr-only">Saved wallets</caption><thead><tr><th scope="col">Wallet</th>{head('first', 'First seen')}<th scope="col">Came from</th>{head('last', 'Last check')}<th scope="col">Checked from</th><th scope="col">Turned on</th></tr></thead>
-      <tbody>{rows.slice(0, most).map(w => <tr key={w.address}><td><a href={`${BASE}?wallet=${w.address}`} target="_blank" rel="noreferrer" title={w.address}><code>{short(w.address)}</code></a></td><td className="when">{w.firstSeen ? date(w.firstSeen.at) : 'Not noted'}</td><td>{w.firstSeen ? sourceNames[w.firstSeen.from] : 'Not noted'}</td><td className="when">{date((source === 'people' ? lastByPeople(w) : null) ?? w.lastCheckedAt)}</td>
-        <td>{w.checkedFrom ? Object.entries(w.checkedFrom).sort((a, b) => b[1].localeCompare(a[1])).map(([s, at]) => <span key={s} className="admin-source" title={time(at)}>{sourceNames[s as 'web']}</span>) : 'Not noted'}</td><td>{[w.history && 'History', w.alerts && 'Alerts'].filter(Boolean).join(', ') || '—'}</td></tr>)}</tbody></table></div>}
+      <tbody>{rows.slice(0, most).map(w => <tr key={w.address}><td><a href={`${BASE}?wallet=${w.address}`} target="_blank" rel="noreferrer" title={w.address}><code>{short(w.address)}</code></a></td><td className="when">{w.firstSeen ? date(w.firstSeen.at) : 'Not noted'}</td><td>{w.firstSeen ? <>{broughtBy(w.firstSeen)}{w.firstSeen.came && <small>{moreAbout(w.firstSeen)}</small>}</> : 'Not noted'}</td><td className="when">{date((source === 'people' ? lastByPeople(w) : null) ?? w.lastCheckedAt)}</td>
+        <td>{w.checkedFrom ? Object.entries(w.checkedFrom).sort((a, b) => b[1].localeCompare(a[1])).map(([s, at]) => <span key={s} className="admin-source" title={time(at)}>{sourceNames[s as 'web']}</span>) : 'Not noted'}{w.ways && (w.ways.length > 1 || w.ways[0]!.days > 1) && <small>{w.ways.map(x => `${x.from === 'web' || x.from === 'marketoutlook' ? wayName(x.came) : sourceNames[x.from as 'web']}: ${x.days} ${x.days === 1 ? 'day' : 'days'}`).join(' · ')}</small>}</td><td>{[w.history && 'History', w.alerts && 'Alerts'].filter(Boolean).join(', ') || '—'}</td></tr>)}</tbody></table></div>}
     {rows.length > most && <button type="button" className="secondary" onClick={() => setMost(most + 100)}>Show 100 more</button>}</>;
 }
 

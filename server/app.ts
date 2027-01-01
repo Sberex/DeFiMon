@@ -5,7 +5,8 @@ import parameters from '../config/config.json' with { type: 'json' };
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
 import { PRIVATE_HISTORY } from './chatgpt/simple-view.js';
-import { testScriptSource } from './chatgpt/check-source.js';
+import type { Arrival } from '../src/arrival.js';
+import { callerOf, testScriptSource } from './chatgpt/check-source.js';
 import { Told } from './chatgpt/answers.js';
 import { nodeInUse } from './nodes.js';
 import { compressionState } from './compress.js';
@@ -34,7 +35,7 @@ import type { WalletMonthsStore } from './wallet-months-store.js';
 import { GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
 import { firstHistoryStart, historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
-import { forVisitor, parseManualPriceInput, type WalletHistoryResponse } from '../src/wallet-history.js';
+import { forVisitor, parseManualPriceInput, type CheckSource, type WalletHistoryResponse } from '../src/wallet-history.js';
 import { parsePositionAlertInput, presentRules } from '../src/alert-rules.js';
 import { marketAlertsSupported } from '../src/alert-support.js';
 import type { TestCasesStore } from './test-cases.js';
@@ -52,7 +53,7 @@ import { parseRoomAlertInput } from '../src/room-alerts.js';
 import { MARKET_OUTLOOK } from '../src/market-report.js';
 import { marketReportRoutes, reportFromDrive, type ReportReader } from './market-report.js';
 import { adminRouter, githubJobs, type JobsReader } from './admin.js';
-import { countUsage, createUsage, type Usage } from './usage.js';
+import { arrivalOf, countUsage, createUsage, isOurWork, tellingLimit, type Usage } from './usage.js';
 import { createSettingsFile, type SettingsFile } from './settings-file.js';
 import { createGate, isVisibleTo } from './wallet-access.js';
 import { securityHeaders } from './security-headers.js';
@@ -95,12 +96,20 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.use('/api', apiCors);
   countUsage(app, usage, signIn);
+  /** Where a request comes from. A program that does not say it is a test of ours tells at least its name. */
+  const caller = (req: express.Request, web: boolean): [from: CheckSource, came?: Arrival] => { const script = testScriptSource(req.headers); return script ? [script] : web ? ['web'] : ['other', callerOf(req.headers)]; };
   /** Every wallet address that reaches the server is kept, also without a wallet check. Never holds up or fails the request. */
   const seen = (req: express.Request, address: unknown) => {
     // Past apiCors, an Origin is always one of our own pages.
-    const from = testScriptSource(req.headers) ?? (req.get('Origin') || req.get('Sec-Fetch-Site') === 'same-origin' ? 'web' : 'other');
-    if (typeof address === 'string' && validHistoryWallet(address)) void history?.recordSeen?.([address], from).catch(() => console.warn('Could not save a wallet address.'));
+    const from = caller(req, !!req.get('Origin') || req.get('Sec-Fetch-Site') === 'same-origin');
+    if (typeof address === 'string' && validHistoryWallet(address)) void history?.recordSeen?.([address], ...from).catch(() => console.warn('Could not save a wallet address.'));
   };
+  // Told by the website a moment before it asks for a wallet: how its visitor came (src/count-page.ts). Saved with the check, and with nothing else.
+  app.post('/api/came', tellingLimit(), express.urlencoded({ extended: false, limit: '4kb' }), (req, res) => {
+    const { address, own, ...said } = (req.body ?? {}) as Record<string, unknown>; res.setHeader('Cache-Control', 'no-store'); res.sendStatus(204);
+    if (typeof address !== 'string' || !validHistoryWallet(address) || !req.get('Origin') || isOurWork(req, signIn)) return;
+    const came = own === '1' ? null : arrivalOf(req, said); if (own === '1' || came) history?.noteArrival?.(address, came ? { came } : { own: true });
+  });
   /** Who may see the private parts of a wallet (server/wallet-access.ts). */
   const gate = createGate(signIn, walletMonths);
   app.use('/api/admin', adminRouter({ gate, history, usage, files: dataFiles, settings: settingsFile, jobs: readJobs, months: walletMonths }));
@@ -725,7 +734,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     active++;
     // The alert monitor (initiator=monitor) only reads: it does not count as a wallet check and saves no Cookbook or test-case data.
     const monitor = req.query.initiator === 'monitor';
-    const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address), testScriptSource(req.headers) ?? (req.query.initiator === 'user' ? 'web' : 'other')).catch(() => ({ wallet: null, persistence: { mode: dataFiles ? 'drive' as const : 'local' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
+    const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address), ...caller(req, req.query.initiator === 'user')).catch(() => ({ wallet: null, persistence: { mode: dataFiles ? 'drive' as const : 'local' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
     try {
       const rewardsSnapshot = cookbook && !monitor ? rewardsFor(getAddress(req.params.address)) : null;
       const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens, loadHyperliquid, loadExchanges, loadBadDays) : protocolsOnly ? await load(req.params.address as Address, network, extraTokens, { protocols: protocolsOnly }) : await load(req.params.address as Address, network, extraTokens);
