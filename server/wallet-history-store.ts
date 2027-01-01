@@ -7,6 +7,8 @@ import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import parameters from '../config/config.json' with { type: 'json' };
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
 import { parseRoomAlert, roomKey, type RoomAlertInput } from '../src/room-alerts.js';
+import { peopleSources } from '../src/usage.js';
+import type { CheckEvent } from './usage.js';
 import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type CheckSource, type FirstSource, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
   readWallet(address: string): Promise<WalletHistoryResponse>;
@@ -38,12 +40,14 @@ export interface WalletHistoryStore {
   extendHistory(address: string, historyFrom: string): Promise<WalletHistoryResponse>;
   /** Saved Rysk opening transactions, or null when the wallet's history is off. Reads the server copy only. */
   ryskOpenings?(address: string): Promise<RyskOpening[] | null>;
+  /** Every saved wallet with its private fields, for the admin page only. Without PRIVATE_WALLETS. */
+  readAll?(): Promise<{ wallets: SavedWallet[]; persistence: WalletHistoryResponse['persistence'] }>;
   /** Saves newly verified Rysk opening transactions, only for wallets with history on. */
   saveRyskOpenings?(address: string, openings: RyskOpening[]): Promise<void>;
 }
 /** Every message goes to one chat, so only a few wallets are watched as a whole, and only some full markets. */
 export class TooManyWatched extends Error { constructor(message = `Only ${parameters.alerts.mostWatchedWallets} wallets can be watched as a whole. Switch one off first.`) { super(message); } }
-export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string> } = {}): WalletHistoryStore {
+export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string>; /** Told about each check, for the counts of server/usage.ts. */ onCheck?: (check: CheckEvent) => void } = {}): WalletHistoryStore {
   // PRIVATE_WALLETS: a check never adds or marks them. What the owner sets on the page (alerts, prices, History) is still saved.
   const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
@@ -143,10 +147,22 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       if (JSON.stringify(next) === JSON.stringify(w.ryskOpenings ?? [])) return;
       await update(address, old => ({ ...old!, ryskOpenings: mergeRyskOpenings(old?.ryskOpenings, openings) }));
     }),
-    recordCheck: (address, source) => serial(() => hidden().has(walletKey(address)) ? update(address) : update(address, old => {
-      const at = timestamp();
-      return { ...old, address: walletKey(address), lastCheckedAt: at, checkedFrom: { ...old?.checkedFrom, [source]: at }, manualLiquidationPrices: old?.manualLiquidationPrices ?? [] };
-    }, [], source)),
+    recordCheck: (address, source) => serial(async () => {
+      if (hidden().has(walletKey(address))) return update(address);
+      let check: CheckEvent | undefined;
+      const saved = await update(address, old => {
+        const at = timestamp(), today = at.slice(0, 10), before = (s: CheckSource) => old?.checkedFrom?.[s]?.slice(0, 10);
+        check = { source, first: before(source) !== today, back: peopleSources.some(s => (before(s) ?? today) < today) };
+        return { ...old, address: walletKey(address), lastCheckedAt: at, checkedFrom: { ...old?.checkedFrom, [source]: at }, manualLiquidationPrices: old?.manualLiquidationPrices ?? [] };
+      }, [], source);
+      if (check) options.onCheck?.(check);
+      return saved;
+    }),
+    readAll: () => serial(async () => {
+      // Reads the storage like any other question. Nobody has this address, so nothing is found for it or saved.
+      const { persistence } = await update(`0x${'0'.repeat(39)}1`);
+      return { wallets: structuredClone(current!.wallets.filter(w => !hidden().has(w.address))), persistence };
+    }),
     recordSeen: (addresses, from) => serial(async () => {
       await load();
       const saved = new Set(current!.wallets.map(w => w.address));

@@ -71,6 +71,14 @@ export function createGate(signIn: SignIn, store: AccessStore | null, now: () =>
       if (!isSecret(address)) return; let file: WalletAccess | null; try { file = await access(address); } catch { throw unread(); }
       const session = signIn.who(req); if (locked(address, file) && !opens(session, address, file)) throw new SignInError(SIGN_IN_FIRST, other(session, address) ? 403 : 401, 'sign-in');
     },
+    /** The admin page is for the signed-in owner of a wallet in PRIVATE_WALLETS. It says nothing about which wallet that is. Closed when anything can't be checked. */
+    async checkAdmin(req: express.Request) {
+      if (!signIn.enabled) throw new SignInError('Signing in is not set up on this server. Private parts stay closed.', 503, 'off');
+      const session = signIn.who(req); if (!session) throw new SignInError('Sign in to see this page.', 401, 'sign-in');
+      if (!isSecret(session.address)) throw new SignInError('This page is not for this wallet.', 403, 'other');
+      let file: WalletAccess | null; try { file = await access(session.address); } catch { throw unknown(req.method === 'GET'); }
+      if (!opens(session, session.address, file)) throw new SignInError('Sign in to see this page.', 401, 'sign-in');
+    },
     /** Whether the wallet's own owner sent this request. */
     async isOwner(req: express.Request, address: string) { const s = signIn.who(req); return !!s && opens(s, address, await access(address)); },
     /** Whether History and Alerts of the wallet are closed to whoever sent this request. Without a request: to everyone who did not sign in. */

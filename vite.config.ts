@@ -20,6 +20,8 @@ const hiddenPages = (): Plugin => ({
         .replace(/<meta name="description" content="[^"]*"\/?>/, `<meta name="description" content="${about}"/><meta property="og:type" content="website"/><meta property="og:title" content="Bitcoin and Ether: 2027 outlook"/><meta property="og:description" content="${about}"/><meta property="og:url" content="https://app.sberex.com/marketoutlook"/><meta property="og:image" content="https://app.sberex.com/market-report/share.jpg"/>`)
         .replace(/<title>.*?<\/title>/, '<title>Bitcoin and Ether: 2027 outlook · DeFiMon</title>'),
     );
+    await mkdir(`${dir}/admin`, { recursive: true });
+    await writeFile(`${dir}/admin/index.html`, html.replace('<head>', '<head><meta name="robots" content="noindex,nofollow,noarchive">').replace(/<title>.*?<\/title>/, '<title>DeFiMon</title>'));
     await writeFile(
       `${dir}/options/index.html`,
       html

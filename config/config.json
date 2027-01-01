@@ -971,6 +971,23 @@
     "// popupLastDay": "The last day of the popup (GMT). A day in the past switches it off",
     "popupLastDay": 20270115
   },
+  "// admin": "The admin page (app.sberex.com/admin) and the counts behind it",
+  "admin": {
+    "// usageSaveMinutes": "New counts are added to the file in Google Drive after this long",
+    "usageSaveMinutes": 10,
+    "// pagesPerMinute": "Opened pages of one visitor counted in a minute. More are not counted",
+    "pagesPerMinute": 30,
+    "// requestsPerMinute": "Requests of the admin page answered in a minute",
+    "requestsPerMinute": 60,
+    "// jobsCacheMinutes": "GitHub is asked about our automatic jobs again after this long",
+    "jobsCacheMinutes": 3,
+    "// leastTimes": "\"What stands out\" says nothing about something that people asked for fewer times than this",
+    "leastTimes": 5,
+    "// problemPercent": "It names a feature that failed or was busy at least this often",
+    "problemPercent": 5,
+    "// slowSeconds": "It names a feature whose answer takes at least this long on average",
+    "slowSeconds": 30
+  },
   "// testCases": "Wallets kept as test cases",
   "testCases": {
     "// minimumPositions": "A wallet is added when it has at least this many positions of one kind",

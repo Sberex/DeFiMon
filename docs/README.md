@@ -116,6 +116,7 @@ This folder also holds the settings and scripts that the server and the tests us
 
 - [Dashboard](website/dashboard.md): sections, page addresses, wallet names (ENS)
 - [Market outlook](website/market-outlook.md): the yearly report in exchange for a wallet sign-in
+- [Admin page](website/admin.md): who uses DeFiMon and how, what fails, and changing the settings
 - [Institutional UI specification](website/institutional-ui-specification.md): colors, layout, cards, tables and tests; [how it was done](website/institutional-ui-implementation.md)
 
 ## Operations
