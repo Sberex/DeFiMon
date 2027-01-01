@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import parameters from '../config/config.json' with { type: 'json' };
 import { parseSetting, sameSetting, settingGroups, settingText, type AdminService, type AdminSettings, type AdminUsage, type AdminWallet, type AdminWallets, type SettingChange, type SettingRow, type SettingValue } from './admin';
 import { featureRows, figures, isOurs, lastByPeople, ranked, standsOut, type Figures, type Row } from './admin-figures';
-import { apiUrl } from './api';
 import { NOT_COUNTED } from './count-page';
 import { SignInButton } from './SignIn';
 import { signOut, useOwner, walletFetch } from './sign-in';
-import { parseUnsupportedProtocols } from './unsupported-protocols';
+import type { UnsupportedProtocolsFile } from './unsupported-protocols';
+import { UnsupportedProtocols } from './UnsupportedProtocols';
 import { ownWork, sourceNames } from './usage';
 import './styles/institutional.css';
 import './styles/admin.css';
@@ -33,7 +33,7 @@ function usePart<T>(wallet: string, path: string, round: number) {
 const Problem = ({ text }: { text: string }) => text ? <p role="alert" className="error">{text}</p> : null;
 const Waiting = ({ part, name }: { part: { data: unknown; problem: string }; name: string }) => part.problem ? <Problem text={part.problem} /> : part.data ? null : <p role="status">Loading {name}…</p>;
 
-const TABS = { usage: 'Usage', wallets: 'Wallets', improve: 'What to improve', settings: 'Settings', server: 'Server' } as const;
+const TABS = { usage: 'Usage', wallets: 'Wallets', improve: 'What to improve', protocols: 'Protocols', settings: 'Settings', server: 'Server' } as const;
 type Tab = keyof typeof TABS;
 const tabNow = (): Tab => { const t = window.location.hash.slice(1); return Object.hasOwn(TABS, t) ? t as Tab : 'usage'; };
 
@@ -73,7 +73,8 @@ function Admin({ wallet }: { wallet: string }) {
         {tab === 'usage' && <label className="admin-check"><input type="checkbox" checked={withOurs} onChange={e => setWithOurs(e.target.checked)} />Count wallets from our own tests too</label>}</div>}
       {tab === 'usage' && (f ? <Usage f={f} period={period} saved={usage.data!.saved} /> : <><Waiting part={usage} name="the counts" /><Waiting part={wallets} name="the wallets" /></>)}
       {tab === 'wallets' && (wallets.data ? <Wallets data={wallets.data} /> : <Waiting part={wallets} name="the wallets" />)}
-      {tab === 'improve' && (f ? <Improve f={f} /> : <><Waiting part={usage} name="the counts" /><Waiting part={wallets} name="the wallets" /></>)}
+      {tab === 'improve' && (f ? <Improve f={f} wallet={wallet} round={round} onProtocols={() => open('protocols')} /> : <><Waiting part={usage} name="the counts" /><Waiting part={wallets} name="the wallets" /></>)}
+      {tab === 'protocols' && <Protocols wallet={wallet} round={round} />}
       {tab === 'settings' && <Settings wallet={wallet} round={round} />}
       {tab === 'server' && <Server wallet={wallet} round={round} storage={wallets.data?.storage} />}
     </div></>;
@@ -138,20 +139,17 @@ function Wallets({ data }: { data: AdminWallets }) {
 }
 
 const usd = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v), seconds = (n: number | null) => n === null ? '—' : `${n < 10 ? n.toFixed(1) : Math.round(n)} s`;
-function Improve({ f }: { f: Figures }) {
-  const rows = useMemo(() => featureRows(f.all), [f]), notes = useMemo(() => standsOut(f.all), [f]), [missing, setMissing] = useState<Row[] | null>(null), [money, setMoney] = useState<Record<string, number>>({}), [problem, setProblem] = useState('');
-  useEffect(() => {
-    let here = true;
-    fetch(apiUrl('/api/unsupported-protocols'), { cache: 'no-store' }).then(async r => { const file = r.ok ? parseUnsupportedProtocols(await r.json()) : null; if (!here) return; if (!file) { setProblem('The list could not be read right now.'); return; }
-      const open = file.protocols.filter(p => p.status === 'unsupported').map(p => ({ name: p.protocol, n: p.totals.wallets, usd: p.totals.sentUsd + p.totals.receivedUsd })).sort((a, b) => b.usd - a.usd).slice(0, 15); setMissing(open); setMoney(Object.fromEntries(open.map(p => [p.name, p.usd]))); }).catch(() => { if (here) setProblem('The list could not be read right now.'); });
-    return () => { here = false; };
-  }, []);
+const useProtocols = (wallet: string, round: number) => usePart<UnsupportedProtocolsFile>(wallet, 'protocols', round);
+function Protocols({ wallet, round }: { wallet: string; round: number }) { const part = useProtocols(wallet, round); return <><Problem text={part.data ? part.problem : ''} />{part.data ? <UnsupportedProtocols file={part.data} /> : <Waiting part={part} name="the list" />}</>; }
+function Improve({ f, wallet, round, onProtocols }: { f: Figures; wallet: string; round: number; onProtocols: () => void }) {
+  const rows = useMemo(() => featureRows(f.all), [f]), notes = useMemo(() => standsOut(f.all), [f]), part = useProtocols(wallet, round);
+  const missing = useMemo(() => part.data?.protocols.filter(p => p.status === 'unsupported').map(p => ({ name: p.protocol, id: p.id, wallets: p.totals.wallets, usd: p.totals.sentUsd + p.totals.receivedUsd })).sort((a, b) => b.usd - a.usd).slice(0, 5), [part.data]);
   return <><Card title="What stands out">{notes.length ? <ul className="admin-notes">{notes.map(n => <li key={n}>{n}</li>)}</ul> : <p className="admin-empty">{rows.length ? 'Nothing failed often, and nothing was slow in this period.' : 'Nothing counted in this period yet. Counting starts with the first visit after this page was published.'}</p>}</Card>
     <Card title="What people asked for, and what they got" note="People on the website and in the plugins. Our own tests and jobs are left out.">{rows.length ? <div className="table-wrap admin-table"><table><caption className="sr-only">Features by use</caption><thead><tr><th scope="col">Feature</th><th scope="col" className="n">Asked</th><th scope="col" className="n">Answered</th><th scope="col" className="n">Busy</th><th scope="col" className="n">No answer</th><th scope="col" className="n">Left before the answer</th><th scope="col" className="n">Average wait</th><th scope="col" className="n">Longest wait</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.name}><td>{r.name}</td>{[r.asked, r.used, r.busy, r.failed, r.left].map((n, i) => <td key={i} className="n">{count(n)}</td>)}<td className="n">{seconds(r.average)}</td><td className="n">{seconds(r.slowest)}</td></tr>)}</tbody></table></div> : <p className="admin-empty">Nothing counted in this period yet.</p>}</Card>
     <div className="admin-grid"><Card title="Could not be read in full" note="Wallet checks in which a protocol gave no answer, or only a part of it."><Bars rows={ranked(f.all.gaps)} empty="Nothing counted in this period yet." /></Card>
       <Card title="Protocols people use" note="Wallets with a deposit or a loan there, once a day for each wallet."><Bars rows={ranked(f.all.found)} empty="Nothing counted in this period yet." /></Card></div>
-    <Card title="Protocols DeFiMon can’t read yet" note="Found in wallets with History, the largest sums first. All times, not only this period."><Problem text={problem} />{missing && (missing.length ? <div className="table-wrap admin-table"><table><caption className="sr-only">Unsupported protocols</caption><thead><tr><th scope="col">Protocol</th><th scope="col" className="n">Wallets</th><th scope="col" className="n">Money in and out</th></tr></thead><tbody>{missing.map(p => <tr key={p.name}><td>{p.name}</td><td className="n">{count(p.n)}</td><td className="n">{usd(money[p.name] ?? 0)}</td></tr>)}</tbody></table></div> : <p className="admin-empty">None.</p>)}{!missing && !problem && <p role="status">Loading the list…</p>}<p><a href={`${BASE}protocols/`}>The whole list</a></p></Card></>;
+    <Card title="Protocols DeFiMon can’t read yet" note="The five with the most money, found in wallets with History. All times, not only this period."><Waiting part={part} name="the list" />{missing && (missing.length ? <div className="table-wrap admin-table"><table><caption className="sr-only">Unsupported protocols</caption><thead><tr><th scope="col">Protocol</th><th scope="col" className="n">Wallets</th><th scope="col" className="n">Money in and out</th></tr></thead><tbody>{missing.map(p => <tr key={p.id}><td>{p.name}</td><td className="n">{count(p.wallets)}</td><td className="n">{usd(p.usd)}</td></tr>)}</tbody></table></div> : <p className="admin-empty">None.</p>)}<p><button type="button" className="text-button" onClick={onProtocols}>The whole list</button></p></Card></>;
 }
 
 const keyOf = (path: readonly string[]) => path.join('.');

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { mergeUnsupportedProtocols, supportFromNames } from '../server/tx-history/unsupported-registry';
-import { publicUnsupportedProtocols, parseUnsupportedProtocols } from '../src/unsupported-protocols';
+import { parseUnsupportedProtocols, shownUnsupportedProtocols } from '../src/unsupported-protocols';
 import { WALLET_MONTHS_VERSION, type ProtocolUseRow, type WalletMonthsReport } from '../src/wallet-months';
 import { createApp } from '../server/app';
 import type { WalletMonthsStore } from '../server/wallet-months-store';
@@ -70,33 +68,14 @@ describe('unsupported protocols list', () => {
     const file = mergeUnsupportedProtocols(null, [
       report(A, '2026-12-17T01:00:00.000Z', [row('InsuranceCapitalLayer', ICL), row('Bundles', BUNDLES)]),
       report(B, '2026-12-17T02:00:00.000Z', [row('InsuranceCapitalLayer', ICL2, { networks: ['arbitrum'], contracts: [{ network: 'arbitrum', address: ICL2, name: 'InsuranceCapitalLayer' }], sentUsd: 50 })]),
-    ], none), pub = publicUnsupportedProtocols(file, new Set([A]));
-    expect(pub.wallets.map(w => w.address)).toEqual(['0xbbbb…bbbb']); expect(pub.protocols.map(p => p.protocol)).toEqual(['InsuranceCapitalLayer']);
-    expect(pub.protocols[0]).toMatchObject({ networks: ['arbitrum'], contracts: [{ address: ICL2 }], totals: { wallets: 1, transactions: 2, sentUsd: 50, receivedUsd: 10 } }); expect(JSON.stringify(pub)).not.toContain('0xaaaa');
+    ], none), pub = shownUnsupportedProtocols(parseUnsupportedProtocols(JSON.parse(JSON.stringify(file)))!, new Set([A]));
+    expect(pub.wallets.map(w => w.address)).toEqual([B]); expect(pub.protocols.map(p => p.protocol)).toEqual(['InsuranceCapitalLayer']);
+    expect(pub.protocols[0]).toMatchObject({ networks: ['arbitrum'], contracts: [{ address: ICL2 }], totals: { wallets: 1, transactions: 2, sentUsd: 50, receivedUsd: 10 } }); expect(JSON.stringify(pub)).not.toContain(A);
   });
-  it('serves the page a copy with shortened wallet addresses', async () => {
-    const file = mergeUnsupportedProtocols(null, [report(A, '2026-12-17T01:00:00.000Z', [row('StakedUSDx', ICL)])], none);
-    expect(parseUnsupportedProtocols(JSON.parse(JSON.stringify(file)))).not.toBeNull();
-    const pub = publicUnsupportedProtocols(file);
-    expect(JSON.stringify(pub)).not.toContain(A);
-    expect(pub.protocols[0]!.wallets[0]!.address).toBe('0xaaaa…aaaa');
-    const store: WalletMonthsStore = { months: async () => null, ledger: async () => null, unsupportedProtocols: async () => file };
-    const app = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, null, null, store);
-    const server = app.listen(0); const port = (server.address() as { port: number }).port;
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/api/unsupported-protocols`);
-      expect(r.status).toBe(200);
-      const body = await r.json();
-      expect(body.protocols[0].protocol).toBe('StakedUSDx');
-      expect(JSON.stringify(body)).not.toContain(A);
-    } finally { server.close(); }
-  });
-
-  it('renders the hidden page shell', async () => {
-    const { ProtocolsPage } = await import('../src/ProtocolsPage');
-    const html = renderToStaticMarkup(createElement(ProtocolsPage));
-    expect(html).toContain('Protocols DeFiMon does not support');
-    expect(html).toContain('unsupported-protocols.json');
+  it('is no longer public', async () => {
+    const store: WalletMonthsStore = { months: async () => null, ledger: async () => null, unsupportedProtocols: async () => mergeUnsupportedProtocols(null, [], none) };
+    const server = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, null, null, store).listen(0), port = (server.address() as { port: number }).port;
+    try { expect((await fetch(`http://127.0.0.1:${port}/api/unsupported-protocols`)).status).toBe(404); expect((await fetch(`http://127.0.0.1:${port}/api/admin/protocols`)).status).not.toBe(200); } finally { server.close(); }
   });
 });
 

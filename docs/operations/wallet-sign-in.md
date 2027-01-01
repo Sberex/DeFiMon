@@ -29,7 +29,7 @@ nothing about it to anyone else:
   public: anyone can look up there which address a name points to.
 - Claude and ChatGPT say "DeFiMon can’t show this wallet here. Sign in with it on app.sberex.com to see it." They can't sign in, so they say
   nothing more to the owner either.
-- Lists leave it out, also before the first sign-in: borrowers in Leveraged strategies, the `/protocols` page, [Cookbook](../markets/cookbook.md) and test cases.
+- Lists leave it out, also before the first sign-in: borrowers in Leveraged strategies, the [admin page](../website/admin.md), [Cookbook](../markets/cookbook.md) and test cases.
 - When the owner signs out, everything about the wallet leaves the page. "Everyone" does not open such a wallet.
 
 **The first sign-in turns it on**, so that nobody is locked out by a wallet app that doesn't work. The time stands in the wallet's

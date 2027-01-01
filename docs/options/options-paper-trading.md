@@ -23,7 +23,7 @@ Start with daily BTC and ETH **Price Range** events on Polymarket. The options m
 | Storage | Save market data, forecasts and paper-trading history as private JSON files in **Google Drive → DeFiMon Options**. Both API instances serve only the approved results. |
 | Publication | Display the decision before its outcome, keep the original prediction and publish losses, skipped signals and downtime. |
 
-**Scope of “hidden”.** Use the existing unlisted `/protocols` pattern. Anyone with the URL can read these aggregate research results. Exclude the route from navigation, SEO and plugin discovery. If restricted access is required, protect both the origin and the API with real authentication before enabling publication.
+**Scope of “hidden”.** The page has an address but no link leads to it. Anyone with the URL can read these aggregate research results. Exclude the route from navigation, SEO and plugin discovery. If restricted access is required, protect both the origin and the API with real authentication before enabling publication.
 
 The [Prediction markets specification](../prediction-markets/prediction-markets.md) estimates price quantiles from market consensus. This page tests the reverse direction. Reuse settlement parsing, clocks and market identifiers. Keep the traded Polymarket price outside the primary probability estimate. Research results stay outside Wallet Overview, History, P&L, alerts, Cookbook and wallet history.
 

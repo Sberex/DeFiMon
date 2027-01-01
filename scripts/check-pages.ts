@@ -19,6 +19,8 @@ expect(optionsHtml).toContain('noindex,nofollow,noarchive');
 expect(await readFile(resolve(root,'index.html'),'utf8')).not.toContain('noindex,nofollow,noarchive');
 expect(await readFile(resolve(root,'marketoutlook/index.html'),'utf8')).toMatch(/<title>Bitcoin and Ether: 2027 outlook · DeFiMon<\/title>/);
 expect(await readFile(resolve(root,'admin/index.html'),'utf8')).toMatch(/noindex,nofollow,noarchive[^]*<title>DeFiMon<\/title>/);
+// A public page until 1 January 2027, now a part of /admin.
+expect(existsSync(resolve(root,'protocols'))).toBe(false);
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const server = createServer(async (req, res) => {
   const path = new URL(req.url!, 'http://localhost').pathname;

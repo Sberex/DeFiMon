@@ -564,7 +564,7 @@ every `<wallet>-months.json` in the Drive folder is merged into `unsupported-pro
 (rows join by `network:address`, else by protocol name), one line per wallet replaced by its newest report, totals
 summed over wallets. Entries stay forever; one is `resolved` (with `resolvedAt`, `supportedAs`) once a current report
 files any of its contracts under a supported status or `classifyContract()` on its cached name no longer returns
-`unsupported`, and reopens only if a current report lists it as unsupported again. Shown on the hidden page `/protocols`.
+`unsupported`, and reopens only if a current report lists it as unsupported again. Shown on the admin page, tab Protocols.
 
 ## 14. After the daily rebuild: recent transactions
 

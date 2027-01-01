@@ -13,16 +13,16 @@ import { daysOf, featureRows, figures, isOurs, lastByPeople, standsOut } from '.
 import { SITE } from '../src/site.js';
 import { emptyDay, type UsageDay } from '../src/usage.js';
 // /admin (docs/website/admin.md): who gets in, what the server tells, and the figures on the page. Every key here is made for one test and holds nothing.
-const SECRET = 'a-secret-only-this-test-knows', text = (b: ArrayBuffer) => Buffer.from(b).toString('base64url'), PATHS = ['open', 'usage', 'wallets', 'service', 'settings'];
+const SECRET = 'a-secret-only-this-test-knows', text = (b: ArrayBuffer) => Buffer.from(b).toString('base64url'), PATHS = ['open', 'usage', 'wallets', 'protocols', 'service', 'settings'];
 
 describe('the server', () => {
   let server: Server | null = null;
   afterEach(async () => { await new Promise(r => server ? server.close(r) : r(null)); server = null; vi.restoreAllMocks(); vi.unstubAllEnvs(); });
   async function start(secret: string | null = SECRET) {
-    const owner = privateKeyToAccount(generatePrivateKey()), stranger = privateKeyToAccount(generatePrivateKey()), none = undefined, state = { access: null as null | { signedOutAt: string | null }, unreadable: false, wallets: true }; vi.stubEnv('PRIVATE_WALLETS', `0x${'77'.repeat(20)},${owner.address}`);
+    const owner = privateKeyToAccount(generatePrivateKey()), stranger = privateKeyToAccount(generatePrivateKey()), none = undefined, state = { access: null as null | { signedOutAt: string | null }, unreadable: false, wallets: true, list: true }; vi.stubEnv('PRIVATE_WALLETS', `0x${'77'.repeat(20)},${owner.address}`);
     const wallet = { address: `0x${'a1'.repeat(20)}`, lastCheckedAt: '2027-01-01T00:00:00.000Z', manualLiquidationPrices: [{ secretPrice: 1 }], historySchedule: { enabled: true } };
     const history = { readAll: async () => { if (!state.wallets) throw new Error('Drive said no'); return { wallets: [wallet], persistence: { mode: 'drive', synced: true } }; }, recordSeen: async () => undefined } as never;
-    const months = { access: async (address: string) => { if (state.unreadable) throw new Error('Drive said no'); return state.access && { version: 1, address, visibleTo: null, updatedAt: '2026-12-01T00:00:00.000Z', ...state.access }; }, saveAccess: async () => undefined } as never;
+    const months = { access: async (address: string) => { if (state.unreadable) throw new Error('Drive said no'); return state.access && { version: 1, address, visibleTo: null, updatedAt: '2026-12-01T00:00:00.000Z', ...state.access }; }, saveAccess: async () => undefined, unsupportedProtocols: async () => state.list && { version: 1, generatedAt: '2027-01-01T00:00:00.000Z', wallets: [{ address: owner.address.toLowerCase() }, { address: wallet.address }], protocols: [] } } as never;
     const settings = { read: vi.fn(async () => ({ settings: {}, version: 'one', waiting: [], log: [], canSave: true })), save: vi.fn(async (version: unknown) => { if (version !== 'one') throw new SettingsError('Changed.', 409); return { settings: {}, version: 'two', waiting: [], log: [], canSave: true }; }) }, usage = createUsage(null); usage.opened('simple', true, null);
     server = createApp(none, none, none, none, none, history, none, none, none, none, none, none, none, null, null, months, none, none, none, none, none, none, none, createSignIn(secret), none, none, usage, settings as never, async () => []).listen(0, '127.0.0.1');
     await new Promise(r => server!.once('listening', r)); const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -35,8 +35,9 @@ describe('the server', () => {
     return { owner, stranger, state, settings, call, login };
   }
   it('opens to the signed-in owner of a wallet in PRIVATE_WALLETS, and never names that wallet', async () => {
-    const { owner, login } = await start(), mine = await login(owner); for (const p of PATHS) { const r = await mine(`/admin/${p}`); expect(r.status, p).toBe(200); expect(r.headers.get('cache-control')).toBe('no-store'); expect(r.headers.get('x-robots-tag')).toBe('noindex'); expect(JSON.stringify(r.json).toLowerCase()).not.toContain(owner.address.slice(2).toLowerCase()); }
+    const { owner, login, state } = await start(), mine = await login(owner); for (const p of PATHS) { const r = await mine(`/admin/${p}`); expect(r.status, p).toBe(200); expect(r.headers.get('cache-control')).toBe('no-store'); expect(r.headers.get('x-robots-tag')).toBe('noindex'); expect(JSON.stringify(r.json).toLowerCase()).not.toContain(owner.address.slice(2).toLowerCase()); }
     expect((await mine('/admin/usage')).json).toMatchObject({ saved: false }); expect((await mine('/admin/usage')).json.days.at(-1).counts).toMatchObject({ visits: 1 }); expect((await mine('/admin/wallets')).json.wallets).toEqual([{ address: `0x${'a1'.repeat(20)}`, lastCheckedAt: '2027-01-01T00:00:00.000Z', history: true }]);
+    expect((await mine('/admin/protocols')).json.wallets).toEqual([{ address: `0x${'a1'.repeat(20)}` }]); state.list = false; expect((await mine('/admin/protocols')).status).toBe(404);
     expect((await mine('/admin/service')).json).toMatchObject({ storage: false, alerts: null, jobs: [] }); expect((await mine('/admin/more')).status).toBe(404);
   });
   it('stays closed to everybody else: nobody, another wallet, the key of our own jobs', async () => {

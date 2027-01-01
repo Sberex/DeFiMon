@@ -72,7 +72,6 @@ import { ConsentBanner } from './ConsentBanner';
 import { ProtocolLogo } from './ProtocolLogo';
 import { portfolioMonth, positionMonthApr } from './month-figure';
 import { ProtocolIcons, ProtocolTiles, simpleViewNote } from './SupportedProtocols';
-const ProtocolsPage = React.lazy(() => import('./ProtocolsPage').then(m => ({ default: m.ProtocolsPage })));
 const MorphoVaultPage = React.lazy(() => import('./MorphoVaultPage').then(m => ({default:m.MorphoVaultPage})));
 const AssetSafetyBreakdown = React.lazy(() => import('./AssetSafetyBreakdown').then(module => ({ default: module.AssetSafetyBreakdown })));
 const RiskDetails = React.lazy(() => import('./RiskDetails').then(module => ({ default: module.RiskDetails })));
@@ -531,8 +530,6 @@ function App({ notice }: { notice?: React.ReactNode } = {}) {
   }
 }
 const vaultPage = new URLSearchParams(window.location.search).get('page') === 'morpho-vault';
-// Hidden page /protocols (not in the navigation): protocols DeFiMon does not support, from every rebuilt wallet.
-const protocolsPage = /^protocols\/?$/.test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
 const optionsPage = /^options\/?$/.test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
 const MarketOutlookPage = React.lazy(() => import('./MarketOutlookPage').then(m => ({ default: m.MarketOutlookPage })));
 const marketOutlookPage = new RegExp(`^${MARKET_OUTLOOK}/?$`).test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
@@ -550,6 +547,6 @@ const OptionsPage = React.lazy(() => import('./OptionsPage'));
 // Hidden page /admin: for the owner of DeFiMon, after a sign-in. Neither Google Analytics nor our own counts hear of it.
 const AdminPage = React.lazy(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
 const adminPage = /^admin\/?$/.test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
-if (optionsPage || protocolsPage || marketOutlookPage || vaultPage) countPage(optionsPage ? 'options' : protocolsPage ? 'protocols' : marketOutlookPage ? 'marketoutlook' : 'vault');
+if (optionsPage || marketOutlookPage || vaultPage) countPage(optionsPage ? 'options' : marketOutlookPage ? 'marketoutlook' : 'vault');
 if (!optionsPage && !adminPage && initAnalytics()) { if (vaultPage) trackPageView('DeFiMon · Morpho vault'); else if (marketOutlookPage) trackPageView('DeFiMon · Market outlook'); }
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{adminPage ? <SectionBoundary name="Admin"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><AdminPage /></React.Suspense></SectionBoundary> : optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : marketOutlookPage ? <MarketOutlook /> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <><App /><ReportOffer /></>}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{adminPage ? <SectionBoundary name="Admin"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><AdminPage /></React.Suspense></SectionBoundary> : optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{marketOutlookPage ? <MarketOutlook /> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <><App /><ReportOffer /></>}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);
