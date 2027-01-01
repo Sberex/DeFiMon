@@ -8,7 +8,7 @@ wallet and is in no menu, and search engines are asked to leave it out.
 | --- | --- |
 | Usage | How many visits, new wallets, checked wallets and wallets that came back, against the period before. Where new wallets came from, which pages were opened, what led people there |
 | Sources | Each [website, app or post that brings people](where-people-come-from.md): its visits, the new wallets, how many came back and how many use alerts or History. The first page, how the address was given, and a maker of links for posts |
-| Wallets | Every saved wallet: first seen and last check with the time (GMT), where it came from, what checked it, whether History or alerts are on |
+| Wallets | Six numbers: saved wallets, those only from our tests and the owner's checks, with the daily History rebuild, signed in, signed in with History and Alerts closed, and with alerts. Then every saved wallet, filtered by any of these: first seen and last check with the time (GMT), where it came from, what checked it, whether History or alerts are on |
 | What to improve | What stands out, in sentences. How often each feature was asked for, answered, refused as busy or not answered, how long it took, and who left before the answer. Protocols that could not be read, protocols people use, and the five largest ones DeFiMon can't read yet |
 | Protocols | Every protocol DeFiMon does not support, [found while wallets were rebuilt](../history/wallet-history-months.md): networks, wallets, transactions, money in and out, contracts. Resolved ones stay with their date. This was the public page `/protocols` until 1 January 2027 |
 | Settings | Every value of [`config/config.json`](../operations/settings.md) with its explanation, a search, and saving |
@@ -34,6 +34,8 @@ folder "DeFiMon usage", one file a month (`usage-2027-01.json`). The server adds
 | Pages opened | The page sends its name, and with the first one the website that led there, without the page or the words that were searched, and the words in the link that was followed |
 | New wallets | From `firstSeen` in the wallet history, known since 29 December 2026 |
 | Wallets checked | Wallets whose last check by people was in the period |
+| Signed in | Wallets whose owner signed in at least once: the time of the latest sign-in (`signedInAt`), the report of [/marketoutlook](market-outlook.md), or a choice only the owner can make. Sign-ins before 2 January 2027 are known only from the last two. Our own test wallets are left out |
+| Signed in, History and Alerts closed | The owner chose "Only me", read from the `<wallet>-access.json` files in Google Drive. Shows "—" when they can't be read |
 | Came back | A wallet that people had checked on an earlier day was checked again. Once a day for each wallet and source |
 | Features | Every request of the website and the plugins that `FEATURES` in `src/usage.ts` names. "Busy" is an answer 429, "No answer" 500 or more, "Left" a connection that was closed before the answer. What the visitor typed wrong is not counted |
 | Protocols | Wallets with a deposit or a loan there, once a day, and checks in which the protocol could not be read in full |

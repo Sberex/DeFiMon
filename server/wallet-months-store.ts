@@ -2,7 +2,7 @@ import { createDriveClient, driveCredentials, type DriveCredentials } from './go
 import { parseQuestions, questionsName, type DraftReply, type MyAnswers, type QuestionsReply } from '../src/address-questions.js';
 import { AnswerError, addAnswers, answersName, changeAnswer, myAnswers, openQuestions, parseAnswers, type WalletAnswers } from './address-answers.js';
 import { draftName, newDraft, openDraft, parseDraft, type DraftFile } from './answer-draft.js';
-import { accessName, parseAccess, type AccessStore, type WalletAccess } from './wallet-access.js';
+import { ACCESS_NAME, accessName, parseAccess, type AccessStore, type WalletAccess } from './wallet-access.js';
 import { UNSUPPORTED_PROTOCOLS_FILE, parseUnsupportedProtocols, type UnsupportedProtocolsFile } from '../src/unsupported-protocols.js';
 import { WALLET_MONTHS_FOLDER, parseRebuildProgress, parseWalletMonths, walletLedgerName, walletMonthsName, walletProgressName, type RebuildProgress, type WalletLedgerFile, type WalletMonthsReport } from '../src/wallet-months.js';
 /**
@@ -31,7 +31,7 @@ export interface WalletMonthsStore extends AccessStore {
   /** Protocols DeFiMon does not support, from every rebuilt wallet (tab Protocols of the admin page). */
   unsupportedProtocols?(): Promise<UnsupportedProtocolsFile | null>;
 }
-type Drive = Pick<ReturnType<typeof createDriveClient>, 'find' | 'download'> & Partial<Pick<ReturnType<typeof createDriveClient>, 'upload' | 'update' | 'remove'>>;
+type Drive = Pick<ReturnType<typeof createDriveClient>, 'find' | 'download'> & Partial<Pick<ReturnType<typeof createDriveClient>, 'upload' | 'update' | 'remove' | 'listContaining'>>;
 export function createWalletMonthsStore(drive: Drive): WalletMonthsStore {
   const read = async (name: string) => { const file = await drive.find(name); return file ? JSON.parse(await drive.download(file.id)) as unknown : null; };
   const saved = async (address: string): Promise<{ id: string; version: string; answers: WalletAnswers } | null> => { const file = await drive.find(answersName(address)); return file && { ...file, answers: parseAnswers(JSON.parse(await drive.download(file.id))) }; };
@@ -43,6 +43,7 @@ export function createWalletMonthsStore(drive: Drive): WalletMonthsStore {
     if (!draft) { if (id) await drive.remove(id); return; }
     const body = `${JSON.stringify(draft)}\n`; if (id) await drive.update(id, body); else await drive.upload(draftName(address), body);
   };
+  /** What the admin page read before. A file is downloaded again only when Drive has a newer version of it. */ const choices = new Map<string, { version: string | undefined; file: WalletAccess }>();
   let saving: Promise<unknown> = Promise.resolve();
   /** One at a time, so that two people who save at once can't undo each other's answers. */
   const inTurn = <T>(run: () => Promise<T>): Promise<T> => { const turn = saving.then(run); saving = turn.catch(() => undefined); return turn; };
@@ -91,6 +92,14 @@ export function createWalletMonthsStore(drive: Drive): WalletMonthsStore {
         if (file) await drive.update(file.id, body); else await drive.upload(accessName(address), body);
         return next;
       });
+    },
+    async allAccess() {
+      if (!drive.listContaining) throw new Error('This store can’t list files');
+      const files = (await drive.listContaining('.json')).filter(f => ACCESS_NAME.test(f.name));
+      const one = async (f: typeof files[number]) => { let kept = choices.get(f.id); if (!kept || !f.version || kept.version !== f.version) choices.set(f.id, kept = { version: f.version, file: parseAccess(JSON.parse(await drive.download(f.id))) }); return kept.file; }, read: WalletAccess[] = [];
+      // One that can't be read stops here: a missing choice must not look like no choice.
+      for (let i = 0; i < files.length; i += 8) read.push(...await Promise.all(files.slice(i, i + 8).map(one)));
+      return new Map(read.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).map(f => [f.address.toLowerCase(), f]));
     },
     async months(address) { const body = await read(walletMonthsName(address)); return body ? parseWalletMonths(body) : null; },
     async ledger(address) { return await read(walletLedgerName(address)) as WalletLedgerFile | null; },

@@ -2,9 +2,9 @@ import type { Way } from './arrival';
 import type { FirstSeen, CheckedFrom, WalletHistoryResponse } from './wallet-history';
 import type { UsageDay } from './usage';
 /** What the server tells the admin page (docs/website/admin.md, server/admin.ts). */
-export interface AdminWallet { address: string; lastCheckedAt: string; firstSeen?: FirstSeen; checkedFrom?: CheckedFrom; /** The ways its visitors came, the latest first. */ ways?: Way[]; /** Daily History rebuild is on. */ history?: true; /** At least one Telegram alert is on. */ alerts?: true }
+export interface AdminWallet { address: string; lastCheckedAt: string; firstSeen?: FirstSeen; checkedFrom?: CheckedFrom; /** The ways its visitors came, the latest first. */ ways?: Way[]; /** Daily History rebuild is on. */ history?: true; /** At least one Telegram alert is on. */ alerts?: true; /** The latest known moment at which its owner was signed in. */ signedInAt?: string; /** Its owner chose “Only me”: History and Alerts are closed to others. */ closed?: true }
 export interface AdminUsage { at: string; days: { day: string; /** Null: nothing was counted that day. */ counts: UsageDay | null }[]; /** Counts are kept in Google Drive, and the last save worked. */ saved: boolean }
-export interface AdminWallets { at: string; wallets: AdminWallet[]; storage: WalletHistoryResponse['persistence'] }
+export interface AdminWallets { at: string; wallets: AdminWallet[]; /** Who chose “Only me” could be read. */ choicesRead: boolean; storage: WalletHistoryResponse['persistence'] }
 export interface AdminJob { name: string; about: string; url: string; state: 'ok' | 'failed' | 'running' | 'late' | 'unknown'; /** When the last run started. */ at: string | null }
 export interface AdminService {
   at: string; startedAt: string; /** The version that runs, as the start of its commit. */ version: string | null; memoryMb: number;

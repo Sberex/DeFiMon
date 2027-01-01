@@ -4,6 +4,7 @@ import config from '../config/config.json' with { type: 'json' };
 import type { AdminJob, AdminService, AdminUsage, AdminWallet, AdminWallets } from '../src/admin.js';
 import type { SavedWallet } from '../src/wallet-history.js';
 import { presentRules } from '../src/alert-rules.js';
+import { MARKET_OUTLOOK } from '../src/market-report.js';
 import type { DataFiles } from './data-files.js';
 import { privateWalletsFromEnv } from './cookbook-store.js';
 import { nodeInUse } from './nodes.js';
@@ -11,7 +12,7 @@ import { SettingsError, type SettingsFile } from './settings-file.js';
 import { sendSignInError } from './sign-in.js';
 import { parseTelegramState } from './telegram-alerts.js';
 import type { Usage } from './usage.js';
-import type { Gate } from './wallet-access.js';
+import type { Gate, WalletAccess } from './wallet-access.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
 import { shownUnsupportedProtocols } from '../src/unsupported-protocols.js';
@@ -51,7 +52,12 @@ export function githubJobs({ token = () => process.env.COOKBOOK_GITHUB_TOKEN, fe
 }
 
 const alertsOn = (w: SavedWallet) => !!(w.limitAlerts?.enabled || w.loanAlerts?.enabled || w.roomAlerts?.some(a => a.enabled) || w.alerts?.some(a => { const r = presentRules(a.rules); return a.rules.rysk?.enabled || r.forcedSale || r.costsBelowPercent !== null || r.freeMoney || r.borrowMore; }));
-export const adminWallet = (w: SavedWallet): AdminWallet => ({ address: w.address, lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen ? { firstSeen: w.firstSeen } : {}), ...(w.checkedFrom ? { checkedFrom: w.checkedFrom } : {}), ...(w.ways ? { ways: w.ways } : {}), ...(w.historySchedule?.enabled ? { history: true as const } : {}), ...(alertsOn(w) ? { alerts: true as const } : {}) });
+/** When its owner was last signed in, as far as it is known: a sign-in, the report of /marketoutlook, or a choice only the owner can make. Our own test wallets sign in too, and don't count. */
+function ownerSeen(w: SavedWallet, choice?: WalletAccess): { signedInAt?: string; closed?: true } {
+  if (w.checkedFrom && Object.keys(w.checkedFrom).every(s => s.endsWith('-test-script'))) return {};
+  const signedInAt = [w.signedInAt, w.checkedFrom?.[MARKET_OUTLOOK], choice?.updatedAt].filter(at => at !== undefined).sort().at(-1); return { ...(signedInAt ? { signedInAt } : {}), ...(choice?.visibleTo === 'owner' ? { closed: true } : {}) };
+}
+export const adminWallet = (w: SavedWallet, choice?: WalletAccess): AdminWallet => ({ address: w.address, lastCheckedAt: w.lastCheckedAt, ...(w.firstSeen ? { firstSeen: w.firstSeen } : {}), ...(w.checkedFrom ? { checkedFrom: w.checkedFrom } : {}), ...(w.ways ? { ways: w.ways } : {}), ...(w.historySchedule?.enabled ? { history: true as const } : {}), ...(alertsOn(w) ? { alerts: true as const } : {}), ...ownerSeen(w, choice) });
 
 export interface AdminParts { gate: Gate; history?: WalletHistoryStore; usage: Usage; files: DataFiles | null; settings: SettingsFile; jobs: JobsReader; /** Has the list of protocols DeFiMon does not support. */ months?: WalletMonthsStore | null; now?: () => number }
 export function adminRouter({ gate, history, usage, files, settings, jobs, months, now = Date.now }: AdminParts): express.Router {
@@ -65,7 +71,10 @@ export function adminRouter({ gate, history, usage, files, settings, jobs, month
   router.get('/open', (_req, res) => { res.json({ open: true }); });
   router.get('/usage', async (_req, res) => { try { res.json({ at: new Date(now()).toISOString(), ...await usage.read(USAGE_DAYS) } satisfies AdminUsage); } catch { failed(res, 'The counts'); } });
   router.get('/wallets', async (_req, res) => {
-    try { if (!history?.readAll) throw new Error(); const { wallets, persistence } = await history.readAll(); res.json({ at: new Date(now()).toISOString(), wallets: wallets.map(adminWallet), storage: persistence } satisfies AdminWallets); } catch { failed(res, 'The saved wallets'); }
+    try {
+      if (!history?.readAll) throw new Error(); const [{ wallets, persistence }, choices] = await Promise.all([history.readAll(), months?.allAccess?.().catch(() => null)]);
+      res.json({ at: new Date(now()).toISOString(), wallets: wallets.map(w => adminWallet(w, choices?.get(w.address.toLowerCase()))), choicesRead: !!choices, storage: persistence } satisfies AdminWallets);
+    } catch { failed(res, 'The saved wallets'); }
   });
   router.get('/protocols', async (_req, res) => {
     try {

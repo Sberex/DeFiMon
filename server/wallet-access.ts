@@ -12,7 +12,7 @@ import { SignInError, type Session, type SignIn } from './sign-in.js';
 export type VisibleTo = 'everyone' | 'owner';
 export interface WalletAccess { version: 1; address: string; /** Null until the owner chose. */ visibleTo: VisibleTo | null; /** Sign-ins from before this time are over. */ signedOutAt: string | null; /** A wallet in PRIVATE_WALLETS is locked from this time on, so that its owner is never locked out before a sign-in worked. */ firstSignIn?: string | null; updatedAt: string }
 type Change = Partial<Pick<WalletAccess, 'visibleTo' | 'signedOutAt' | 'firstSignIn'>>;
-export const accessName = (address: string) => `${address.toLowerCase()}-access.json`;
+export const accessName = (address: string) => `${address.toLowerCase()}-access.json`, ACCESS_NAME = /^0x[\da-f]{40}-access\.json$/;
 export function parseAccess(value: unknown): WalletAccess {
   const v = value as WalletAccess, time = (t: unknown) => typeof t === 'string' && Number.isFinite(Date.parse(t));
   if (!v || v.version !== 1 || typeof v.address !== 'string' || !(v.visibleTo === null || v.visibleTo === 'everyone' || v.visibleTo === 'owner') || !(v.signedOutAt === null || time(v.signedOutAt)) || !(v.firstSignIn === undefined || v.firstSignIn === null || time(v.firstSignIn)) || !time(v.updatedAt)) throw new Error('Not an access file.');
@@ -39,7 +39,7 @@ export const ROUTES: Record<string, Level> = {
   [`GET ${WALLET}/access`]: 'owner', [`POST ${WALLET}/access`]: 'owner',
 };
 
-export interface AccessStore { /** Null when nothing was ever chosen. */ access?(address: string): Promise<WalletAccess | null>; saveAccess?(address: string, change: Change): Promise<WalletAccess> }
+export interface AccessStore { /** Null when nothing was ever chosen. */ access?(address: string): Promise<WalletAccess | null>; saveAccess?(address: string, change: Change): Promise<WalletAccess>; /** Of every wallet whose owner chose something, by address in small letters. */ allAccess?(): Promise<Map<string, WalletAccess>> }
 export type Gate = ReturnType<typeof createGate>;
 export function createGate(signIn: SignIn, store: AccessStore | null, now: () => number = Date.now, secretWallets: () => ReadonlySet<string> = privateWalletsFromEnv) {
   const cache = new Map<string, { until: number; value: Promise<WalletAccess | null> }>(), keep = config.signIn.accessCacheSeconds * 1000;
