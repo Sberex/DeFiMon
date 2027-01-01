@@ -979,6 +979,8 @@
     "pagesPerMinute": 30,
     "// waysPerWallet": "Different ways people came that are kept for one wallet, such as Reddit, X or a link of yours. The oldest is dropped first",
     "waysPerWallet": 10,
+    "// arrivalWaitMs": "The website tells how its visitor came together with the wallet to check. When the check arrives first, it is saved after at most this long",
+    "arrivalWaitMs": 1000,
     "// requestsPerMinute": "Requests of the admin page answered in a minute",
     "requestsPerMinute": 60,
     "// jobsCacheMinutes": "GitHub is asked about our automatic jobs again after this long",

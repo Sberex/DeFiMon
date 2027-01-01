@@ -23,7 +23,7 @@ const defaultSyncDelay = parameters.dataRefresh.cookbookUploadMinutes * 60_000;
 const cookbookSyncDelay = Number(process.env.COOKBOOK_SYNC_DELAY_MS ?? defaultSyncDelay);
 const cookbook = createCookbookStore({ labels: withTodaysLabels, syncDelayMs: Number.isFinite(cookbookSyncDelay) ? cookbookSyncDelay : defaultSyncDelay });
 const usage = createUsage(usageDrive());
-const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore({ onCheck: usage.check }), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv(), historySummaryStoreFromEnv(), walletMonthsStoreFromEnv(), undefined, undefined, undefined, readHyperliquid, undefined, readExchanges, createBadDays(), undefined, undefined, undefined, usage);
+const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore({ onCheck: usage.check, arrivalWaitMs: parameters.admin.arrivalWaitMs }), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv(), historySummaryStoreFromEnv(), walletMonthsStoreFromEnv(), undefined, undefined, undefined, readHyperliquid, undefined, readExchanges, createBadDays(), undefined, undefined, undefined, usage);
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 app.use(express.static(dist));
 app.get('/{*path}', (req, res) => {
