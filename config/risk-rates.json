@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-22",
+  "measured": "2027-01-01",
   "source": "Calculated by DeFiMon from DefiLlama’s stablecoin, hack and price data",
   "links": {
     "coins": "https://defillama.com/stablecoins",
@@ -14,16 +14,16 @@
       "low": 0,
       "high": 5.7,
       "events": 1,
-      "coins": 57,
-      "coinYears": 97
+      "coins": 58,
+      "coinYears": 99
     },
     "other": {
       "percentAYear": 8.9,
-      "low": 4.9,
-      "high": 15,
+      "low": 4.8,
+      "high": 14.9,
       "events": 14,
-      "coins": 92,
-      "coinYears": 157
+      "coins": 93,
+      "coinYears": 158
     }
   },
   "hack": {
@@ -35,25 +35,25 @@
   "badMonth": {
     "meaning": "The average of the worst 2.5% of all 30-day periods in six years",
     "fallPercent": {
-      "BTC": 33,
-      "ETH": 41,
-      "other": 45
+      "BTC": 34,
+      "ETH": 43,
+      "other": 46
     }
   },
   "worstMonth": {
     "meaning": "Each coin’s worst 30 days in six years",
     "fallPercent": {
-      "BTC": 43,
-      "ETH": 54,
-      "other": 54
+      "BTC": 48,
+      "ETH": 68,
+      "other": 55
     }
   },
   "risingMonth": {
     "meaning": "The average of the best 2.5% of all 30-day periods in six years. It hurts whoever is short or owes coins",
     "risePercent": {
-      "BTC": 47,
+      "BTC": 50,
       "ETH": 61,
-      "other": 115
+      "other": 125
     }
   }
 }
