@@ -35,6 +35,7 @@ export const ROUTES: Record<string, Level> = {
   [`POST ${WALLET}/history-schedule`]: 'private', [`POST ${WALLET}/rebuild`]: 'private', [`POST ${WALLET}/extend-history`]: 'private',
   [`GET ${WALLET}/questions`]: 'private', [`POST ${WALLET}/answers`]: 'private', [`GET ${WALLET}/draft`]: 'private', [`POST ${WALLET}/draft`]: 'private',
   [`GET ${WALLET}/answers`]: 'owner', [`POST ${WALLET}/answers/change`]: 'owner',
+  'GET /api/market-report/:address': 'owner',
   [`GET ${WALLET}/access`]: 'owner', [`POST ${WALLET}/access`]: 'owner',
 };
 

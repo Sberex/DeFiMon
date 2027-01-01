@@ -10,18 +10,20 @@ import './styles/sign-in.css';
 /** Signing in with a wallet, as people see it (docs/operations/wallet-sign-in.md). It opens the private parts of that one wallet. */
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`, HOST = new URL(SITE).host;
 const called = (wallet: string) => isWalletAddress(wallet) ? short(wallet) : `the wallet behind ${wallet}`;
-/** `address` may be the name of a private wallet: the server does not say which address it stands for, so any account may try. */
-export function SignInButton({ address, label = 'Sign in with wallet' }: { address: string; label?: string }) {
+/** What a page that is not about one wallet adds: its address, its name for the server, and what follows the sign-in. */
+interface ForPage { path: string; name: string; onSignedIn: (address: string) => void }
+/** `address` may be the name of a private wallet: the server does not say which address it stands for, so any account may try. Null: any wallet will do. */
+export function SignInButton({ address, label = 'Sign in with wallet', page }: { address: string | null; label?: string; page?: ForPage }) {
   const [open, setOpen] = useState(false);
-  return <><button type="button" className="sign-in-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>{label}</button>{open && <SignInDialog address={address} onClose={() => setOpen(false)} />}</>;
+  return <><button type="button" className="sign-in-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>{label}</button>{open && <SignInDialog address={address} page={page} onClose={() => setOpen(false)} />}</>;
 }
-function SignInDialog({ address, onClose }: { address: string; onClose: () => void }) {
+function SignInDialog({ address, page, onClose }: { address: string | null; page?: ForPage; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null), attempt = useRef(0), title = useId(), choices = useWalletChoices();
   const [chosen, setChosen] = useState<WalletChoice | null>(null), [waiting, setWaiting] = useState(false), [problem, setProblem] = useState('');
   useEffect(() => { const box = dialog.current, before = document.documentElement.style.overflow; box?.showModal(); document.documentElement.style.overflow = 'hidden'; return () => { attempt.current++; document.documentElement.style.overflow = before; box?.close(); }; }, []);
   async function start(choice: WalletChoice) {
     const mine = ++attempt.current, wanted = () => mine === attempt.current; setChosen(choice); setWaiting(true); setProblem('');
-    try { await signIn(choice.provider, choice.info.name, isWalletAddress(address) ? address : null, wanted); if (wanted()) onClose(); }
+    try { const who = await signIn(choice.provider, choice.info.name, address && isWalletAddress(address) ? address : null, wanted, page?.name); if (wanted()) { onClose(); if (who) page?.onSignedIn(who); } }
     catch (e) { if (wanted()) { setProblem(e instanceof Error ? e.message : 'You are not signed in. Nothing was changed.'); setWaiting(false); } }
   }
   const back = () => { attempt.current++; setChosen(null); setWaiting(false); setProblem(''); };
@@ -29,8 +31,8 @@ function SignInDialog({ address, onClose }: { address: string; onClose: () => vo
     <div className="vault-wallet-dialog-heading">{chosen ? <button type="button" className="vault-dialog-icon" aria-label="Back to wallets" onClick={back}>←</button> : <span />}<h2 id={title}>{chosen ? chosen.info.name : 'Sign in with wallet'}</h2><button type="button" className="vault-dialog-icon" aria-label="Close" onClick={onClose}>×</button></div>
     {chosen ? <div className="vault-wallet-connecting"><div className={waiting ? 'vault-wallet-connecting-icon waiting' : 'vault-wallet-connecting-icon'}><WalletIcon choice={chosen} /></div>
       {waiting ? <><h3 role="status">Continue in {chosen.info.name}</h3><p>Signing is free and moves no coins. The text names {HOST}: sign only when it does.</p></> : <><p className="vault-wallet-error" role="alert">{problem}</p><button type="button" className="secondary" onClick={() => { void start(chosen); }}>Try again</button></>}</div>
-      : <><p className="vault-wallet-intro">Sign a short text with {called(address)} to show that it is yours. It is free and moves no coins.</p>
-        <WalletList choices={choices} verb="Sign in with" onChoose={c => { void start(c); }} page={SITE} copy={window.location.href} />
+      : <><p className="vault-wallet-intro">Sign a short text with {address ? called(address) : 'your wallet'} to show that it is yours. It is free and moves no coins.</p>
+        <WalletList choices={choices} verb="Sign in with" onChoose={c => { void start(c); }} page={`${SITE}${page?.path ?? ''}`} copy={window.location.href} />
         <p className="vault-wallet-help">The sign-in lasts {parameters.signIn.sessionDays} days in this browser. DeFiMon never asks for a transaction, a coin approval or a recovery phrase to sign you in. Safe and other contract wallets can’t sign in yet.</p></>}
   </dialog>;
 }

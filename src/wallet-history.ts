@@ -23,8 +23,8 @@ export interface RyskOpening {
 /** "Tell me when a limit is crossed or a position weakens": checked with the daily History rebuild. */
 /** Also the shape of "Watch all loans and coins of this wallet", checked every five minutes. */
 export interface LimitAlertPreference { enabled: boolean; /** When it was last changed. */ updatedAt: string }
-/** Where a wallet check came from. `claude-test-script`, `chatgpt-test-script`: our own scripts and tests, by the assistant that ran them. `other`: callers that do not identify themselves. */
-export const checkSources = ['web', 'claude', 'chatgpt', 'claude-test-script', 'chatgpt-test-script', 'other'] as const;
+/** Where a wallet check came from. `claude-test-script`, `chatgpt-test-script`: our own scripts and tests, by the assistant that ran them. `marketoutlook`: the owner signed in on /marketoutlook to get the report. `other`: callers that do not identify themselves. */
+export const checkSources = ['web', 'marketoutlook', 'claude', 'chatgpt', 'claude-test-script', 'chatgpt-test-script', 'other'] as const;
 export type CheckSource = typeof checkSources[number];
 /** Latest check time per application. Private: kept in the saved file, never returned by the API. */
 export type CheckedFrom = Partial<Record<CheckSource, string>>;

@@ -1,0 +1,19 @@
+/* /marketoutlook: the yearly report in exchange for a sign-in, and the line above Simple view after it. */
+.market-outlook header{display:flex;padding:20px 28px}
+.institutional.market-outlook main{max-width:1120px;margin:0 auto;padding:32px 28px 56px}
+.market-outlook-offer{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:48px;align-items:center}
+.market-outlook-cover{display:block;width:100%;height:auto;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md);box-shadow:var(--dm-shadow)}
+.institutional.market-outlook h1{margin:8px 0 14px;font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-1px;color:var(--dm-text)}
+.market-outlook-text p{margin:0 0 12px;max-width:62ch;font-size:15px;line-height:1.6;color:var(--dm-muted)}
+.market-outlook-text .workspace-kicker{font-size:11px}
+.market-outlook-text .market-outlook-lead{font-size:18px;color:var(--dm-text)}
+.market-outlook-text ul{margin:0 0 24px;padding-left:20px;display:grid;gap:6px;font-size:15px;color:var(--dm-text)}
+.market-outlook-action{display:flex;flex-wrap:wrap;gap:12px;min-height:48px;margin:0 0 20px}
+.market-outlook-action .sign-in-button+.sign-in-button{border-color:var(--dm-control-border);background:var(--dm-surface);color:var(--dm-primary)}
+.market-outlook-action .sign-in-button+.sign-in-button:hover:enabled{background:var(--dm-surface-hover)}
+.market-outlook-text .error{color:var(--dm-negative)}
+.market-outlook-text .market-outlook-small{font-size:13px}.market-outlook-small a{color:var(--dm-primary)}
+.report-notice{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 20px;padding:12px 20px;border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);background:var(--dm-primary-soft)}
+.report-notice p{margin:0;font-size:14px;color:var(--dm-text)}.report-notice a{color:var(--dm-primary);text-decoration:underline}
+@media(max-width:900px){.market-outlook-offer{grid-template-columns:minmax(0,1fr);gap:24px}.market-outlook-cover{max-width:220px}}
+@media(max-width:640px){.market-outlook header{padding:16px}.institutional.market-outlook main{padding:16px 16px 40px}.market-outlook-cover{max-width:150px}}

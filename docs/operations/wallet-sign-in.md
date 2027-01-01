@@ -108,6 +108,7 @@ and a test compares the list with the server's routes.
 | Route | What it does |
 |---|---|
 | `POST /api/auth/challenge`, `POST /api/auth/session` | Signing in. 20 requests a minute for one visitor |
+| `GET /api/market-report/<wallet>` | A link to the report of [/marketoutlook](../website/market-outlook.md), for the signed-in owner |
 | `GET /api/wallet-history/<wallet>/access` | Who can see the pages, for the owner |
 | `POST /api/wallet-history/<wallet>/access` | `{ visibleTo: "owner" \| "everyone" }` or `{ signOutEverywhere: true }` |
 | `GET /api/wallet-history/<wallet>/answers` | The saved answers, for the owner |
