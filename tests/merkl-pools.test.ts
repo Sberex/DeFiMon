@@ -1,5 +1,5 @@
 import { parseAbi } from 'viem';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeChain, type Say } from './fixtures/chain';
 import { createMerklList, withMerkl } from '../server/merkl-list';
 import { createMerklPools } from '../server/merkl-pools';
@@ -14,6 +14,9 @@ import { portfolioTotals } from '../src/portfolio-totals';
 import type { Portfolio } from '../src/types';
 import { allPools } from '../src/uniswap';
 const at = (c: string) => `0x${c.repeat(40)}`, POOL = `0x${'5'.repeat(64)}`, WALLET = at('a'), NOW = Date.parse('2026-12-25T12:00:00Z'), day = '2026-12-24';
+// Evaluate rewards at the same instant as the simulated chain and Merkl responses.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOW }); });
+afterEach(() => { vi.useRealTimers(); });
 const coin = (address: string) => ({ address, symbol: 'A', decimals: 18, balance: 1, fees: 0, priceUsd: 1, valueUsd: 1, feesUsd: 0 });
 const profit: PoolProfit = { days: 30, startBlock: '100', endBlock: '1000', averageUsd: 10_000, resultUsd: 50, feesUsd: 60, impermanentLossUsd: -10 };
 const position = (over: Partial<PoolPosition> = {}): PoolPosition => ({ id: '7', tokenId: '7', pool: POOL, liquidity: '100', activeLiquidity: '1000', tokens: [coin(at('1')), coin(at('2'))], liquidityUsd: 10_000, feesUsd: 0, netValueUsd: 10_000, feeTier: 500, inRange: true, tickLower: -10, tickUpper: 10, url: '', notes: [], ...over });
@@ -24,6 +27,15 @@ const wallet = (positions: PoolPosition[], programmes: MerklProgramme[], paid?: 
 const rated = (p: Portfolio) => { const r = applyMerklApr(p, null); return { ...r, positions: allPools(r.portfolio).flatMap(x => x.positions) }; };
 
 describe('what a pool position earns now', () => {
+  it('stops counting pool rewards exactly when the programme ends', () => {
+    const offer = programme(), p = wallet([position()], [offer]);
+    vi.setSystemTime(Date.parse(offer.endsAt) - 1);
+    expect(rated(p).positions[0].merkl?.apr).toBeCloseTo(.31025, 10);
+    vi.setSystemTime(Date.parse(offer.endsAt));
+    const result = rated(p);
+    expect(result.positions[0].merkl).toBeUndefined();
+    expect(result.lines).toEqual([]);
+  });
   it('follows its part of the active liquidity and of the money, not the average of the pool', () => {
     // A tenth of the active liquidity, a twentieth of the money: 0.7 × 10% + 0.3 × 5% = 8.5% of $100 a day.
     const { positions: [p], lines } = rated(wallet([position()], [programme()]));
