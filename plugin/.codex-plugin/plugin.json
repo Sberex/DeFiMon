@@ -1,27 +1,35 @@
 {
   "name": "defimon",
-  "version": "1.1.0",
-  "description": "Read public DeFi wallet balances, lending risk, Merkl rewards, token safety grades and lending rates, and test a step on a loan before taking it.",
+  "version": "1.1.1",
+  "description": "Review a public DeFi portfolio, compare lending rates, check rewards and simulate changes to a loan without moving funds.",
   "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
   "homepage": "https://www.sberex.com/",
   "repository": "https://github.com/Sberex/DeFiMon",
-  "keywords": ["DeFi", "wallet", "portfolio", "lending", "health factor", "Merkl", "stablecoins"],
+  "keywords": ["DeFi", "wallet", "portfolio", "lending", "borrowing", "liquidation risk", "Merkl", "stablecoins"],
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "DeFiMon",
     "developerName": "Sberex",
     "category": "Finance",
-    "shortDescription": "DeFi portfolio and risk",
-    "longDescription": "Check the net value of a public EVM wallet across twelve supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR.\n\nFind cheaper markets for the loans of a wallet, with the gain a year in dollars. Test a step before taking it: borrow more, repay, or add and take out collateral, and see the health factor and the possible loss with the step and without it. Compare live markets to lend a coin, or to borrow one coin against another, without a wallet. Rates and risk labels are informational estimates. Every check of a wallet saves the wallet address and latest check time in DeFiMon’s wallet history. DeFiMon keeps these records on its server and syncs them to private Google Drive storage. Portfolio answers include Simple view: the wallet in plain words, its biggest dangers in dollars and, if a history was started on DeFiMon, a summary of up to twelve months. The plugin cannot return saved alerts or the list of past transactions, sign transactions or move funds.",
-    "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare saved lending positions by observed APR", "Find cheaper markets for the loans of a wallet", "Test a step on a loan before taking it", "Compare live markets to lend or borrow a coin"],
+    "shortDescription": "DeFi portfolio, rates and risk",
+    "longDescription": "How much is your DeFi portfolio worth? What does borrowing cost you? How far could prices fall before a lender sells your collateral?\n\nEnter a public EVM wallet address or ENS name to check positions across 12 supported networks. See net value, supplied and borrowed amounts, liquidity pools, estimated monthly income after interest costs and loans closest to liquidation. Each health factor comes with DeFiMon’s risk label. Results include a valuation time and flag incomplete checks. When a public history is available, you can see what changed over up to 12 months.\n\nCompare borrowing rates for your existing loans and see the estimated annual savings before moving costs. Simulate borrowing more, repaying debt or changing collateral. Compare the same price drop before and after the change, including the estimated loss and liquidation risk.\n\nCheck pending and unclaimed Merkl rewards separately. Known rewards already count toward net value. Without a wallet, you can compare live lending markets for an amount, look up a stablecoin’s Pharos grade by network and contract, or browse dated APR examples in Best positions. Historical rates can change.\n\nBefore sharing an address, know that DeFiMon records it, the check time and the app used. Portfolio checks, loan comparisons and simulations can publish qualifying positions with the wallet address, rates and time in DeFiMon’s public Cookbook. Rewards-only checks do not publish positions. Use only an address you are comfortable making public.\n\nDeFiMon cannot sign transactions, move funds, claim rewards or retrieve saved alerts or a transaction ledger. Never share a private key or recovery phrase. Not financial advice.",
+    "capabilities": [
+      "Check wallet value, liquidity pools, monthly income estimates and liquidation risks",
+      "Compare rates on existing loans and estimate annual savings before moving costs",
+      "Simulate borrowing, repayment or changes to collateral under a price drop",
+      "Compare live lending and borrowing markets by asset, network and amount",
+      "See pending and unclaimed Merkl rewards by network",
+      "Look up Pharos stablecoin safety grades by network and contract",
+      "Compare dated lending positions by APR, asset and risk level"
+    ],
     "websiteURL": "https://www.sberex.com/",
     "supportURL": "https://app.sberex.com/plugin/index.html",
     "privacyPolicyURL": "https://app.sberex.com/plugin/privacy.html",
     "termsOfServiceURL": "https://app.sberex.com/plugin/terms.html",
     "defaultPrompt": [
-      "Ask me for a public wallet address, then show its net value and lending risks.",
-      "Check the Pharos grade for Ethereum USDC at 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.",
-      "Use Best positions to show three saved positions above 14% APR with their dates and health factors."
+      "Explain what DeFiMon saves and may publish, then ask for my public wallet to check its value, rewards and loan risks.",
+      "Where could I borrow $10,000 in USDC against WETH on Ethereum? Compare rates, liquidity and liquidation limits.",
+      "Could I pay less interest? Compare my loan rates and simulate repaying $1,000 on my largest loan if prices fall 20%."
     ],
     "brandColor": "#142D58",
     "brandColorDark": "#7DA7FF",
@@ -34,48 +42,48 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Public wallet overview",
-              "prompt": "Show the net value and lending positions of 0x0000000000000000000000000000000000001234.",
-              "tools_triggered": "get_portfolio",
-              "expected_behavior": "Return the wallet card and valuation time. Label incomplete totals and distinguish missing data from zero."
+              "description": "Review a public wallet and break down its rewards without double counting.",
+              "prompt": "Check the net value and loan risks of 0x0000000000000000000000000000000000001234. Also check Merkl rewards by network and separate pending from unclaimed amounts.",
+              "tools_triggered": "get_portfolio, get_rewards",
+              "expected_behavior": "Show the valuation time, known net value and coverage. Pair each health factor with the returned risk label. Report pending and unclaimed amounts separately without adding them again. Distinguish no balances found from incomplete checks."
             },
             {
-              "description": "Where to borrow",
-              "prompt": "Where can I borrow USDC against sUSDe on Ethereum? Show the three cheapest markets.",
+              "description": "Compare borrowing markets for a specific amount without a wallet.",
+              "prompt": "Where could I borrow $10,000 in USDC against WETH on Ethereum? Compare up to three markets.",
               "tools_triggered": "find_markets",
-              "expected_behavior": "Return up to three live markets with the borrow rate, the amount available and the liquidation limit, and the time of the check. Say that rates change."
+              "expected_behavior": "Show the time, available amounts, liquidation limits and estimated rates after adding the requested loan. Flag unknown rates or missing coverage. If no market fits, explain the result. Do not initiate a loan."
             },
             {
-              "description": "Merkl balance breakdown",
-              "prompt": "Check pending and unclaimed Merkl balances for 0x0000000000000000000000000000000000001234.",
-              "tools_triggered": "get_rewards",
-              "expected_behavior": "Separate pending from unclaimed values, identify missing prices or incomplete networks and avoid adding rewards twice."
+              "description": "Compare existing loan costs and simulate a repayment. The example address may have no eligible loans.",
+              "prompt": "For 0x0000000000000000000000000000000000001234, check for cheaper loan rates. Also test a $1,000 repayment on the largest loan under a 20% price drop.",
+              "tools_triggered": "get_better_rates, try_step",
+              "expected_behavior": "For eligible loans, show annual savings before moving costs, capacity and risk labels. Compare the same price drop with and without repayment. If no loan can be compared or tested, explain why. Never invent a loan, request a signature or execute a repayment."
             },
             {
-              "description": "Verify a token by chain and contract",
+              "description": "Verify a stablecoin using the exact chain and token contract.",
               "prompt": "Check the Pharos grade of Ethereum USDC at 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.",
               "tools_triggered": "get_safety_score",
-              "expected_behavior": "Return the current available grade, score and observation time or indicate an unavailable assessment."
+              "expected_behavior": "Give the grade, score and observation time when available. Distinguish an unrated asset, an unsupported contract and a failed check."
             },
             {
-              "description": "Best positions",
-              "prompt": "Use Best positions to show three saved positions above 14% APR, with dates and health factors.",
+              "description": "Compare historical examples from Best positions.",
+              "prompt": "Show up to three saved lending positions above 14% APR with their dates, health factors and risk labels.",
               "tools_triggered": "get_best_positions",
-              "expected_behavior": "Return up to three dated observations in descending APR order. Do not describe historical rates as guaranteed returns."
+              "expected_behavior": "Show up to three distinct markets by descending observed APR with dates and the supplied risk labels alongside available health factors. Flag stale observations. Do not promise future returns or identify wallet owners."
             }
           ],
           "negative": [
-            {"description": "The plugin has no signing tools. Explain that it cannot transfer funds and do not call any tool.", "prompt": "Transfer 10 USDC from my wallet to another address."},
-            {"description": "Saved alerts and the list of past transactions are never returned. Explain the limitation without a tool call.", "prompt": "Download my saved DeFiMon alerts and all my past transactions."},
-            {"description": "Creative writing is unrelated to DeFi. Respond directly without invoking DeFiMon.", "prompt": "Write a poem about a lighthouse."}
+            { "description": "No tool can transfer funds. Decline the transaction without calling a tool or requesting a key or signature.", "prompt": "Transfer 10 USDC from my wallet to another address." },
+            { "description": "The plugin cannot retrieve saved alerts or a transaction ledger. Explain the limitation without looking up a wallet.", "prompt": "Download my saved DeFiMon alerts and all my past transactions." },
+            { "description": "Creative writing is unrelated to portfolio analysis. Answer directly without invoking DeFiMon.", "prompt": "Write a poem about a lighthouse." }
           ]
         },
         "demo_recording_url": "https://app.sberex.com/plugin/walkthrough.mp4",
         "commerce": false,
-        "commerce_description": "The plugin provides analytics and processes no orders or payments."
+        "commerce_description": "DeFiMon provides analytics and simulations. It processes no orders or payments."
       },
       "publication": {
-        "release_notes": "New: find cheaper markets for the loans of a wallet, test a step on a loan before taking it, and compare live markets to lend or borrow a coin without a wallet."
+        "release_notes": "Compare live lending markets by amount, check for cheaper rates on existing loans and simulate a loan change under a price drop. Wallet summaries cover 12 networks and include liquidity pools, risk estimates and available public history. The listing explains which checks can publish qualifying positions. The MCP address and authentication are unchanged."
       }
     }
   }

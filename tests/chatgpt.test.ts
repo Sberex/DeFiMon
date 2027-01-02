@@ -278,6 +278,15 @@ test('public plugin records wallet checks once per address, with test cases and 
     const { tools } = await client.listTools();
     expect(tools.find(t=>t.name === 'get_best_positions')?.title).toBe('Best positions');
     expect(tools.map(t=>t.name).sort()).toEqual(['find_markets','get_best_positions','get_better_rates','get_portfolio','get_rewards','get_safety_score','try_step']);
+    const manifest = JSON.parse(await readFile(new URL('../plugin/.codex-plugin/plugin.json', import.meta.url), 'utf8'));
+    const review = manifest.extensions['com.openai'].review;
+    const cases: { tools_triggered: string }[] = review.test_cases.positive;
+    const covered = new Set(cases.flatMap(c => c.tools_triggered.split(',').map(name => name.trim())));
+    expect([...covered].sort()).toEqual(tools.map(tool => tool.name).sort());
+    expect(manifest.interface.longDescription).toContain(`${networkOrder.length} supported networks`);
+    expect(manifest.interface.longDescription).toContain('public Cookbook');
+    const guide = await readFile(new URL('../public/plugin/index.html', import.meta.url), 'utf8');
+    expect(guide).toContain(`href="DeFiMon-${manifest.version}.zip"`);
     expect((await client.listPrompts()).prompts.map(p=>p.name)).toEqual(['morning-check','monthly-review','before-you-borrow']);
     const prompt = await client.getPrompt({name:'morning-check',arguments:{wallet:'alice.eth'}});
     expect(prompt.messages[0].content).toMatchObject({type:'text',text:expect.stringMatching(/The wallet is alice\.eth\.[\s\S]*# Morning check/)});
